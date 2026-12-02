@@ -316,6 +316,13 @@
       "when": 1796245718806,
       "tag": "0044_security_history_settle_code_marketing",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796247138793,
+      "tag": "0045_stay_numbers_giftcard_audit_entitlements",
+      "breakpoints": true
     }
   ]
 }

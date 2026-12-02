@@ -69,7 +69,7 @@ async function handle(request: Request, splat: string): Promise<Response> {
       if (parts.length === 1 && request.method === "POST") {
         const parsed = core.parsePartnerBooking(await readJson(request));
         if (!parsed.ok) return fail(400, parsed.error);
-        const r = await s.createBooking(key.restaurantId, parsed.value, by, source);
+        const r = await s.createBooking(key.restaurantId, parsed.value, by, source, key.keyId);
         return json(r.created ? 201 : 200, r);
       }
       const id = parts[1] ?? "";
@@ -84,7 +84,7 @@ async function handle(request: Request, splat: string): Promise<Response> {
       if (parts.length === 2 && request.method === "PATCH") {
         const parsed = core.parseChange(await readJson(request));
         if (!parsed.ok) return fail(400, parsed.error);
-        return json(200, await s.changeBooking(key.restaurantId, id, parsed.value, by, source));
+        return json(200, await s.changeBooking(key.restaurantId, id, parsed.value, by, source, key.keyId));
       }
       if (parts.length === 3 && parts[2] === "cancel" && request.method === "POST") {
         const body = (await readJson(request)) as { reason?: unknown };
@@ -96,6 +96,7 @@ async function handle(request: Request, splat: string): Promise<Response> {
             typeof body.reason === "string" ? body.reason : "",
             by,
             source,
+            key.keyId,
           ),
         );
       }

@@ -183,6 +183,7 @@ export async function createBooking(
   b: PartnerBooking,
   by: string,
   source: string,
+  onlyKeyId?: string,
 ) {
   await mustBeSandbox(restaurantId);
   const p = await load(restaurantId);
@@ -221,7 +222,7 @@ export async function createBooking(
     checkIn: b.checkIn,
     checkOut: b.checkOut,
   });
-  await deliver(restaurantId, "booking.created", booking);
+  await deliver(restaurantId, "booking.created", booking, onlyKeyId);
   return { created: true, booking };
 }
 
@@ -231,6 +232,7 @@ export async function changeBooking(
   c: ChangeRequest,
   by: string,
   source: string,
+  onlyKeyId?: string,
 ) {
   await mustBeSandbox(restaurantId);
   const p = await load(restaurantId);
@@ -258,7 +260,7 @@ export async function changeBooking(
     checkIn: booking.checkIn,
     checkOut: booking.checkOut,
   });
-  await deliver(restaurantId, "booking.modified", booking);
+  await deliver(restaurantId, "booking.modified", booking, onlyKeyId);
   return booking;
 }
 
@@ -268,6 +270,7 @@ export async function cancelBooking(
   reason: string,
   by: string,
   source: string,
+  onlyKeyId?: string,
 ) {
   await mustBeSandbox(restaurantId);
   const p = await load(restaurantId);
@@ -283,7 +286,7 @@ export async function cancelBooking(
     reference: booking.reference,
     reason: reason.slice(0, 120),
   });
-  await deliver(restaurantId, "booking.cancelled", booking);
+  await deliver(restaurantId, "booking.cancelled", booking, onlyKeyId);
   return booking;
 }
 
