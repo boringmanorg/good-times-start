@@ -2,6 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { cacheHeaderFor } from "./lib/cache-policy";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -44,12 +45,25 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+function withCacheHeaders(request: Request, response: Response): Response {
+  const header = cacheHeaderFor(
+    request.method,
+    new URL(request.url).pathname,
+    response.status,
+    response.headers.has("set-cookie"),
+  );
+  if (!header) return response;
+  const out = new Response(response.body, response);
+  out.headers.set("cache-control", header);
+  return out;
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      return withCacheHeaders(request, await normalizeCatastrophicSsrResponse(response));
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {
