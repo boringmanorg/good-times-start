@@ -68,3 +68,23 @@ export async function allowSettle(user: Who, label: string, restaurantId: string
     return true;
   });
 }
+
+/* Protected screens (dashboard, summary, settings): while online the cloud checks the admin code,
+   so a changed screen on one device can't skip it. Offline, or if the cloud can't be reached,
+   the device checks it as before, so counters keep their recent bills during an outage. */
+export async function allowScreen(user: Who, action: Action, label: string, restaurantId: string | null | undefined): Promise<boolean> {
+  if (!can(user as never, action) || !needsPin(user as never, action)) return allow(user, action, label);
+  const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+  if (!restaurantId || offline) return allow(user, action, label);
+  const { supabase } = await import("./supabase-app");
+  const { checkAdminCode, lastUsedStep, markStepUsed } = await import("./admin-code");
+  return askPin(label, async (code) => {
+    const { data, error } = await supabase.rpc("verify_admin_code", { _restaurant: restaurantId, _code: code });
+    if (!error) return data === true;
+    if (error.code === "42501") return false;
+    const step = await checkAdminCode(code, currentAdminCodeKey(), Date.now(), lastUsedStep());
+    if (step === null) return false;
+    markStepUsed(step);
+    return true;
+  });
+}

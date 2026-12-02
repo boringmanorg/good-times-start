@@ -17,6 +17,17 @@ export function earnedPoints(order: Pick<Order, "total" | "taxable" | "subtotal"
   return Math.floor(Math.max(0, Math.min(discountedValue, received)) * loyaltyPct / 100);
 }
 
+/** A bill earns points only when its subtotal adds up from its own items (as the cloud checks for cashiers). */
+export function linesMatchSubtotal(order: Pick<Order, "lines" | "subtotal">): boolean {
+  if (!Array.isArray(order.lines) || order.lines.length === 0) return false;
+  let sum = 0;
+  for (const l of order.lines) {
+    if (!(l.qty > 0 && l.qty <= 999) || !(l.price >= 0)) return false;
+    sum += l.qty * l.price;
+  }
+  return Math.abs(sum - order.subtotal) <= 1;
+}
+
 export interface CustomerStats {
   visits: number;
   spent: number;
@@ -37,7 +48,7 @@ export function customerStats(customer: Pick<Customer, "id" | "pointsAdjustment"
   const mine = orders.filter((o) => o.status === "settled" && normalisePhone(o.customer?.phone) === customer.id);
   // Points are earned only on real settled bills carrying an official bill number. A bill settled
   // offline without its number yet earns its points once it syncs and receives one.
-  const numbered = (o: Order) => Boolean(o.billNo?.trim());
+  const numbered = (o: Order) => Boolean(o.billNo?.trim()) && linesMatchSubtotal(o);
   const chronological = [...mine].sort((a, b) => a.createdAt - b.createdAt);
   const pointsEarned = chronological.reduce((s, o, index) => s + (numbered(o) ? earnedPoints(o, loyaltyPct, index >= 5) : 0), 0);
   const pointsRedeemed = mine.reduce((s, o) => s + o.payments.filter((p) => p.mode === "points").reduce((t, p) => t + p.amount, 0), 0);

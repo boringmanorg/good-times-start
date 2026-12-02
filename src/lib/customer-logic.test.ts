@@ -3,7 +3,7 @@ import { customerStats, earnedPoints, normalisePhone } from "./customer-logic";
 import type { Order } from "./types";
 
 const bill = (phone: string, total: number, payments: Order["payments"], extra: Partial<Order> = {}): Order => ({
-  billNo: "B", orderType: "dine-in", lines: [], subtotal: total, discountPct: 0, discountAmt: 0, cgst: 0, sgst: 0, roundOff: 0,
+  billNo: "B", orderType: "dine-in", lines: [{ itemId: "x", name: "Meal", price: total, qty: 1, veg: true, gstRate: 0, station: "k" }], subtotal: total, discountPct: 0, discountAmt: 0, cgst: 0, sgst: 0, roundOff: 0,
   total, payments, status: "settled", createdAt: 100, synced: true, customer: { phone }, ...extra,
 });
 
@@ -57,4 +57,12 @@ describe("customers", () => {
     orders[5] = { ...orders[5]!, billNo: "POS/0099" };
     expect(customerStats({ id: "9876543210" }, orders, 1).pointsEarned).toBe(10);
   });
+});
+
+import { linesMatchSubtotal as lms } from "./customer-logic";
+describe("points only from bills that add up", () => {
+  const line = { itemId: "a", name: "Tea", price: 50, qty: 2, veg: true, gstRate: 5, station: "k" };
+  it("accepts a bill whose subtotal is its items", () => { expect(lms({ lines: [line], subtotal: 100 })).toBe(true); });
+  it("refuses a bill whose subtotal is more than its items", () => { expect(lms({ lines: [line], subtotal: 5000 })).toBe(false); });
+  it("refuses a bill with no items", () => { expect(lms({ lines: [], subtotal: 0 })).toBe(false); });
 });

@@ -323,6 +323,13 @@
       "when": 1796247138793,
       "tag": "0045_stay_numbers_giftcard_audit_entitlements",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796247453893,
+      "tag": "0046_admin_code_view_check_and_cashier_bill_lines",
+      "breakpoints": true
     }
   ]
 }
