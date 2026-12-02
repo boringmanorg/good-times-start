@@ -1,0 +1,1 @@
+- smoke-cache.mjs (bun run smoke:cache [url]) is the post-deploy cache check; keep its page lists in step with src/lib/cache-policy.ts.
