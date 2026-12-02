@@ -76,7 +76,6 @@ import { isLovablePreview } from "@/lib/preview-host";
 import { isSupportSession } from "@/lib/support-session";
 import { SupportBanner } from "./SupportBanner";
 import { LaunchSplash, XtsyLoader } from "./LaunchSplash";
-import { DailyWelcome } from "./DailyWelcome";
 import { CloudStuckNotice } from "./CloudStuckNotice";
 import {
   APP_DEVICES,
@@ -739,7 +738,6 @@ export function PersistentFrame({ children }: { children: ReactNode }) {
   const gates = staffApp ? (
     <>
       <LaunchSplash />
-      {support ? null : <DailyWelcome />}
       <CloudStuckNotice />
       <SupportBanner />
       <PolicySync />
