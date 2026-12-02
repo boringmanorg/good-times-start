@@ -41,7 +41,6 @@ export const STATUS: { live: string[]; testing: { name: string; note: string }[]
   testing: [
     { name: "Hostel POS", note: "In its pilot: rates, bookings, front desk, housekeeping, reports and rate suggestions. More hostels join by invitation." },
     { name: "Channel manager for booking sites", note: "Part of Hostel POS. The ZimmerStack connection is being set up; it doesn't send to booking sites yet." },
-    { name: "Swiggy and Zomato orders on Restaurant POS", note: "Working in a test sandbox. Switches on once the partner access is approved." },
     { name: "Kitchen display screen", note: "Switched on by XTSY for restaurants that ask for it." },
   ],
   next: [

@@ -425,13 +425,6 @@ function BillingSettings() {
                 disabled={!canEdit}
                 onChange={(v) => patch({ pricesIncludeGst: v })}
               />
-              <Toggle
-                label="Swiggy and Zomato pay GST on their orders"
-                hint="Swiggy and Zomato pay GST on their orders (section 9(5)). Turn off only if your accountant says so."
-                checked={form.aggregatorGstByOperator ?? true}
-                disabled={!canEdit}
-                onChange={(v) => patch({ aggregatorGstByOperator: v })}
-              />
               <Field
                 label="SAC code"
                 hint="996331 is restaurant service; it appears in the GSTR-1 HSN summary."

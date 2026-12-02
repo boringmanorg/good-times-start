@@ -43,9 +43,9 @@ const CHANNEL: ModelFeature = {
 export const SITE_MODELS: SiteModel[] = [
   {
     id: "restaurant_pos", path: "/restaurant-pos", name: "Restaurant POS", short: "Restaurant", status: "live",
-    for: "Restaurants, cafés, fine dine and cloud kitchens",
+    for: "In-house restaurants, small cafés, cloud kitchens and street food stalls",
     headline: "Bill the table. Send the KOT. See every rupee.",
-    intro: "The counter, the waiters' phones, guest QR orders and the owner's books, in step live. The counter keeps billing when the internet drops.",
+    intro: "Simple software for your own restaurant: bill at the counter, send KOTs, buy from suppliers and see every rupee. No delivery-app plumbing, nothing to learn twice. The counter keeps billing when the internet drops.",
     line: "Counter, waiters, QR orders and the owner's books, in step live.",
     ticker: ["KOTs to every station", "UPI, card and split bills", "GST-ready", "Waiter Pro app", "Guest QR ordering", "Purchases and Pay later", "Profit and loss", "Works offline"],
     features: [
@@ -60,10 +60,10 @@ export const SITE_MODELS: SiteModel[] = [
       { q: "Does it work when the internet goes down?", a: "Yes. Bills are saved on the counter first, so billing carries on when the internet doesn't. Everything syncs to every device when the connection comes back." },
       { q: "Which devices does it run on?", a: "POS Billdesk runs on a Windows or Mac computer, POS Manager on any phone, tablet or computer, and Waiter Pro on Android phones and tablets. Thermal printers (58 mm and 80 mm, USB or Bluetooth) print bills and KOTs." },
       { q: "Does it handle GST billing?", a: "Yes. Bills carry your GSTIN, CGST and SGST are worked out per dish, and the sales summary and GSTR-1 report export for your accountant. Restaurants not registered for GST get bills without tax." },
-      { q: "Do Swiggy and Zomato orders come into the POS?", a: "Not yet. The connection works in a test sandbox and goes live once Swiggy and Zomato approve partner access. Until then, bill those orders on the POS as Swiggy or Zomato orders." },
+      { q: "Is it simple enough for a small café or a street stall?", a: "Yes. Basic is one counter: menu, bills, UPI and the day's sales. Add purchases, a waiter phone or QR ordering only when you need them. It is made for running your own place, not for delivery-app integrations." },
     ],
     cta: "Start Restaurant POS",
-    seo: { title: "Restaurant POS by XTSY: billing, KOT, QR ordering and accounts", description: "Billing for restaurants, cafés and cloud kitchens: KOTs, UPI and GST bills, QR ordering, a waiter app, purchases and accounts. Works offline." },
+    seo: { title: "Restaurant POS by XTSY: simple billing for restaurants and cafés", description: "Simple in-house billing for restaurants, small cafés, cloud kitchens and street food stalls: KOTs, UPI and GST bills, purchases and reports. Works offline." },
   },
   {
     id: "hostel_pos", path: "/hostel-pos", name: "Hostel POS", short: "Hostel", status: "pilot",

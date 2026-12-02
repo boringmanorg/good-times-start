@@ -19,9 +19,9 @@ describe("website content", () => {
       expect(statSync(mp4).size).toBeLessThan(2_000_000);
     }
   });
-  it("lists Swiggy and Zomato as being tested, not live, and keeps them off the price cards", () => {
+  it("never lists Swiggy or Zomato on the website: Restaurant POS is in-house software", () => {
     expect(STATUS.live.join(" ")).not.toMatch(/swiggy|zomato/i);
-    expect(STATUS.testing.map((t) => t.name).join(" ")).toMatch(/Swiggy and Zomato/);
+    expect(STATUS.testing.map((t) => t.name).join(" ")).not.toMatch(/swiggy|zomato/i);
     expect(PUBLIC_FEATURES).toContain("accounting");
     expect(PUBLIC_FEATURES).not.toContain("aggregators");
   });

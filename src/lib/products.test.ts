@@ -50,7 +50,7 @@ describe("per-product console and features", () => {
   it("stays get the channel manager, restaurants get Swiggy & Zomato", () => {
     expect(sectionsFor("hostel_pos").map((s) => s.v)).toContain("channel");
     expect(sectionsFor("hostel_pos").map((s) => s.v)).not.toContain("integrations");
-    expect(sectionsFor("restaurant_pos").map((s) => s.v)).toContain("integrations");
+    expect(sectionsFor("restaurant_pos").map((s) => s.v)).not.toContain("integrations");
     expect(sectionsFor("restaurant_pos").map((s) => s.v)).not.toContain("channel");
     expect(parseConsoleHash(`#products/hostel_pos/${RID2}/integrations`).section).toBe("overview");
     expect(parseConsoleHash(`#products/restaurant_pos/${RID2}/channel`).section).toBe("overview");

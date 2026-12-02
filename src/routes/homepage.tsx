@@ -66,6 +66,22 @@ const INCLUDED = [
   ["Move plans any time", "Up or down a plan when the season changes; every device follows at once."],
 ] as const;
 
+const RESTAURANT_FOR = [
+  ["In-house restaurants", "Tables, rooms and running bills, KOTs to each kitchen station."],
+  ["Small cafés", "One counter, a quick menu, UPI and the day's sales on your phone."],
+  ["Cloud kitchens", "Takeaway and delivery bills, kitchen tickets and purchase costs."],
+  ["Street food stalls", "Bill in seconds on a laptop or tablet, even with no internet."],
+] as const;
+
+const RESTAURANT_FEATURES = [
+  ["Billing and KOTs", "Tables, takeaway and delivery bills; KOTs print at each station; split, part payments and round-off."],
+  ["GST bills, UPI and card", "Your GSTIN on every bill, UPI QR, cash and card, and a GSTR-1 export for your accountant."],
+  ["Purchases with approval", "Supplier bills recorded at the counter, checked and approved by the owner, with Pay later and returns."],
+  ["Dashboard and summary", "Today live, sales by day, item and payment mode, cancellations and discounts that leak money."],
+  ["Menu and recipes", "Categories, add-ons, kitchen stations and food cost per dish; import and export in Excel."],
+  ["Owner controls", "Roles, approved devices, a 60-second admin code and an audit log of every change."],
+] as const;
+
 const STEPS = [
   ["Pick your model and plan", "Use the plan builder or send us your needs. We'll suggest the plan that fits."],
   ["XTSY sets you up", "Your outlet or property, logins and devices, ready to use. Menus and rooms loaded with you."],
@@ -88,7 +104,7 @@ function HomePage() {
             <p className="xt-eyebrow text-primary">POS by XTSY · subscriptions for hospitality</p>
             <h1 className="mt-2 text-[3.3rem] leading-[0.9] sm:text-7xl lg:text-[5.6rem]">One subscription. Every counter, desk and booking.</h1>
             <p className="mt-6 max-w-[36rem] text-lg leading-relaxed text-muted-foreground">
-              Pick the POS made for your business: a restaurant, a hostel, a hotel, a resort or a tour desk. XTSY sets it up, you pay monthly, and it keeps working when the internet doesn't.
+              Simple, in-house software for restaurants, small cafés, cloud kitchens and street food stalls — with Hostel, Hotel, Resort and Tourism POS on the same subscription. XTSY sets it up, you pay monthly, and it keeps working when the internet doesn't.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <a href="#plans" className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-extrabold text-primary-foreground hover:opacity-90">Plans from ₹{range.low} a month</a>
@@ -103,6 +119,26 @@ function HomePage() {
           <div id="plans" className="scroll-mt-24"><PlanBuilder plansByModel={plansByModel} onStart={start} /></div>
         </div>
       </section>
+
+      <SiteSection id="restaurant" eyebrow="Restaurant POS · live" title="Simple software for your own restaurant" intro="Made for running your place, not for delivery-app plumbing. Start on one counter and add only what you need.">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {RESTAURANT_FOR.map(([t, d]) => (
+            <div key={t} className="rounded-3xl bg-[#1F2230] p-6 text-[#FAF7F2]">
+              <h3 className="text-3xl leading-none" style={{ fontFamily: "var(--font-brand)" }}>{t}</h3>
+              <p className="mt-3 text-sm text-[#FAF7F2]/75">{d}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-10 grid gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+          {RESTAURANT_FEATURES.map(([t, d]) => (
+            <div key={t} className="border-t border-[#1F2230]/15 pt-4">
+              <p className="flex items-center gap-2 text-lg font-extrabold"><Check className="size-4 shrink-0 text-primary" />{t}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{d}</p>
+            </div>
+          ))}
+        </div>
+        <a href="/restaurant-pos" className="mt-8 inline-flex items-center gap-1 font-extrabold text-primary hover:underline">See Restaurant POS plans and demos<ArrowRight className="size-4" /></a>
+      </SiteSection>
 
       <Ticker words={["Restaurant POS", "Hostel POS", "Hotel POS", "Resort POS", "Tourism POS", "Works offline", "GST-ready", "UPI and card", "Channel manager", "Live sync", "Made in Coimbatore"]} />
 

@@ -14,7 +14,6 @@ import { ConsoleOnboard } from "./ConsoleOnboard";
 import { ConsoleChannel } from "./ConsoleChannel";
 import { ConsoleSandbox } from "./ConsoleSandbox";
 import { ConsoleLogins } from "./ConsoleLogins";
-import { ConsoleIntegrations } from "./ConsoleIntegrations";
 import { ConsoleActivity } from "./ConsoleActivity";
 import { DevicesSection, RestaurantInfo, SeatsSummary, SubscriptionSection } from "./ConsoleRestaurants";
 
@@ -217,14 +216,13 @@ function RestaurantDetail({ r, plans, model, route, go, stays, product }: { r: R
             <RestaurantInfo key={r.id} r={r} />
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => pick("users")}><Building2 />Users and Sign in as</Button>
-              {stays ? <Button variant="outline" onClick={() => pick("channel")}>Channel manager</Button> : <Button variant="outline" onClick={() => pick("integrations")}>Swiggy & Zomato sandbox</Button>}
+              {stays ? <Button variant="outline" onClick={() => pick("channel")}>Channel manager</Button> : null}
             </div>
           </div>
         ) : null}
         {section === "subscription" ? <SubscriptionSection key={r.id} r={r} plans={plans} product={product} /> : null}
         {section === "users" ? <ConsoleLogins restaurantId={r.id} restaurantName={r.name} stay={stays} /> : null}
         {section === "devices" ? <DevicesSection r={r} product={product} /> : null}
-        {section === "integrations" && !stays ? <ConsoleIntegrations r={r} plan={plan} /> : null}
         {section === "channel" && stays ? <ConsoleChannel name={r.name} /> : null}
         {section === "sandbox" && stays ? <ConsoleSandbox restaurantId={r.id} name={r.name} /> : null}
         {section === "activity" ? <ConsoleActivity restaurantId={r.id} /> : null}

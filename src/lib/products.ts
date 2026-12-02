@@ -68,7 +68,7 @@ const isSection = (v: unknown): v is Section => SECTIONS.some((s) => s.v === v);
 /** An outlet's console sections follow its product: Swiggy & Zomato for restaurants, the channel manager for stays. */
 export function sectionsFor(product: ProductId): { v: Section; l: string }[] {
   const stay = STAY_PRODUCTS.includes(product);
-  return SECTIONS.filter((s) => (s.v === "integrations" ? !stay : s.v === "channel" || s.v === "sandbox" ? stay : true));
+  return SECTIONS.filter((s) => (s.v === "integrations" ? false : s.v === "channel" || s.v === "sandbox" ? stay : true));
 }
 
 export type ConsoleTab = "overview" | "products" | "activity" | "plans" | "infra" | "seo";

@@ -1,0 +1,1 @@
+- The console shows no Swiggy & Zomato section (sectionsFor in src/lib/products.ts); old aggregator bills keep their order types. Why: owner positioned Restaurant POS as in-house software (2 Dec 2026).
