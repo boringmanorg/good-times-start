@@ -40,6 +40,12 @@ describe("customers", () => {
     expect(stats).toMatchObject({ visits: 2, spent: 1600, lastVisit: 20, pointsEarned: 0, pointsRedeemed: 30, points: 0, dueOwed: 570, duePaid: 200, due: 370, averageRating: 4.5 });
   });
 
+  it("earns points only on money really received, not gift cards or pay-later dues", () => {
+    const order = bill("x", 1000, [{ mode: "gift_card", amount: 600 }, { mode: "credit", amount: 300 }, { mode: "cash", amount: 100 }], { taxable: 1000 });
+    expect(earnedPoints(order, 10, true)).toBe(10);
+    expect(earnedPoints(bill("x", 500, [{ mode: "credit", amount: 500 }], { taxable: 500 }), 10, true)).toBe(0);
+  });
+
   it("never earns more than the bill total, even if the taxable value is inflated", () => {
     const order = bill("x", 100, [{ mode: "cash", amount: 100 }], { subtotal: 100000, taxable: 100000 });
     expect(earnedPoints(order, 1, true)).toBe(1);

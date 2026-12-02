@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { clearSettleApproval, currentSettleApproval } from "./pin-gate";
 import { billLabel, hasBillNumber, stampKotsWithBillNo, withBillNumber } from "./bill-numbering";
 import { useLiveQuery } from "dexie-react-hooks";
 import { toast } from "sonner";
@@ -548,7 +549,9 @@ export function useCart(initialTableId?: string) {
       tableSection: latest?.tableSection ?? (tableId ? (await getDb().restTables.get(tableId))?.section : undefined),
       customer, guestCount, reservationId: latest?.reservationId ?? reservationId,
       ...(closedBy ? { closedBy } : {}),
+      ...(currentSettleApproval() ? { settleApproval: currentSettleApproval() } : {}),
     });
+    clearSettleApproval();
     const valueProblem = settledValueProblem(t);
     if (valueProblem) { toast.error(valueProblem); return null; }
     const giftProblem = await giftCardCheckBeforeNumbering(payments, user?.restaurantId);
@@ -614,6 +617,8 @@ export function useCart(initialTableId?: string) {
       kotSubmittedQty: Object.fromEntries(split.map((l) => [l.itemId, l.qty])),
       customer, guestCount,
       ...(closedBy ? { closedBy } : {}),
+      ...(latest.uid ? { splitOf: latest.uid } : {}),
+      ...(currentSettleApproval() ? { settleApproval: currentSettleApproval() } : {}),
     });
     part.id = Number(await db.orders.add(part));
     const changes: [RecordKind, string][] = [["order", part.uid ?? ""]];

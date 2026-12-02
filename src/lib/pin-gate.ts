@@ -8,7 +8,8 @@ import { can, currentAdminCodeKey, needsPin, type Action } from "./permissions";
  * the admin's current 60-second code on this device (On with admin code).
  */
 
-type Request = { label: string; resolve: (ok: boolean) => void };
+/** verify: check the code somewhere else (the cloud) instead of on this device. */
+type Request = { label: string; resolve: (ok: boolean) => void; verify?: ((code: string) => Promise<boolean>) | undefined };
 let pending: Request | null = null;
 const listeners = new Set<() => void>();
 const emit = () => { for (const l of listeners) l(); };
@@ -16,10 +17,10 @@ const emit = () => { for (const l of listeners) l(); };
 export function subscribePin(l: () => void) { listeners.add(l); return () => { listeners.delete(l); }; }
 export function currentPinRequest(): Request | null { return pending; }
 
-export function askPin(label: string): Promise<boolean> {
+export function askPin(label: string, verify?: (code: string) => Promise<boolean>): Promise<boolean> {
   pending?.resolve(false);
   return new Promise((resolve) => {
-    pending = { label, resolve: (ok) => { pending = null; emit(); resolve(ok); } };
+    pending = { label, verify, resolve: (ok) => { pending = null; emit(); resolve(ok); } };
     emit();
   });
 }
@@ -38,4 +39,32 @@ export async function allow(user: Who, action: Action, label: string): Promise<b
     return false;
   }
   return askPin(label);
+}
+
+/* Settling with the admin code is checked by the cloud (a code typed on this device alone can't
+   settle), so it needs the internet. The approval travels on the settled bill as settleApproval. */
+const APPROVAL_TTL_MS = 14 * 60_000;
+let settleApproval: { id: string; at: number } | null = null;
+export function currentSettleApproval(now = Date.now()): string | undefined {
+  return settleApproval && now - settleApproval.at < APPROVAL_TTL_MS ? settleApproval.id : undefined;
+}
+export function clearSettleApproval() { settleApproval = null; }
+
+export async function allowSettle(user: Who, label: string, restaurantId: string | null | undefined): Promise<boolean> {
+  if (!needsPin(user as never, "bill.settle")) return allow(user, "bill.settle", label);
+  if (!can(user as never, "bill.settle")) return allow(user, "bill.settle", label);
+  if (!restaurantId) { toast.error("Sign in to the restaurant to settle with the admin code."); return false; }
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    toast.error("Settling needs the admin code, which is checked online. Connect to the internet, or ask the owner or a manager to settle.");
+    return false;
+  }
+  const { supabase } = await import("./supabase-app");
+  clearSettleApproval();
+  return askPin(label, async (code) => {
+    const { data, error } = await supabase.rpc("approve_settlement", { _restaurant: restaurantId, _code: code });
+    if (error) throw new Error(error.message);
+    if (typeof data !== "string" || !data) return false;
+    settleApproval = { id: data, at: Date.now() };
+    return true;
+  });
 }

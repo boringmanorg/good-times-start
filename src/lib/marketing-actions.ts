@@ -47,11 +47,14 @@ export async function loadBrandingAndMarketing(restaurantId: string): Promise<Ma
   const cached = await readMeta<Omit<MarketingSnapshot, "offline">>(snapKey(restaurantId));
   let fresh: Omit<MarketingSnapshot, "offline"> | null = null;
   if (!offlineNow()) {
-    const { data, error } = await db().from("restaurants").select("branding, marketing, name, slug, ordering").eq("id", restaurantId).maybeSingle();
+    const { data, error } = await db().from("restaurants").select("branding, name, slug, ordering").eq("id", restaurantId).maybeSingle();
     if (error && !isNetworkError(error)) throw new Error("Couldn't load branding. Try again.");
+    // WhatsApp and campaign settings come only through the cloud's plan check (owner/manager on a marketing plan).
+    const mk = error ? null : await db().rpc("restaurant_marketing", { _restaurant: restaurantId });
     if (!error) {
-      const row = (data ?? {}) as { branding?: Branding; marketing?: MarketingSettings; name?: string; slug?: string | null; ordering?: Record<string, unknown> };
-      fresh = { branding: row.branding ?? {}, marketing: row.marketing ?? {}, outlet: { name: row.name ?? "", slug: row.slug ?? null, ordering: row.ordering ?? {} }, savedAt: Date.now() };
+      const row = (data ?? {}) as { branding?: Branding; name?: string; slug?: string | null; ordering?: Record<string, unknown> };
+      const marketing = (mk && !mk.error ? (mk.data as MarketingSettings | null) : null) ?? {};
+      fresh = { branding: row.branding ?? {}, marketing, outlet: { name: row.name ?? "", slug: row.slug ?? null, ordering: row.ordering ?? {} }, savedAt: Date.now() };
       await writeMeta(snapKey(restaurantId), fresh);
     }
   }

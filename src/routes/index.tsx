@@ -37,7 +37,7 @@ import { GuestDetailsFields } from "@/components/GuestDetailsFields";
 import { moveTable } from "@/lib/table-actions";
 import { cn } from "@/lib/utils";
 import { can } from "@/lib/permissions";
-import { allow } from "@/lib/pin-gate";
+import { allow, allowSettle } from "@/lib/pin-gate";
 import { usePolicy } from "@/lib/use-policy";
 import { COUNTER_TYPES, isCounterType } from "@/lib/bill-entry";
 import { useFirstSyncDone } from "@/lib/use-first-sync";
@@ -227,7 +227,7 @@ function PosPage() {
   };
   const settleOptions = { autoKot: Boolean(settings.autoKotOnSettle), onKots: (k: Kot[]) => { void printKots(k, "sent"); } };
   const pay = async (mode: PaymentMode) => {
-    if (!(await allow(user, "bill.settle", "Settle this bill"))) return;
+    if (!(await allowSettle(user, "Settle this bill", user?.restaurantId))) return;
     if (mode === "upi" && settings.upiVpa) { setUpiOpen(true); return; }
     done(await cart.settle(mode, closedBy, settleOptions));
   };
@@ -439,7 +439,7 @@ function PosPage() {
                 </ConfirmButton>
               )
             ))}
-            <button disabled={blocked || !can(user, "bill.split")} onClick={() => void allow(user, "bill.split", "Split the bill or payment").then((ok) => { if (ok) { setGiftCheckout(false); setPayOpen(true); } })}
+            <button disabled={blocked || !can(user, "bill.split")} onClick={() => void allow(user, "bill.split", "Split the bill or payment").then(async (ok) => { if (ok && await allowSettle(user, "Settle this bill", user?.restaurantId)) { setGiftCheckout(false); setPayOpen(true); } })}
               className="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl bg-primary-tint text-xs font-semibold text-primary transition-[background,transform] hover:bg-accent active:scale-[0.97] disabled:opacity-40">
               <Wallet className="size-4" />Split
             </button>
@@ -452,7 +452,7 @@ function PosPage() {
                 <Check className="size-4" />Paid on {cart.orderType === "swiggy" ? "Swiggy" : "Zomato"} · settle
               </ConfirmButton>
             ) : null}
-            {giftCardsOn ? <Button variant="outline" className="col-span-4 min-h-11" disabled={blocked} onClick={() => void allow(user, 'bill.settle', 'Pay with a gift card').then(ok => { if (ok) { setGiftCheckout(true); setPayOpen(true); } })}>Gift card</Button> : null}
+            {giftCardsOn ? <Button variant="outline" className="col-span-4 min-h-11" disabled={blocked} onClick={() => void allowSettle(user, 'Pay with a gift card', user?.restaurantId).then(ok => { if (ok) { setGiftCheckout(true); setPayOpen(true); } })}>Gift card</Button> : null}
           </div>
         ) : <p className="mt-2 rounded-lg bg-secondary p-2.5 text-center text-xs text-muted-foreground">The cashier settles this bill.</p>}
       </div>

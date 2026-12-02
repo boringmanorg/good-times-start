@@ -67,6 +67,10 @@ export interface Order {
   billNo: string;
   /** UUID receipt key returned to the server allocator for this bill. */
   numberRequestId?: string | undefined;
+  /** Settled part of a split bill: the running bill it came from. */
+  splitOf?: string | undefined;
+  /** Cloud approval for settling with the admin code (Reception set to "On with admin code"). */
+  settleApproval?: string | undefined;
   /** The number on an earlier printed copy, kept when the cloud had to give the bill a new one. */
   printedBillNo?: string | undefined;
   orderType: OrderType;

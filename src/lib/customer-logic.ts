@@ -6,12 +6,15 @@ export function normalisePhone(raw: string | undefined): string | null {
   return digits.length >= 10 ? digits.slice(-10) : null;
 }
 
+const REAL_MONEY = new Set<string>(["cash", "upi", "card", "wallet"]);
+
 export function earnedPoints(order: Pick<Order, "total" | "taxable" | "subtotal" | "discountAmt" | "payments">, loyaltyPct: number, qualifying = true): number {
   if (loyaltyPct <= 0 || !qualifying) return 0;
-  const paidWithPoints = order.payments.filter((p) => p.mode === "points").reduce((s, p) => s + p.amount, 0);
-  // Points only come from what the guest really paid on the bill: never more than the bill total.
+  // Points only come from money really received on the bill (cash, UPI, card, platform wallet):
+  // never from points, gift cards or pay-later dues, and never more than the bill's value.
+  const received = order.payments.filter((p) => REAL_MONEY.has(p.mode)).reduce((s, p) => s + p.amount, 0);
   const discountedValue = Math.min(order.taxable ?? Math.max(0, order.subtotal - order.discountAmt), order.total);
-  return Math.floor(Math.max(0, discountedValue - paidWithPoints) * loyaltyPct / 100);
+  return Math.floor(Math.max(0, Math.min(discountedValue, received)) * loyaltyPct / 100);
 }
 
 export interface CustomerStats {

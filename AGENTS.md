@@ -714,3 +714,4 @@ turned solid (orange text on solid orange, solid red alerts). Fixed at build tim
 - The website takes no enquiries: no enquiry form, waitlist or "Start a plan" submit anywhere; CTAs point to #plans or the model pages.
 
 - Cloud refuses settling a bill (and recording bill payments) unless the user is owner/manager/cashier; NC bills need owner/manager; ledger records are readable only by owner/manager. Why: waiters/kitchen must not settle via direct writes (security fix 3 Dec 2026).
+- Security (3 Dec 2026): non-admins read only running bills, bills closed <36 h and purchases <3 days; "Settle On with admin code" is verified online (approve_settlement → settleApproval/splitOf on the bill); restaurants.marketing only via restaurant_marketing RPC; points only from cash/UPI/card/wallet.

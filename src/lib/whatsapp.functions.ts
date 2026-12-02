@@ -111,8 +111,13 @@ export const sendOrderReadyMessage = createServerFn({ method: "POST" })
     const digits = o.customer_phone.replace(/\D/g, "");
     const to = digits.length === 10 ? `91${digits}` : digits;
     if (!/^[0-9]{11,15}$/.test(to)) return { sent: false, reason: "No WhatsApp number on this order." };
-    const { data: rest } = await ctx.supabase.from("restaurants").select("marketing").eq("id", o.restaurant_id).maybeSingle();
-    const m = ((rest as { marketing?: Record<string, unknown> } | null)?.marketing ?? {}) as { auto?: boolean; readyTemplate?: string; language?: string };
+    // Marketing settings aren't readable by staff directly: read them here, after the role check,
+    // and only when the outlet's plan includes marketing.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: rest } = await supabaseAdmin.from("restaurants").select("marketing, account_id").eq("id", o.restaurant_id).maybeSingle();
+    const accountId = (rest as { account_id?: string | null } | null)?.account_id;
+    const { data: planned } = accountId ? await supabaseAdmin.rpc("account_feature", { _account: accountId, _feature: "marketing" }) : { data: false };
+    const m = (planned ? ((rest as { marketing?: Record<string, unknown> } | null)?.marketing ?? {}) : {}) as { auto?: boolean; readyTemplate?: string; language?: string };
     const keys = whatsappKeys();
     if (!keys || !m.auto || !m.readyTemplate) return { sent: false, reason: "Automatic order updates are off." };
     // One "order ready" message per order: claim it first. The database lets ready_notified_at be

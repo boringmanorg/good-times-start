@@ -31,9 +31,20 @@ export function PinGate() {
     event.preventDefault();
     if (!request || busy) return;
     setBusy(true);
-    const step = await checkAdminCode(code, currentAdminCodeKey(), Date.now(), lastUsedStep());
-    setBusy(false);
-    if (step !== null) { markStepUsed(step); request.resolve(true); return; }
+    if (request.verify) {
+      let ok = false;
+      try { ok = await request.verify(code); } catch {
+        setBusy(false);
+        setError("Couldn't reach the cloud to check the code. Check the internet and try again.");
+        return;
+      }
+      setBusy(false);
+      if (ok) { request.resolve(true); return; }
+    } else {
+      const step = await checkAdminCode(code, currentAdminCodeKey(), Date.now(), lastUsedStep());
+      setBusy(false);
+      if (step !== null) { markStepUsed(step); request.resolve(true); return; }
+    }
     const used = tries + 1;
     setTries(used);
     setCode("");

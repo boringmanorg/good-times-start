@@ -1443,6 +1443,39 @@ export type Database = {
           },
         ]
       }
+      settle_approvals: {
+        Row: {
+          bill_key: string | null
+          created_at: string
+          id: string
+          restaurant_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          bill_key?: string | null
+          created_at?: string
+          id?: string
+          restaurant_id: string
+          user_id: string
+        }
+        Update: {
+          bill_key?: string | null
+          created_at?: string
+          id?: string
+          restaurant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "settle_approvals_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff_logins: {
         Row: {
           active: boolean
@@ -1612,6 +1645,10 @@ export type Database = {
         }
         Returns: string
       }
+      admin_restaurant_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       admin_save_plan: {
         Args: {
           _active: boolean
@@ -1643,6 +1680,10 @@ export type Database = {
       allot_guest_reservation: {
         Args: { _id: string; _table: string }
         Returns: undefined
+      }
+      approve_settlement: {
+        Args: { _code: string; _restaurant: string }
+        Returns: string
       }
       approve_this_terminal: {
         Args: {
@@ -2033,6 +2074,7 @@ export type Database = {
         Returns: Json
       }
       restaurant_entitlements: { Args: { _restaurant: string }; Returns: Json }
+      restaurant_marketing: { Args: { _restaurant: string }; Returns: Json }
       restaurant_role_of: {
         Args: { _restaurant_id: string }
         Returns: Database["public"]["Enums"]["restaurant_role"]
