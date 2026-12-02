@@ -166,7 +166,7 @@ async function upsert(rows: PushRow[]) {
   if (!rows.length) return null;
   const { error } = await supabase
     .from("restaurant_records")
-    .upsert(rows, { onConflict: "restaurant_id,kind,record_id" });
+    .upsert(rows as (PushRow & { payload: NonNullable<Json> })[], { onConflict: "restaurant_id,kind,record_id" });
   return error;
 }
 
