@@ -25,3 +25,15 @@ jobs:
         run: bun run build
       - name: Unit and sync tests
         run: bun run test -- --exclude "e2e/**" --exclude "src/test/app-routing.test.tsx"
+  # Release gate: the live site must keep its cache headers and media content types.
+  # A failure marks the release red; fix it before the next publish.
+  cache-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    needs: verify
+    if: github.event_name == 'push'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Live cache and content-type check
+        run: bun run smoke:cache
