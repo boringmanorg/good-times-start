@@ -34,7 +34,8 @@ export function OutletSwitcher() {
       if (stop) { toast.error(stop); setBusy(null); return; }
       rememberOutlet(restaurantId);
       // A full reload rebinds the device: sync pulls the new outlet's menu, floor and bills.
-      window.location.assign("/");
+      // Stay on this screen (not "/", which is the public website); drop ?bill=/?table= of the old outlet.
+      window.location.assign(window.location.pathname);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't switch outlet.");
       setBusy(null);

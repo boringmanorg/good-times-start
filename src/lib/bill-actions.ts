@@ -11,6 +11,10 @@ export async function voidSettledBill(order: Order, reason: string, by?: string)
   if (!latest?.id) throw new Error("This bill isn't on this device yet. Sync and try again.");
   if (latest.status === "void") throw new Error(`Bill ${latest.billNo} is already void.`);
   if (latest.status !== "settled") throw new Error("Only settled bills can be voided here. Cancel running bills from Billing.");
+  // The cloud refuses to reopen a gift-card bill (link_bill_gift_card), so a local void would never sync.
+  if ((latest.payments ?? []).some((p) => p.mode === "gift_card")) {
+    throw new Error(`Bill ${latest.billNo} was paid by gift card and can't be voided. Ask XTSY support to refund the card.`);
+  }
 
   await db.orders.update(latest.id, { status: "void", voidReason: reason, synced: false, ...(by ? { closedBy: by } : {}) });
   const changes: [RecordKind, string][] = [["order", latest.uid ?? ""]];
