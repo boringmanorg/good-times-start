@@ -1,2 +1,3 @@
 - cache-policy.ts decides CDN cache headers (applied in src/server.ts): only public website pages and /public media; never staff, guest-ordering, sign-in, API or sw.js responses, which are per-session or must update at once.
 - Root media cache headers live in public/_headers (asset store serves them before src/server.ts); keep it in step with MEDIA_CACHE.
+- Website media (demo videos, posters, stay screenshots) lives in src/assets/media and is referenced via src/lib/site-media.ts so Vite hashes it under /assets/ (edge caches long-term; no manual version bumps). Root files (og image, icons, favicon) stay in public/ because they need stable URLs.

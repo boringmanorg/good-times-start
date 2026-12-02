@@ -36,6 +36,16 @@ for (const path of uncached) {
     report(!isPublic(cc), path, `${status} cache-control: ${cc} (want not publicly cached)`);
   } catch (e) { report(false, path, String(e)); }
 }
+// Website media (demo videos, posters, screenshots) is bundled with hashed /assets/ names.
+for (const page of ["/homepage", "/hostel-pos"]) {
+  try {
+    const html = await (await fetch(BASE + page)).text();
+    const media = [...new Set(html.match(/\/assets\/[^"' ?]+\.(?:mp4|jpg|jpeg|png|webp)/g) || [])];
+    if (!media.length) report(false, `${page} media`, "no hashed media found");
+    for (const m of media) { const { status, cc } = await get(m);
+      report(status === 200 && /max-age=\d{6,}/.test(cc), m, `${status} cache-control: ${cc} (want long max-age)`); }
+  } catch (e) { report(false, `${page} media`, String(e)); }
+}
 // One hashed static asset from the home page should be immutable.
 try {
   const html = await (await fetch(BASE + "/homepage")).text();

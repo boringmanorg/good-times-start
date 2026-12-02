@@ -13,9 +13,9 @@ describe("website content", () => {
   });
   it("every demo has its recorded video and poster, small enough for a phone", () => {
     for (const d of DEMOS) {
-      const mp4 = `public/videos/${d.id}.mp4`;
+      const mp4 = `src/assets/media/videos/${d.id}.mp4`;
       expect(existsSync(mp4), mp4).toBe(true);
-      expect(existsSync(`public/videos/${d.id}.jpg`), d.id).toBe(true);
+      expect(existsSync(`src/assets/media/videos/${d.id}.jpg`), d.id).toBe(true);
       expect(statSync(mp4).size).toBeLessThan(2_000_000);
     }
   });

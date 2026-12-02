@@ -1,5 +1,7 @@
 # Static media served straight from the asset store (never reaches src/server.ts).
 # Mirrors MEDIA_CACHE in src/lib/cache-policy.ts.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
 /videos/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /site/*

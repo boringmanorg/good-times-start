@@ -3,6 +3,7 @@ import { ArrowRight, Check } from "lucide-react";
 import type { PublicPlan } from "@/lib/plans";
 import { SITE_MODELS, STATUS_LABEL, type SiteModel } from "@/lib/site-models";
 import { cn } from "@/lib/utils";
+import { siteImageUrl } from "@/lib/site-media";
 import { DemoTheatre } from "./DemoTheatre";
 import { DemoVideo } from "./DemoVideo";
 import { EnquiryForm } from "./EnquiryForm";
@@ -58,7 +59,7 @@ export function ModelPage({ model, plansByModel }: { model: SiteModel; plansByMo
       {model.id === "hostel_pos" ? (
         <SiteSection eyebrow="Demo property" title="How it looks" tone="sand">
           <div className="grid gap-5 lg:grid-cols-2">
-            {[["/site/stays-rates.jpg", "Rates and availability, with suggested rates"], ["/site/stays-home.jpg", "Home: arrivals, occupancy and what's worth a look"]].map(([src, cap]) => (
+            {[[siteImageUrl("stays-rates.jpg"), "Rates and availability, with suggested rates"], [siteImageUrl("stays-home.jpg"), "Home: arrivals, occupancy and what's worth a look"]].map(([src, cap]) => (
               <figure key={src} className="overflow-hidden rounded-2xl bg-white ring-1 ring-[#1F2230]/10">
                 <img src={src} alt={`Hostel POS ${cap!.toLowerCase()}`} width={1440} height={900} loading="lazy" className="block h-auto w-full" />
                 <figcaption className="border-t border-[#1F2230]/10 px-4 py-2.5 text-xs text-muted-foreground">{cap}. Demo data.</figcaption>
@@ -105,7 +106,7 @@ function ModelMedia({ model }: { model: SiteModel }) {
   if (model.id === "hostel_pos") {
     return (
       <figure className="overflow-hidden rounded-[28px] bg-[#1F2230] p-3 sm:p-4">
-        <img src="/site/stays-rates.jpg" alt="Hostel POS rates calendar with suggested rates" width={1440} height={900} className="block h-auto w-full rounded-xl" />
+        <img src={siteImageUrl("stays-rates.jpg")} alt="Hostel POS rates calendar with suggested rates" width={1440} height={900} className="block h-auto w-full rounded-xl" />
         <figcaption className="mt-3 px-1 text-sm text-[#FAF7F2]/75">Rates and availability with suggested rates. Demo property and data.</figcaption>
       </figure>
     );
