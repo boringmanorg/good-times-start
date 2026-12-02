@@ -295,6 +295,20 @@
       "when": 1796245108582,
       "tag": "0041_security_marketing_plan_and_first_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796245222295,
+      "tag": "0042_security_settle_roles_ledger_read",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796245250686,
+      "tag": "0043_bill_payments_insert_settle_roles",
+      "breakpoints": true
     }
   ]
 }

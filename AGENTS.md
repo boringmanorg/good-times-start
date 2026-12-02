@@ -712,3 +712,5 @@ turned solid (orange text on solid orange, solid red alerts). Fixed at build tim
 - Only Restaurant POS is sold: Basic ₹199/outlet/month (one outlet; Waiter Pro, purchases, vendors, recipes, loyalty, bookings, admin codes; 2 Billdesk / 2 Waiter / 1 Manager) and Pro ₹499/outlet/month (every feature, up to 50 outlets, unlimited Billdesk and Waiter, 4 Manager). Pro Lite, Enterprise and hostel_* rows are inactive; existing clients keep their price (plans_keep_customer_prices). Why: one simple price list.
 - Hostel POS is pilot (stay_pilot only, onboarding offers nothing else); Hotel, Resort and Tourism POS are coming soon with no plans. plansForModel returns [] for every model but Restaurant POS. Supersedes the per-model price sections above.
 - The website takes no enquiries: no enquiry form, waitlist or "Start a plan" submit anywhere; CTAs point to #plans or the model pages.
+
+- Cloud refuses settling a bill (and recording bill payments) unless the user is owner/manager/cashier; NC bills need owner/manager; ledger records are readable only by owner/manager. Why: waiters/kitchen must not settle via direct writes (security fix 3 Dec 2026).
