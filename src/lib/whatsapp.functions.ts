@@ -45,8 +45,20 @@ export const sendWhatsappCampaign = createServerFn({ method: "POST" })
     const keys = whatsappKeys();
     if (!keys) throw new Error("Automatic WhatsApp isn't set up yet. Use one-tap sending, or add the WhatsApp keys first.");
     // The campaign must belong to this restaurant (row-level security also checks).
-    const { data: campaign } = await ctx.supabase.from("marketing_campaigns").select("id").eq("id", data.campaignId).eq("restaurant_id", data.restaurantId).maybeSingle();
+    const { data: campaign } = await ctx.supabase.from("marketing_campaigns").select("id, template, mode").eq("id", data.campaignId).eq("restaurant_id", data.restaurantId).maybeSingle();
     if (!campaign) throw new Error("Campaign not found.");
+    // Marketing is a paid feature: check the outlet's plan on the server, not only on screen.
+    const { data: account } = await ctx.supabase.from("restaurants").select("account_id").eq("id", data.restaurantId).maybeSingle();
+    const accountId = (account as { account_id?: string | null } | null)?.account_id ?? null;
+    if (accountId) {
+      const { data: allowedPlan } = await (ctx.supabase as unknown as { rpc: (f: string, a: object) => Promise<{ data: unknown }> })
+        .rpc("account_feature", { _account: accountId, _feature: "marketing" });
+      if (allowedPlan !== true) throw new Error("Marketing isn't part of this outlet's plan.");
+    }
+    // Send only the template saved on the campaign, with the guest's first name as its one value;
+    // the caller can't choose other templates or message text.
+    const template = String((campaign as { template?: string }).template ?? "").trim();
+    if (!/^[a-z0-9_]{1,512}$/.test(template)) throw new Error("This campaign has no WhatsApp template.");
     // Never message anyone twice in one campaign, even if the screen retries.
     const { data: already } = await ctx.supabase.from("marketing_sends").select("phone").eq("campaign_id", data.campaignId).eq("status", "sent");
     const done = new Set(((already ?? []) as { phone: string }[]).map((r) => r.phone));
@@ -71,7 +83,7 @@ export const sendWhatsappCampaign = createServerFn({ method: "POST" })
       if (done.has(r.wa)) { results.push({ wa: r.wa, ok: true }); continue; }
       if (!allowed.has(r.wa)) { results.push({ wa: r.wa, ok: false, error: "This guest hasn't agreed to WhatsApp messages." }); continue; }
       const first = r.name.trim().split(/\s+/)[0] || "there";
-      const sent = await sendTemplate(keys, { to: r.wa, template: data.template, language: data.language, bodyParams: data.params.map((p) => p.replace(/\{name\}/g, first)) });
+      const sent = await sendTemplate(keys, { to: r.wa, template, language: data.language, bodyParams: [first] });
       results.push(sent.ok ? { wa: r.wa, ok: true } : { wa: r.wa, ok: false, error: sent.error });
       await ctx.supabase.from("marketing_sends").upsert({
         campaign_id: data.campaignId, restaurant_id: data.restaurantId, phone: r.wa, name: r.name,
