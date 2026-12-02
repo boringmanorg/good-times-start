@@ -1,8 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { DemoVideo } from "@/components/site/DemoVideo";
-import { EnquiryForm } from "@/components/site/EnquiryForm";
 import { PlanBuilder } from "@/components/site/PlanBuilder";
 import { Faq, StatusBoard } from "@/components/site/SiteBlocks";
 import { ClosingCta, SiteSection, SiteShell, Ticker } from "@/components/site/SiteChrome";
@@ -63,7 +61,7 @@ const INCLUDED = [
   ["GST from day one", "GST bills and folios, reports and exports for your accountant."],
   ["Your data is yours", "Export to Excel any time. It leaves with you if you ever leave."],
   ["A person on WhatsApp", "Support every day of the week, weekends included, except national holidays."],
-  ["Move plans any time", "Up or down a plan when the season changes; every device follows at once."],
+  ["Move plans any time", "Between Basic and Pro whenever you need; every device follows at once."],
 ] as const;
 
 const RESTAURANT_FOR = [
@@ -83,7 +81,7 @@ const RESTAURANT_FEATURES = [
 ] as const;
 
 const STEPS = [
-  ["Pick your model and plan", "Use the plan builder or send us your needs. We'll suggest the plan that fits."],
+  ["Pick Basic or Pro", "Basic for one outlet, Pro for every feature and several outlets."],
   ["XTSY sets you up", "Your outlet or property, logins and devices, ready to use. Menus and rooms loaded with you."],
   ["Pay monthly, by UPI or bank", "Payment details come from the XTSY team. Renew, move up or down whenever you need."],
 ] as const;
@@ -93,9 +91,6 @@ function HomePage() {
   const plansByModel = plansByModelFrom(rows);
   const restaurant = plansByModel["Restaurant POS"] ?? PUBLIC_PLANS;
   const range = priceRange(restaurant);
-  const [product, setProduct] = useState("");
-  const [plan, setPlan] = useState("");
-  const start = (model: string, p: string) => { setProduct(model); setPlan(p); document.getElementById("enquire")?.scrollIntoView({ behavior: "smooth" }); };
   return (
     <SiteShell>
       <section className="px-4 pb-14 pt-10 md:pb-20 md:pt-16">
@@ -104,7 +99,7 @@ function HomePage() {
             <p className="xt-eyebrow text-primary">POS by XTSY · subscriptions for hospitality</p>
             <h1 className="mt-2 text-[3.3rem] leading-[0.9] sm:text-7xl lg:text-[5.6rem]">One subscription. Every counter, desk and booking.</h1>
             <p className="mt-6 max-w-[36rem] text-lg leading-relaxed text-muted-foreground">
-              Simple, in-house software for restaurants, small cafés, cloud kitchens and street food stalls — with Hostel, Hotel, Resort and Tourism POS on the same subscription. XTSY sets it up, you pay monthly, and it keeps working when the internet doesn't.
+              Simple, in-house software for restaurants, small cafés, cloud kitchens and street food stalls — with Hostel POS in its pilot and Hotel, Resort and Tourism POS coming soon. Two plans, XTSY sets it up, you pay monthly, and it keeps working when the internet doesn't.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <a href="#plans" className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-extrabold text-primary-foreground hover:opacity-90">Plans from ₹{range.low} a month</a>
@@ -116,7 +111,7 @@ function HomePage() {
               ))}
             </ul>
           </div>
-          <div id="plans" className="scroll-mt-24"><PlanBuilder plansByModel={plansByModel} onStart={start} /></div>
+          <div id="plans" className="scroll-mt-24"><PlanBuilder plans={restaurant} /></div>
         </div>
       </section>
 
@@ -142,7 +137,7 @@ function HomePage() {
 
       <Ticker words={["Restaurant POS", "Hostel POS", "Hotel POS", "Resort POS", "Tourism POS", "Works offline", "GST-ready", "UPI and card", "Channel manager", "Live sync", "Made in Coimbatore"]} />
 
-      <SiteSection id="models" eyebrow="Five POS models" title="Made for how you run it" intro="Each model has its own apps, its own sign-in and its own price list. XTSY runs them all from one console.">
+      <SiteSection id="models" eyebrow="Five POS models" title="Made for how you run it" intro="Restaurant POS is live today. Hostel POS is in its pilot, and the other models are on the way.">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
           {SITE_MODELS.map((m, i) => (
             <a key={m.id} href={m.path}
@@ -198,11 +193,7 @@ function HomePage() {
 
       <SiteSection eyebrow="Questions" title="Before you subscribe" tone="sand"><Faq items={faqFor(restaurant)} /></SiteSection>
 
-      <SiteSection id="enquire" eyebrow="Start" title="Start your plan" intro="Tell us your model and plan. Your enquiry opens in WhatsApp, addressed to the XTSY team.">
-        <EnquiryForm product={product} setProduct={setProduct} plan={plan} setPlan={setPlan} plansByModel={plansByModel} />
-      </SiteSection>
-
-      <ClosingCta title="Your next bill is waiting." text="Restaurant POS is live from ₹449 a month per outlet, and Hostel POS starts at ₹2,299 a month per property. Hotels, resorts and tour desks can join the waitlist." href="#enquire" label="Start a plan" />
+      <ClosingCta title="Your next bill is waiting." text={`Restaurant POS is live: Basic ₹${restaurant[0]?.price ?? 199} a month per outlet, Pro ₹${restaurant[1]?.price ?? 499} with every feature and several outlets. Hostel POS is in its pilot; Hotel, Resort and Tourism POS are coming soon.`} href="#plans" label="See the plans" />
     </SiteShell>
   );
 }

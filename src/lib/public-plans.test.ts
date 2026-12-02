@@ -48,7 +48,7 @@ describe("the published price list", () => {
       row({ id: "pro", name: "Pro", sort: 30 }),
       row({ id: "pro_lite", name: "Pro Lite", sort: 20 }),
     ]);
-    expect(plans.map((p) => p.id)).toEqual(["basic", "pro_lite", "pro", "enterprise"]);
+    expect(plans.map((p) => p.id)).toEqual(["basic", "pro"]);
   });
 
   it("drops a plan the catalogue has retired", () => {
@@ -64,10 +64,9 @@ describe("the published price list", () => {
   it("spans the published prices and ignores quote-only plans", () => {
     const plans = publicPlansFrom([
       row({ id: "basic", monthly_price: 199, sort: 10 }),
-      row({ id: "pro", monthly_price: 599, quote: true, sort: 30 }),
-      row({ id: "enterprise", monthly_price: 999, sort: 40 }),
+      row({ id: "pro", monthly_price: 499, quote: true, sort: 30 }),
     ]);
-    expect(priceRange(plans)).toEqual({ low: 199, high: 999, count: 3 });
+    expect(priceRange(plans)).toEqual({ low: 199, high: 199, count: 2 });
   });
 });
 

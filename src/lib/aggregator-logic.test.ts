@@ -14,9 +14,9 @@ const menu: SandboxDish[] = [
 ];
 
 describe("Swiggy / Zomato plans", () => {
-  it("is in Pro Lite, Pro and Enterprise, never Basic", () => {
+  it("is on no plan (Restaurant POS is in-house software)", () => {
     const has = Object.fromEntries(PUBLIC_PLANS.map((p) => [p.id, p.features.includes("aggregators")]));
-    expect(has).toEqual({ basic: false, pro_lite: true, pro: true, enterprise: true });
+    expect(has).toEqual({ basic: false, pro: false });
   });
   it("isn't sold on the price cards while only the sandbox exists", () => {
     expect(PUBLIC_FEATURES).not.toContain("aggregators");

@@ -21,7 +21,7 @@ export const isBusinessModel = (v: string): v is BusinessModel => BUSINESS_MODEL
 export const modelLabel = (v: string | null | undefined): string => BUSINESS_MODELS.find((m) => m.v === v)?.l ?? "";
 
 /** Plans an outlet can be onboarded on. The owner plan and legacy catalogue entries are not offered. */
-export const ONBOARDING_PLANS = ["basic", "pro_lite", "pro", "enterprise"] as const;
+export const ONBOARDING_PLANS = ["basic", "pro"] as const;
 export type OnboardingPlan = (typeof ONBOARDING_PLANS)[number];
 export const isOnboardingPlan = (v: string): v is OnboardingPlan => (ONBOARDING_PLANS as readonly string[]).includes(v);
 
@@ -33,16 +33,15 @@ export const isOnboardingPlan = (v: string): v is OnboardingPlan => (ONBOARDING_
 export const STAY_PILOT_PLAN = "stay_pilot";
 const STAY_PRODUCT_IDS = ["hotel_pos", "resort_pos", "hostel_pos"];
 export const isStayProduct = (product: string | undefined) => !!product && STAY_PRODUCT_IDS.includes(product);
-/** Hostel POS plans (27 Nov 2026): per property per month. */
+/** Retired Hostel POS price plans (no longer sold since 3 Dec 2026). */
 export const HOSTEL_PLAN_IDS = ["hostel_essential", "hostel_connect", "hostel_group"] as const;
 
 export function onboardingPlansFor(product: string | undefined): readonly string[] {
-  if (product === "hostel_pos") return [STAY_PILOT_PLAN, ...HOSTEL_PLAN_IDS];
   return isStayProduct(product) ? [STAY_PILOT_PLAN] : ONBOARDING_PLANS;
 }
 
 /**
- * May an outlet of this product be onboarded on this plan? Restaurants: the four public plans.
+ * May an outlet of this product be onboarded on this plan? Restaurants: Basic or Pro.
  * Stay products: the pilot plan (Hostel POS) or any plan of the product's own (hostel_*, hotel_*,
  * resort_*), so new prices set in the console can be used straight away.
  */

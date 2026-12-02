@@ -15,7 +15,7 @@ import logo from "@/assets/logo.png";
  * ink #1F2230, crimson #A12444); headings are Staatliches, body Manrope.
  */
 
-export function SiteShell({ children, enquireHref = "#enquire" }: { children: ReactNode; enquireHref?: string }) {
+export function SiteShell({ children, enquireHref = "/#plans" }: { children: ReactNode; enquireHref?: string }) {
   return (
     <div className="theme-xtsy min-h-screen bg-background text-foreground">
       <AnnouncementBar />
@@ -52,7 +52,7 @@ function SiteHeader({ enquireHref }: { enquireHref: string }) {
           <a href="/#plans" className="hover:text-primary">Pricing</a>
         </nav>
         <div className="flex items-center gap-2">
-          <a href={enquireHref} className="rounded-full bg-primary px-4 py-2 text-sm font-extrabold text-primary-foreground hover:opacity-90">Start a plan</a>
+          <a href={enquireHref} className="rounded-full bg-primary px-4 py-2 text-sm font-extrabold text-primary-foreground hover:opacity-90">See the plans</a>
           <button type="button" className="grid size-10 place-items-center rounded-full ring-1 ring-[#1F2230]/15 lg:hidden" aria-expanded={open} aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((v) => !v)}>
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>

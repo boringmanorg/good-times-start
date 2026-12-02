@@ -49,8 +49,8 @@ describe("catalogue drift against the ladder", () => {
     expect(catalogueDrift(asCloud, ladder, FEATURES)).toEqual([]);
   });
   it("lists each difference", () => {
-    const drifted = asCloud.map((p) => (p.id === "basic" ? { ...p, features: { ...p.features, purchases: true } } : p.id === "pro" ? { ...p, features: { ...p.features, gift_cards: false, kds: true } } : p));
-    expect(catalogueDrift(drifted, ladder, FEATURES).map((d) => `${d.plan}:${d.feature}:${d.actual}`)).toEqual(["basic:purchases:true", "pro:gift_cards:false", "pro:kds:true"]);
+    const drifted = asCloud.map((p) => (p.id === "basic" ? { ...p, features: { ...p.features, qr_ordering: true } } : p.id === "pro" ? { ...p, features: { ...p.features, gift_cards: false, kds: true } } : p));
+    expect(catalogueDrift(drifted, ladder, FEATURES).map((d) => `${d.plan}:${d.feature}:${d.actual}`)).toEqual(["basic:qr_ordering:true", "pro:gift_cards:false", "pro:kds:true"]);
   });
 });
 

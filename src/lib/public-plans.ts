@@ -30,7 +30,7 @@ export interface PlanCatalogueRow {
 }
 
 /** The plans offered to the public, in ladder order. Other catalogue rows are internal. */
-export const PUBLIC_PLAN_IDS: PlanId[] = ["basic", "pro_lite", "pro", "enterprise"];
+export const PUBLIC_PLAN_IDS: PlanId[] = ["basic", "pro"];
 
 /**
  * A catalogue row as the website shows it. A row marked `quote` has no public price, whatever
@@ -103,6 +103,12 @@ export async function loadCatalogue(): Promise<PlanCatalogueRow[]> {
  */
 export function plansForModel(rows: PlanCatalogueRow[], id: ProductId): PublicPlan[] {
   if (id === "restaurant_pos") return publicPlansFrom(rows);
+  // Only Restaurant POS is sold on subscription (owner, 3 Dec 2026); other models show no prices.
+  return [];
+}
+
+/** A model's own prefixed rows as public plans; kept for when another model is priced again. */
+export function prefixedPlansForModel(rows: PlanCatalogueRow[], id: ProductId): PublicPlan[] {
   const mine = modelPlanRows(rows, id);
   const middle = mine.length >= 3 ? mine[Math.floor((mine.length - 1) / 2) + (mine.length % 2 === 0 ? 1 : 0)]?.id : undefined;
   return mine.map((r) => planFromRow(r, middle ?? "__none__"));

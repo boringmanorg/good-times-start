@@ -157,7 +157,7 @@ export function SignInScreen({ door }: { door: Door }) {
             <div className="mt-6 rounded-2xl border border-border bg-card p-4">
               <p className="font-semibold">{info.name} is coming soon.</p>
               <p className="mt-1 text-sm text-muted-foreground">{info.pitchBody.replace(/ Coming soon\.$/, "")} Sign-in opens here when it launches.</p>
-              <a href={`${info.site}#enquire`} className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground hover:bg-primary-hover">Join the waitlist</a>
+              <a href={info.site} className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground hover:bg-primary-hover">See what's coming</a>
             </div>
           ) : !app ? (
             <div className="mt-5 grid gap-2" role="radiogroup" aria-label="Screen">

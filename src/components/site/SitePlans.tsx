@@ -18,11 +18,11 @@ const nameOf = (model: SiteModel, f: Feature) => {
 };
 const listed = (model: SiteModel): Feature[] => (isStay(model) ? STAY_FEATURES.filter((f) => !STAY_ADDONS.includes(f)) : PUBLIC_FEATURES);
 
-export function PlanBills({ model, plans, onPick }: { model: SiteModel; plans: PublicPlan[]; onPick: (plan: string) => void }) {
-  if (!plans.length) return <PricesOnRequest model={model} onPick={() => onPick("")} />;
+export function PlanBills({ model, plans, onPick }: { model: SiteModel; plans: PublicPlan[]; onPick?: (plan: string) => void }) {
+  if (!plans.length) return <PricesOnRequest model={model} onPick={() => onPick?.("")} />;
   return (
     <div className={cn("grid items-start gap-6 sm:grid-cols-2", plans.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
-      {plans.map((p, i) => <PlanBill key={p.id} model={model} plan={p} before={plans[i - 1]} onPick={() => onPick(p.name)} />)}
+      {plans.map((p, i) => <PlanBill key={p.id} model={model} plan={p} before={plans[i - 1]} {...(onPick ? { onPick: () => onPick(p.name) } : {})} />)}
       {isStay(model) ? (
         <p className="text-sm text-muted-foreground sm:col-span-2 lg:col-span-full">
           Add-on for any plan: {STAY_ADDONS.map((f) => nameOf(model, f)).join(", ")}. Switched on only if you ask; a café keeps its own Restaurant POS subscription and sign-in.
@@ -43,7 +43,7 @@ function Slip({ children, highlight }: { children: React.ReactNode; highlight?: 
 
 const rule = <div className="my-3 border-t border-dashed border-[#1F2230]/35" aria-hidden="true" />;
 
-function PlanBill({ model, plan: p, before, onPick }: { model: SiteModel; plan: PublicPlan; before?: PublicPlan | undefined; onPick: () => void }) {
+function PlanBill({ model, plan: p, before, onPick }: { model: SiteModel; plan: PublicPlan; before?: PublicPlan | undefined; onPick?: () => void }) {
   const adds = listed(model).filter((f) => p.features.includes(f) && !before?.features.includes(f));
   const seats = seatAppsFor(model.id);
   return (
@@ -70,9 +70,9 @@ function PlanBill({ model, plan: p, before, onPick }: { model: SiteModel; plan: 
       </div>
       <p className="mt-1 text-right text-xs">{p.price === null ? "call us" : model.id === "restaurant_pos" ? "a month, per outlet" : (p.maxProperties ?? 1) > 1 ? `a month, up to ${p.maxProperties} properties` : "a month, one property"}</p>
       {isStay(model) && p.includedRooms != null ? <p className="mt-1 text-right text-xs font-bold">{roomPriceText(p)}</p> : null}
-      <button type="button" onClick={onPick} className={cn("mt-5 w-full rounded-full py-3 font-sans text-sm font-extrabold text-white", p.highlight ? "bg-[#A12444] hover:bg-[#8a1d3a]" : "bg-[#1F2230] hover:bg-black")}>
+      {onPick ? <button type="button" onClick={onPick} className={cn("mt-5 w-full rounded-full py-3 font-sans text-sm font-extrabold text-white", p.highlight ? "bg-[#A12444] hover:bg-[#8a1d3a]" : "bg-[#1F2230] hover:bg-black")}>
         {p.price === null ? "Ask for a quote" : `Choose ${p.name}`}
-      </button>
+      </button> : null}
     </Slip>
   );
 }

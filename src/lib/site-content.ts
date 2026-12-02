@@ -55,8 +55,8 @@ export function faqFor(plans: PublicPlan[]): { q: string; a: string }[] {
   const priced = plans.filter((p) => p.price !== null).map((p) => `${p.name} ₹${p.price}`).join(", ");
   return [
     { q: "What is XTSY POS?", a: "XTSY POS (also called POS by XTSY) is a family of subscription software for hospitality, one model per kind of business: Restaurant POS (live), Hostel POS (in its pilot), and Hotel, Resort and Tourism POS (coming next). Each has its own apps and sign-in; XTSY runs them all from one console." },
-    { q: "How much does a subscription cost?", a: `Restaurant POS is priced per outlet per month: ${priced}. Each model has its own price list; models in pilot or coming soon show their prices on their own page once they're set.` },
-    { q: "How do I subscribe and pay?", a: "Send an enquiry with the model and plan you want. The XTSY team sets up your outlet and logins, and shares the payment details; there's no online payment on this website. Plans renew monthly and you can move up or down a plan by asking." },
+    { q: "How much does a subscription cost?", a: `Restaurant POS has two plans, per outlet per month: ${priced}. Basic covers one outlet; Pro has every feature and covers several outlets. Hostel POS is in its pilot and Hotel, Resort and Tourism POS are coming soon, so they have no subscription plans yet.` },
+    { q: "How do I subscribe and pay?", a: "The XTSY team sets up each outlet and its logins and shares the payment details; there's no sign-up, enquiry form or online payment on this website. Plans renew monthly and you can move between Basic and Pro by asking." },
     { q: "Can I change my plan later?", a: "Yes. Ask the XTSY team to move you to another plan; it applies to every device at once and your data stays as it is." },
     { q: "Does it work without internet?", a: "Restaurant POS bills offline and syncs when the connection is back. Hostel POS keeps the desk working offline too." },
     { q: "Who builds XTSY POS?", a: "XTSY Ventures Private Limited, a DPIIT-recognised startup from Coimbatore, Tamil Nadu. It runs every day at TAB Bistro by XTSY." },

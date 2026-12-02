@@ -199,9 +199,9 @@ export function roomPriceText(plan: Pick<PublicPlan, "includedRooms" | "extraRoo
   return "";
 }
 
-const BASIC: Feature[] = ["billing", "menu", "gst_reports", "manager_app", "insights"];
-const PRO_LITE: Feature[] = [...BASIC, "purchases", "vendors", "recipes", "loyalty", "bookings", "admin_approval", "aggregators"];
-const PRO: Feature[] = [...PRO_LITE, "waiter_app", "qr_ordering", "online_ordering", "marketing", "gift_cards", "feedback"];
+/* Two plans for every outlet (owner, 3 Dec 2026): Basic ₹199 for one outlet, Pro ₹499 with everything. */
+const BASIC: Feature[] = ["billing", "menu", "gst_reports", "manager_app", "insights", "waiter_app", "purchases", "vendors", "recipes", "loyalty", "bookings", "admin_approval"];
+const PRO: Feature[] = [...BASIC, "qr_ordering", "online_ordering", "marketing", "gift_cards", "feedback", "accounting", "audit_log", "multi_outlet"];
 
 /**
  * Standby copy of the price list. The website and the in-app plan screen read the cloud
@@ -209,35 +209,14 @@ const PRO: Feature[] = [...PRO_LITE, "waiter_app", "qr_ordering", "online_orderi
  * so keep it in step with the plans table but never treat it as the published price.
  */
 export const PUBLIC_PLANS: PublicPlan[] = [
-  { id: "basic", name: "Basic", price: 449, tagline: "Billing, menu, GST reports and your sales dashboard",
-    seats: { pos: 1, waiter: 0, manager: 1 }, features: BASIC },
-  { id: "pro_lite", name: "Pro Lite", price: 899, tagline: "Adds purchases, vendors, recipe costing, loyalty and reservations",
-    seats: { pos: 3, waiter: 0, manager: 1 }, features: PRO_LITE },
-  { id: "pro", name: "Pro", price: 1299, tagline: "Adds Waiter Pro, QR ordering, gift cards, guest feedback and marketing", highlight: true,
-    seats: { pos: 6, waiter: 2, manager: 2 }, features: PRO },
-  { id: "enterprise", name: "Enterprise / Brand", price: 1999, tagline: "Everything in Pro, unlimited counters and waiters, several outlets under one brand, audit logs",
-    seats: { pos: null, waiter: null, manager: 4 }, features: [...PRO, "accounting", "audit_log", "multi_outlet"] },
+  { id: "basic", name: "Basic", price: 199, tagline: "Billing, KOTs, Waiter Pro, purchases, recipes, loyalty and reservations for one outlet",
+    seats: { pos: 2, waiter: 2, manager: 1 }, features: BASIC },
+  { id: "pro", name: "Pro", price: 499, tagline: "Every feature, unlimited counters and waiters, several outlets under one brand", highlight: true,
+    seats: { pos: null, waiter: null, manager: 4 }, features: PRO },
 ];
 
-/**
- * Hostel POS plans (owner, 27 Nov 2026: Essential ₹2,299 up to 8 rooms and Connect ₹2,899 up to 15
- * rooms, one property each, ₹300 a month per extra room; Group ₹7,999 for up to 5 properties; first
- * benchmarked, benchmarked against eZee,
- * Stayflexi, Aiosell and Djubo). The cloud `hostel_*` rows are the truth; this is the ladder the
- * console's drift check compares them with. Restaurant link is an add-on, on no plan.
- */
-const HOSTEL_ESSENTIAL: Feature[] = ["pms", "gst_reports", "manager_app", "insights", "booking_engine"];
-const HOSTEL_CONNECT: Feature[] = [...HOSTEL_ESSENTIAL, "channel_manager", "rate_suggestions", "loyalty", "admin_approval", "audit_log"];
-const HOSTEL_GROUP: Feature[] = [...HOSTEL_CONNECT, "multi_property", "accounting", "purchases", "vendors"];
-export const HOSTEL_PLANS: PublicPlan[] = [
-  { id: "hostel_essential" as PlanId, name: "Essential", price: 2299, tagline: "PMS and your own booking engine, up to 8 rooms",
-    seats: { pos: 2, waiter: 0, manager: 1 }, features: HOSTEL_ESSENTIAL, includedRooms: 8, extraRoomPrice: 300, maxProperties: 1 },
-  { id: "hostel_connect" as PlanId, name: "Connect", price: 2899, tagline: "Adds the channel manager and smart rates, up to 15 rooms", highlight: true,
-    seats: { pos: 4, waiter: 0, manager: 2 }, features: HOSTEL_CONNECT, includedRooms: 15, extraRoomPrice: 300, maxProperties: 1 },
-  // Group: one price for up to 5 properties; Property Manager seats count per property (2 each).
-  { id: "hostel_group" as PlanId, name: "Group", price: 7999, tagline: "Up to 5 properties, accounts and purchases",
-    seats: { pos: null, waiter: 0, manager: 2 }, features: HOSTEL_GROUP, includedRooms: null, extraRoomPrice: null, maxProperties: 5 },
-];
+/** No Hostel POS price plans are sold (owner, 3 Dec 2026): pilot properties use stay_pilot. */
+export const HOSTEL_PLANS: PublicPlan[] = [];
 
 /** "₹199 / month", or "Call for quote". */
 export function priceText(price: number | null): string {

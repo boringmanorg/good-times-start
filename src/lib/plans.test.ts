@@ -10,7 +10,7 @@ describe("plans", () => {
   // Standby copy only: the site reads the cloud catalogue and falls back to this (public-plans.ts).
   it("keeps the standby price list in step with the catalogue", () => {
     expect(PUBLIC_PLANS.map((p) => [p.id, p.price, p.seats.pos, p.seats.waiter, p.seats.manager])).toEqual([
-      ["basic", 449, 1, 0, 1], ["pro_lite", 899, 3, 0, 1], ["pro", 1299, 6, 2, 2], ["enterprise", 1999, null, null, 4],
+      ["basic", 199, 2, 2, 1], ["pro", 499, null, null, 4],
     ]);
   });
 
@@ -32,16 +32,13 @@ describe("plans", () => {
 
   it("splits the features as XTSY sells them", () => {
     const f = (id: string) => PUBLIC_PLANS.find((p) => p.id === id)!.features;
-    for (const id of ["basic", "pro_lite", "pro", "enterprise"]) expect(f(id)).toEqual(expect.arrayContaining(["billing", "menu", "gst_reports", "manager_app"]));
-    expect(f("basic")).toContain("insights"); // the sales dashboard is part of Basic
-    for (const x of ["qr_ordering", "purchases", "vendors", "recipes", "loyalty", "bookings", "waiter_app", "admin_approval"]) expect(f("basic")).not.toContain(x);
-    expect(f("pro_lite")).toEqual(expect.arrayContaining(["purchases", "vendors", "recipes", "loyalty", "bookings", "admin_approval", "insights"]));
-    for (const x of ["qr_ordering", "waiter_app", "marketing", "gift_cards", "feedback"]) expect(f("pro_lite")).not.toContain(x);
-    expect(f("pro")).toEqual(expect.arrayContaining(["waiter_app", "qr_ordering", "online_ordering", "marketing", "gift_cards", "feedback"]));
-    for (const x of ["audit_log", "accounting"]) expect(f("pro")).not.toContain(x);
-    expect(f("enterprise")).toEqual(expect.arrayContaining(["audit_log", "accounting"]));
+    // Owner, 3 Dec 2026: only Basic and Pro. Basic carries Waiter Pro and the extended features.
+    expect(PUBLIC_PLANS.map((p) => p.id)).toEqual(["basic", "pro"]);
+    expect(f("basic")).toEqual(expect.arrayContaining(["billing", "menu", "gst_reports", "manager_app", "insights", "waiter_app", "purchases", "vendors", "recipes", "loyalty", "bookings", "admin_approval"]));
+    for (const x of ["qr_ordering", "marketing", "gift_cards", "feedback", "accounting", "audit_log", "multi_outlet"]) expect(f("basic")).not.toContain(x);
+    expect(f("pro")).toEqual(expect.arrayContaining(["qr_ordering", "online_ordering", "marketing", "gift_cards", "feedback", "accounting", "audit_log", "multi_outlet"]));
     // The kitchen screen is switched on per restaurant by XTSY, so no plan carries it.
-    for (const id of ["basic", "pro_lite", "pro", "enterprise"]) expect(f(id)).not.toContain("kds");
+    for (const id of ["basic", "pro"]) expect(f(id)).not.toContain("kds");
     expect(PUBLIC_FEATURES).not.toContain("kds");
   });
 

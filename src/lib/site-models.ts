@@ -82,12 +82,12 @@ export const SITE_MODELS: SiteModel[] = [
       CHANNEL,
     ],
     faq: [
-      { q: "Is Hostel POS ready to use?", a: "It is in its pilot: rates, bookings, front desk, housekeeping and reports run every day at the pilot property. More hostels join by invitation; send an enquiry." },
+      { q: "Is Hostel POS ready to use?", a: "It is in its pilot: rates, bookings, front desk, housekeeping and reports run every day at the pilot property. More hostels join by invitation from the XTSY team." },
       { q: "Does it include a channel manager and a booking engine?", a: "Yes, both are part of the same software, not separate subscriptions. The ZimmerStack connection to booking sites and the website booking page are being connected during the pilot and aren't live yet." },
       { q: "Does it bill a café or restaurant?", a: "No. Hostel POS runs the property. A café or restaurant runs on Restaurant POS, its own product with its own sign-in." },
       { q: "Can dorm beds and private rooms sell together?", a: "Yes. Each room type is sold by the bed or by the room, with its own rate and calendar. Groups go into one room where they fit." },
     ],
-    cta: "Join the pilot",
+    cta: "Pilot by invitation",
     seo: { title: "Hostel POS by XTSY: PMS, channel manager and booking engine", description: "One software for hostels and homestays: beds and rooms, nightly rates, every channel's bookings, front desk with GST folios, channel manager and booking engine." },
   },
   {
@@ -105,9 +105,9 @@ export const SITE_MODELS: SiteModel[] = [
       CHANNEL,
     ],
     faq: [
-      { q: "When does Hotel POS launch?", a: "It is coming next, built on the Hostel POS core that is in its pilot now. Join the waitlist and the XTSY team will reach you first." },
+      { q: "When does Hotel POS launch?", a: "It is coming next, built on the Hostel POS core that is in its pilot now. It has no subscription plans yet." },
     ],
-    cta: "Join the waitlist",
+    cta: "Coming soon",
     seo: { title: "Hotel POS by XTSY: hotel PMS with restaurant and channel manager", description: "Coming soon from XTSY: a hotel PMS with rate plans, one folio for rooms, restaurant and room service, group bookings, several properties and a channel manager." },
   },
   {
@@ -124,9 +124,9 @@ export const SITE_MODELS: SiteModel[] = [
       CHANNEL,
     ],
     faq: [
-      { q: "When does Resort POS launch?", a: "It is coming next, after Hotel POS, on the same core. Join the waitlist to hear first." },
+      { q: "When does Resort POS launch?", a: "It is coming next, after Hotel POS, on the same core. It has no subscription plans yet." },
     ],
-    cta: "Join the waitlist",
+    cta: "Coming soon",
     seo: { title: "Resort POS by XTSY: stays, activities and packages", description: "Coming soon from XTSY: resort software for stays, activities, packages and every outlet on the guest's one bill." },
   },
   {
@@ -143,9 +143,9 @@ export const SITE_MODELS: SiteModel[] = [
       { title: "Advances and balances", text: "Take an advance to confirm, collect the rest before the trip, with GST bills for both.", state: "Planned" },
     ],
     faq: [
-      { q: "When does Tourism POS launch?", a: "It is coming after Hotel and Resort POS. Join the waitlist to hear first and help shape it." },
+      { q: "When does Tourism POS launch?", a: "It is coming after Hotel and Resort POS. It has no subscription plans yet." },
     ],
-    cta: "Join the waitlist",
+    cta: "Coming soon",
     seo: { title: "Tourism POS by XTSY: tours, rentals and travel desks", description: "Coming soon from XTSY: software for tour operators and travel desks, with departures and seats, drivers and vehicles, rentals, advances and GST bills." },
   },
 ];

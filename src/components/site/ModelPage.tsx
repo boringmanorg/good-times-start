@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import type { PublicPlan } from "@/lib/plans";
 import { SITE_MODELS, STATUS_LABEL, type SiteModel } from "@/lib/site-models";
@@ -6,19 +5,15 @@ import { cn } from "@/lib/utils";
 import { siteImageUrl } from "@/lib/site-media";
 import { DemoTheatre } from "./DemoTheatre";
 import { DemoVideo } from "./DemoVideo";
-import { EnquiryForm } from "./EnquiryForm";
 import { Faq } from "./SiteBlocks";
 import { ClosingCta, SiteSection, SiteShell, Ticker } from "./SiteChrome";
 import { PlanBills, PlanComparison } from "./SitePlans";
 
 const STATE_TONE: Record<string, string> = { "Rolling out": "bg-[#C98A1B]/15 text-[#7A520C]", Planned: "bg-[#1F2230]/10 text-[#1F2230]" };
 
-/** One POS model's page: hero, what it does, how it looks, its own prices, questions and an enquiry. */
+/** One POS model's page: hero, what it does, how it looks, its prices (Restaurant POS only) and questions. No enquiry form. */
 export function ModelPage({ model, plansByModel }: { model: SiteModel; plansByModel: Record<string, PublicPlan[]> }) {
   const plans = plansByModel[model.name] ?? [];
-  const [product, setProduct] = useState(model.name);
-  const [plan, setPlan] = useState("");
-  const go = (p: string) => { setProduct(model.name); setPlan(p); document.getElementById("enquire")?.scrollIntoView({ behavior: "smooth" }); };
   const low = plans.map((p) => p.price).filter((p): p is number => p !== null).sort((a, b) => a - b)[0];
   return (
     <SiteShell>
@@ -29,8 +24,8 @@ export function ModelPage({ model, plansByModel }: { model: SiteModel; plansByMo
             <h1 className="mt-2 text-[3.1rem] leading-[0.92] sm:text-7xl">{model.headline}</h1>
             <p className="mt-5 max-w-[36rem] text-lg leading-relaxed text-muted-foreground">{model.intro}</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <button type="button" onClick={() => go("")} className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-extrabold text-primary-foreground hover:opacity-90">{model.cta}</button>
-              <a href="#plans" className="inline-flex min-h-12 items-center rounded-full px-6 font-extrabold ring-1 ring-[#1F2230]/20 hover:bg-white">{low !== undefined ? `Plans from ₹${low.toLocaleString("en-IN")} a month` : "See pricing"}</a>
+              {low !== undefined ? <a href="#plans" className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-extrabold text-primary-foreground hover:opacity-90">{`Plans from ₹${low.toLocaleString("en-IN")} a month`}</a> : null}
+              <a href="#features" className="inline-flex min-h-12 items-center rounded-full px-6 font-extrabold ring-1 ring-[#1F2230]/20 hover:bg-white">{model.status === "soon" ? "See what's coming" : "See what it does"}</a>
             </div>
             <p className="mt-6 text-sm text-muted-foreground">For {model.for.toLowerCase()}.</p>
           </div>
@@ -40,7 +35,7 @@ export function ModelPage({ model, plansByModel }: { model: SiteModel; plansByMo
 
       <Ticker words={model.ticker} />
 
-      <SiteSection eyebrow="What it does" title={model.status === "soon" ? "What it will do" : `Inside ${model.name}`}>
+      <SiteSection id="features" eyebrow="What it does" title={model.status === "soon" ? "What it will do" : `Inside ${model.name}`}>
         <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
           {model.features.map((f) => (
             <div key={f.title} className="border-t-2 border-[#1F2230] pt-4">
@@ -69,17 +64,19 @@ export function ModelPage({ model, plansByModel }: { model: SiteModel; plansByMo
         </SiteSection>
       ) : null}
 
-      <SiteSection id="plans" eyebrow="Subscription" title={`${model.name} pricing`} intro={plans.length ? (model.id === "restaurant_pos" ? "Per outlet per month. Each plan adds to the one before it; move up or down any time." : "Per property per month. Move up or down any time.") : undefined}>
-        <PlanBills model={model} plans={plans} onPick={go} />
-        <PlanComparison model={model} plans={plans} />
-        <p className="mt-6 text-sm text-muted-foreground">No payment on this website: the XTSY team sets you up and shares the payment details. Support runs every day of the week, except national holidays.</p>
-      </SiteSection>
+      {plans.length ? (
+        <SiteSection id="plans" eyebrow="Subscription" title={`${model.name} pricing`} intro="Two plans, per outlet per month. Move between them any time.">
+          <PlanBills model={model} plans={plans} onPick={() => {}} />
+          <PlanComparison model={model} plans={plans} />
+          <p className="mt-6 text-sm text-muted-foreground">No payment or sign-up on this website: the XTSY team sets you up and shares the payment details. Support runs every day of the week, except national holidays.</p>
+        </SiteSection>
+      ) : (
+        <SiteSection id="plans" eyebrow="Subscription" title={model.status === "pilot" ? "In its pilot" : "Coming soon"}>
+          <p className="max-w-[40rem] text-muted-foreground">{model.status === "pilot" ? `${model.name} runs by invitation at pilot properties. There are no subscription plans for it yet.` : `${model.name} isn't on sale yet, so it has no subscription plans.`}</p>
+        </SiteSection>
+      )}
 
       <SiteSection eyebrow="Questions" title={`About ${model.name}`} tone="sand"><Faq items={model.faq} /></SiteSection>
-
-      <SiteSection id="enquire" eyebrow="Start" title={model.status === "live" ? `Start with ${model.name}` : model.cta} intro="Your enquiry opens in WhatsApp, addressed to the XTSY team.">
-        <EnquiryForm product={product} setProduct={setProduct} plan={plan} setPlan={setPlan} plansByModel={plansByModel} />
-      </SiteSection>
 
       <SiteSection eyebrow="One XTSY" title="The other POS models" tone="sand">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -94,7 +91,7 @@ export function ModelPage({ model, plansByModel }: { model: SiteModel; plansByMo
         </div>
       </SiteSection>
 
-      <ClosingCta title={model.status === "live" ? "Your next bill is waiting." : "Be first in line."} text={model.status === "live" ? "Tell us about your outlet; the XTSY team sets it up and you bill the same week." : "Tell us about your business and the XTSY team will reach you first."} href="#enquire" label={model.cta} />
+      {model.status === "live" ? <ClosingCta title="Your next bill is waiting." text="Two plans: Basic for one outlet, Pro for every feature and several outlets. The XTSY team sets it up and you bill the same week." href="#plans" label="See the plans" /> : <ClosingCta title="Restaurant POS is live today." text="Running a restaurant, café or cloud kitchen? Restaurant POS is ready now." href="/restaurant-pos" label="See Restaurant POS" />}
     </SiteShell>
   );
 }

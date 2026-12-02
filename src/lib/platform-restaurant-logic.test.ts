@@ -13,9 +13,9 @@ describe("onboarding a new outlet", () => {
     expect(modelLabel(null)).toBe("");
   });
 
-  it("onboards only onto the four public plans", () => {
-    expect([...ONBOARDING_PLANS]).toEqual(["basic", "pro_lite", "pro", "enterprise"]);
-    expect(isOnboardingPlan("pro_lite")).toBe(true);
+  it("onboards only onto Basic and Pro", () => {
+    expect([...ONBOARDING_PLANS]).toEqual(["basic", "pro"]);
+    expect(isOnboardingPlan("pro_lite")).toBe(false);
     for (const hidden of ["owner", "trial", "starter", "growth", "chain"]) {
       expect(isOnboardingPlan(hidden)).toBe(false);
     }
@@ -41,9 +41,9 @@ describe("onboarding a new outlet", () => {
 import { onboardingPlansFor } from "./platform-restaurant-logic";
 describe("stay products", () => {
   it("are onboarded only on the pilot plan, never the restaurant price list", () => {
-    expect(onboardingPlansFor("hostel_pos")).toEqual(["stay_pilot", "hostel_essential", "hostel_connect", "hostel_group"]);
+    expect(onboardingPlansFor("hostel_pos")).toEqual(["stay_pilot"]);
     expect(onboardingPlansFor("hotel_pos")).toEqual(["stay_pilot"]);
-    expect(onboardingPlansFor("restaurant_pos")).toEqual(["basic", "pro_lite", "pro", "enterprise"]);
+    expect(onboardingPlansFor("restaurant_pos")).toEqual(["basic", "pro"]);
     expect(onboardingPlansFor(undefined)).toContain("basic");
   });
 });

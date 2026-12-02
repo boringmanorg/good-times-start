@@ -86,10 +86,9 @@ describe("each POS model has its own features and prices (27 Nov 2026)", async (
     for (const p of HOSTEL_PLANS) for (const f of ["billing", "menu", "waiter_app", "qr_ordering", "kds", "aggregators"] as const) expect(p.features).not.toContain(f);
     for (const p of HOSTEL_PLANS) expect(p.seats.waiter).toBe(0);
   });
-  it("approved prices, and the hostel ladder only adds as you go up", () => {
-    expect(PUBLIC_PLANS.map((p) => p.price)).toEqual([449, 899, 1299, 1999]);
-    expect(HOSTEL_PLANS.map((p) => p.price)).toEqual([2299, 2899, 7999]);
-    for (let i = 1; i < HOSTEL_PLANS.length; i++) for (const f of HOSTEL_PLANS[i - 1]!.features) expect(HOSTEL_PLANS[i]!.features).toContain(f);
+  it("approved prices: Basic and Pro only; no Hostel POS price plans are sold", () => {
+    expect(PUBLIC_PLANS.map((p) => p.price)).toEqual([199, 499]);
+    expect(HOSTEL_PLANS).toEqual([]);
   });
   it("the restaurant link is an add-on on no plan, off unless switched on; unshipped features are labelled", () => {
     for (const p of HOSTEL_PLANS) expect(p.features).not.toContain("restaurant_link");
@@ -99,22 +98,13 @@ describe("each POS model has its own features and prices (27 Nov 2026)", async (
   });
 });
 
-describe("Hostel POS room pricing (owner, 27 Nov 2026)", async () => {
-  const { HOSTEL_PLANS, stayPlanTotal, roomPriceText } = await import("./plans");
-  const [essential, connect, group] = HOSTEL_PLANS;
-  it("base price covers the included rooms; each room above adds ₹300", () => {
-    expect(stayPlanTotal(essential!, 8)).toBe(2299);
-    expect(stayPlanTotal(essential!, 10)).toBe(2899);
-    expect(stayPlanTotal(connect!, 15)).toBe(2899);
-    expect(stayPlanTotal(connect!, 20)).toBe(4399);
-    expect(stayPlanTotal(essential!, 3)).toBe(2299);
-  });
-  it("Group is one price for up to 5 properties, 2 Property Manager devices each", () => {
-    expect(stayPlanTotal(group!, 60)).toBe(7999);
-    expect(group!.maxProperties).toBe(5);
-    expect(group!.seats.manager).toBe(2);
-    expect(roomPriceText(group!)).toBe("Up to 5 properties");
-    expect(roomPriceText(essential!)).toBe("Up to 8 rooms · ₹300 a month per extra room");
+describe("room pricing helper (kept for client prices)", async () => {
+  const { stayPlanTotal, roomPriceText } = await import("./plans");
+  const essential = { price: 2299, includedRooms: 8, extraRoomPrice: 300, maxProperties: 1 };
+  it("base price covers the included rooms; each room above adds the extra-room price", () => {
+    expect(stayPlanTotal(essential, 8)).toBe(2299);
+    expect(stayPlanTotal(essential, 10)).toBe(2899);
+    expect(roomPriceText(essential)).toBe("Up to 8 rooms · ₹300 a month per extra room");
   });
 });
 

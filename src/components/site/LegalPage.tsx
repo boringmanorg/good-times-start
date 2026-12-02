@@ -4,7 +4,7 @@ import { SiteShell } from "./SiteChrome";
 /** The frame for XTSY POS's policy pages: a plain reading page inside the website's xtsy.one look. */
 export function LegalPage({ title, updated, children }: { title: string; updated: string; children: ReactNode }) {
   return (
-    <SiteShell enquireHref="/#enquire">
+    <SiteShell>
       <div className="mx-auto max-w-3xl px-4 py-12">
         <p className="xt-eyebrow text-primary">Policies</p>
         <h1 className="mt-1 text-5xl leading-none md:text-6xl">{title}</h1>
