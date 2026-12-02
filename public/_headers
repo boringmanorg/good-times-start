@@ -1,0 +1,18 @@
+# Static media served straight from the asset store (never reaches src/server.ts).
+# Mirrors MEDIA_CACHE in src/lib/cache-policy.ts.
+/videos/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/site/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/brand/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/icons/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/og-xtsy-pos.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/favicon.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/sw.js
+  Cache-Control: no-cache
+/*.webmanifest
+  Cache-Control: no-cache

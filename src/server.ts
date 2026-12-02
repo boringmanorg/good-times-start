@@ -55,6 +55,12 @@ function withCacheHeaders(request: Request, response: Response): Response {
   if (!header) return response;
   const out = new Response(response.body, response);
   out.headers.set("cache-control", header);
+  // Edge-only twins: honoured by the CDN even if the host rewrites Cache-Control for HTML.
+  if (header.includes("s-maxage")) {
+    const edge = header.replace(/max-age=0, s-maxage=/, "max-age=");
+    out.headers.set("cdn-cache-control", edge);
+    out.headers.set("cloudflare-cdn-cache-control", edge);
+  }
   return out;
 }
 

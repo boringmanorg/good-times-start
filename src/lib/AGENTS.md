@@ -1,1 +1,2 @@
 - cache-policy.ts decides CDN cache headers (applied in src/server.ts): only public website pages and /public media; never staff, guest-ordering, sign-in, API or sw.js responses, which are per-session or must update at once.
+- Root media cache headers live in public/_headers (asset store serves them before src/server.ts); keep it in step with MEDIA_CACHE.
