@@ -5,6 +5,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { toast } from "sonner";
 import { Trash2, UserPlus } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { AdminCodeGate } from "@/components/AdminCodeGate";
 import { useRestaurantSettings } from "@/lib/use-settings";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/supabase-app";
@@ -1021,7 +1022,7 @@ function SettingsPage() {
     );
 
   return (
-    <AppShell>
+    <AppShell><AdminCodeGate user={user} action="settings.open" label="Opening Settings">
       <div className="flex min-h-full">
         <aside
           className="sticky top-[57px] hidden h-[calc(100vh-57px)] w-64 shrink-0 overflow-y-auto border-r border-border bg-card py-5 lg:block"
@@ -1126,6 +1127,7 @@ function SettingsPage() {
           )}
         </div>
       </div>
+    </AdminCodeGate>
     </AppShell>
   );
 }

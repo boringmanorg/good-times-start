@@ -111,3 +111,17 @@ describe("bill desk returns and decision alerts", () => {
     expect(alertsFor([e], seen, { admin: true, name: "Admin", login: "admin@xtsy.pos" })).toEqual([]);
   });
 });
+
+import { duplicateInvoice } from "./purchase-logic";
+describe("duplicate supplier invoices", () => {
+  const e = (o: object) => ({ id: "a", type: "purchase" as const, supplierId: "s1", reference: "INV-12", ...o });
+  it("refuses the same invoice no. from the same supplier, ignoring case and spaces", () => {
+    expect(duplicateInvoice([e({})], { supplierId: "s1", reference: " inv-12 " })).toBe(true);
+  });
+  it("allows another supplier, a blank invoice, the bill itself and rejected requests", () => {
+    expect(duplicateInvoice([e({})], { supplierId: "s2", reference: "INV-12" })).toBe(false);
+    expect(duplicateInvoice([e({ reference: "" })], { supplierId: "s1", reference: "" })).toBe(false);
+    expect(duplicateInvoice([e({})], { id: "a", supplierId: "s1", reference: "INV-12" })).toBe(false);
+    expect(duplicateInvoice([e({ approval: { status: "rejected" } })], { supplierId: "s1", reference: "INV-12" })).toBe(false);
+  });
+});

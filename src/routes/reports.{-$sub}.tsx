@@ -6,6 +6,7 @@ import { Download, Search } from "lucide-react";
 import { LiveTotals } from "@/components/LiveTotals";
 import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import { AppShell } from "@/components/AppShell";
+import { AdminCodeGate } from "@/components/AdminCodeGate";
 import { useRestaurantSettings } from "@/lib/use-settings";
 import { gstr1Workbook } from "@/lib/gstr1";
 import { gstr1Pdf } from "@/lib/gstr1-pdf";
@@ -327,9 +328,14 @@ function ReportsPage() {
               ) : null}
           </div>
 
-        {tab === "overview" ? <Overview orders={orders} range={range} /> : null}
+        {tab === "overview" && (full || pos || !can(user, "reports.summary")) ? <Overview orders={orders} range={range} /> : null}
+        {!full && (tab === "summary" || (tab === "overview" && !pos && can(user, "reports.summary"))) ? (
+          <AdminCodeGate user={user} action="reports.summary" label="Opening the Sales Summary">
+            {tab === "overview" ? <Overview orders={orders} range={range} /> : <SalesSummary orders={orders} range={range} restaurant={restaurant} canExport={can(user, "reports.export")} />}
+          </AdminCodeGate>
+        ) : null}
         {tab === "insights" && full && insightsOn ? <SummaryInsights orders={orders} range={range} /> : null}
-        {tab === "summary" ? <SalesSummary orders={orders} range={range} restaurant={restaurant} canExport={full ? can(user, "reports.export") : true} /> : null}
+        {tab === "summary" && full ? <SalesSummary orders={orders} range={range} restaurant={restaurant} canExport={can(user, "reports.export")} /> : null}
         {tab === "items" ? <Items orders={orders} file={file} canExport={full ? can(user, "reports.export") : false} /> : null}
         {tab === "gst" ? <Gst orders={orders} file={file} /> : null}
         {tab === "staff" ? <Staff orders={orders} /> : null}

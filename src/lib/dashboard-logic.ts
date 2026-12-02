@@ -1,5 +1,6 @@
 /** Owner dashboard: business overview and live status, computed from this device's bills. Pure functions. */
 import type { Kot, Order, OrderType, PaymentMode, StockEntry } from "./types";
+import { counts } from "./purchase-logic";
 import { paymentLabel, salesSummary, type Range } from "./report-logic";
 import { businessDayStart as dayStart, businessMonthStart, entryDayAt, nextBusinessDay, DAY_OPENS_HOUR } from "./business-day";
 
@@ -71,7 +72,7 @@ export function businessOverview(orders: Order[], kots: Kot[], stock: StockEntry
     .filter(([, amount]) => amount > 0)
     .sort((a, b) => b[1] - a[1])
     .map(([mode, amount]) => ({ mode, label: paymentLabel(mode), amount, share: s.net ? amount / s.net : 0 }));
-  const purchases = r2(stock.filter((e) => e.type === "purchase" && entryDayAt(e.at) >= range.from && entryDayAt(e.at) < range.to)
+  const purchases = r2(stock.filter((e) => e.type === "purchase" && counts(e) && entryDayAt(e.at) >= range.from && entryDayAt(e.at) < range.to)
     .reduce((t, e) => t + e.items.reduce((u, i) => u + i.qty * (i.unitCost ?? 0), 0), 0));
   return {
     net: s.net,

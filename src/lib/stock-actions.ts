@@ -1,3 +1,4 @@
+import { duplicateInvoice } from "./purchase-logic";
 import { applyEntryToLevels, getDb, markDirty } from "./db";
 import { validatePurchaseReturn } from "./purchase-logic";
 import { itemsTotal, purchasePayProblem, type PurchasePayment } from "./purchase-pay-logic";
@@ -19,6 +20,7 @@ export async function recordStockEntry(entry: Omit<StockEntry, "id" | "at"> & { 
       return;
     }
     if (saved.type === "purchase") {
+      if (duplicateInvoice(await db.stockEntries.toArray(), saved)) throw new Error(`Invoice ${saved.reference} from this supplier is already recorded.`);
       if (!Number.isFinite(saved.at) || saved.at > now) throw new Error("Enter a valid purchase date, no later than today.");
       if (!saved.items.length || saved.items.some((i) => !Number.isFinite(i.qty) || i.qty <= 0 || !Number.isFinite(i.unitCost) || (i.unitCost ?? -1) < 0)) {
         throw new Error("Each purchase item needs a positive quantity and a valid unit price.");
@@ -122,6 +124,8 @@ export async function updatePurchase(id: string, change: Pick<StockEntry, "items
     const prior = await assertEditablePurchase(id);
     const items = change.items.filter((i) => i.qty !== 0);
     if (!items.length || items.some((i) => !Number.isFinite(i.qty) || i.qty <= 0 || !Number.isFinite(i.unitCost) || (i.unitCost ?? -1) < 0)) throw new Error("Each purchase item needs a positive quantity and a valid unit price.");
+    const reference = change.reference ?? prior.reference;
+    if (duplicateInvoice(await db.stockEntries.toArray(), { id, supplierId: change.supplierId ?? prior.supplierId, supplierName: change.supplierName ?? prior.supplierName, reference })) throw new Error(`Invoice ${reference} from this supplier is already recorded.`);
     const materials = new Map((await db.materials.toArray()).map((m) => [m.id, m]));
     // Whichever payments the bill ends up with (new, or kept from before) must still add up to it.
     const payments = change.payments ?? prior.payments;

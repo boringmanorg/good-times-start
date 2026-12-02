@@ -304,3 +304,13 @@ export function billMatches(e: StockEntry, typed: string, vendor: string, itemNa
   if (!q) return true;
   return vendor.toLowerCase().includes(q) || (e.reference ?? "").toLowerCase().includes(q) || e.items.some((i) => itemName(i).toLowerCase().includes(q));
 }
+
+const norm = (v: string | undefined) => (v ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+/** Another live (not rejected) purchase from the same supplier with the same invoice no.; blank invoice numbers never clash. */
+export function duplicateInvoice(entries: Pick<StockEntry, "id" | "type" | "supplierId" | "supplierName" | "reference" | "approval">[],
+  candidate: { id?: string | undefined; supplierId?: string | undefined; supplierName?: string | undefined; reference?: string | undefined }): boolean {
+  const ref = norm(candidate.reference);
+  if (!ref) return false;
+  return entries.some((e) => e.type === "purchase" && e.id !== candidate.id && approvalStatus(e) !== "rejected" && norm(e.reference) === ref
+    && (candidate.supplierId && e.supplierId ? e.supplierId === candidate.supplierId : norm(e.supplierName) === norm(candidate.supplierName)));
+}

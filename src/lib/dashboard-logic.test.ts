@@ -81,3 +81,13 @@ describe("KOT times on Live status", () => {
     expect(kotWhen(new Date(2025, 11, 31, 20, 0).getTime(), now)).toBe("31 Dec 2025, 8:00 pm");
   });
 });
+
+describe("dashboard purchases", () => {
+  it("counts only approved purchases", async () => {
+    const { businessOverview } = await import("./dashboard-logic");
+    const at = new Date(2026, 10, 10, 12).getTime();
+    const p = (approval?: object) => ({ id: String(Math.random()), type: "purchase", at, items: [{ materialId: "m", qty: 1, unitCost: 100 }], ...(approval ? { approval } : {}) });
+    const o = businessOverview([], [], [p(), p({ status: "pending" }), p({ status: "rejected" })] as never, { from: at - 3600_000, to: at + 3600_000 });
+    expect(o.purchases).toBe(100);
+  });
+});

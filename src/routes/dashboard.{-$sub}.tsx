@@ -5,6 +5,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useLiveQuery } from "dexie-react-hooks";
 import { AlertTriangle, Ban, BadgePercent, Clock, Gift, HandCoins, IndianRupee, LineChart, Package, Receipt, ShoppingBag, Smartphone, Store, UtensilsCrossed, XCircle } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { AdminCodeGate } from "@/components/AdminCodeGate";
 import { useRestaurantSettings } from "@/lib/use-settings";
 import { Dropdown } from "@/components/Dropdown";
 import { getDb } from "@/lib/db";
@@ -39,7 +40,7 @@ function DashboardPage() {
     return <AppShell><p className="mx-auto max-w-md p-8 text-center text-sm text-muted-foreground">The dashboard is for the owner and managers.</p></AppShell>;
   }
   return (
-    <AppShell>
+    <AppShell><AdminCodeGate user={user} action="dashboard.view" label="Opening the dashboard">
       <div className="min-h-full">
         <div className="sticky top-[57px] z-10 border-b border-border bg-card/90 px-4 backdrop-blur-xl lg:px-8">
           <nav className="flex gap-6" aria-label="Dashboard">
@@ -51,6 +52,7 @@ function DashboardPage() {
         </div>
         <div className="mx-auto max-w-[96rem] p-4 lg:p-8">{tab === "live" ? <LiveStatus /> : <Overview />}</div>
       </div>
+    </AdminCodeGate>
     </AppShell>
   );
 }
@@ -79,7 +81,7 @@ function Overview() {
     const [orders, kots, stock, lastSync] = await Promise.all([
       reportOrders(span),
       db.kots.where("createdAt").between(range.from, range.to, true, false).toArray(),
-      db.stockEntries.where("at").between(range.from, range.to, true, false).toArray(),
+      db.stockEntries.where("at").between(new Date(range.from).setHours(0, 0, 0, 0), range.to, true, false).toArray(),
       db.meta.get("lastSyncAt"),
     ]);
     return { orders, kots, stock, lastSync: typeof lastSync?.value === "number" ? lastSync.value : null };
