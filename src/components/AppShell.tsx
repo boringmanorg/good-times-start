@@ -958,7 +958,7 @@ function Frame({ children, tone }: { children: ReactNode; tone: Tone }) {
           </div>
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <OutletSwitcher />
-            {app !== "manager" ? <GuestOrdersButton /> : null}
+            {!stay && app !== "manager" ? <GuestOrdersButton /> : null}
             <AdminAlerts />
             <AdminCodeButton />
             <InstallButton />

@@ -80,6 +80,16 @@ describe("sandbox bookings", () => {
     expect("error" in r && r.error).toMatch(/not enough free/);
   });
 
+  it("books a women-only dorm through a booking site", () => {
+    const female = types[1]!;
+    const r = buildPartnerStay(
+      booking({ rooms: [{ roomTypeId: female.id, units: 2, guests: 2 }] }),
+      ctx(),
+    );
+    if ("error" in r) throw new Error(r.error);
+    expect(r.stay.femaleGuests).toBe(2);
+  });
+
   it("finds a repeated booking by channel and booking id", () => {
     const r = buildPartnerStay(booking(), ctx());
     if ("error" in r) throw new Error(r.error);

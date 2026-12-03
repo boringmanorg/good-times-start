@@ -7,6 +7,7 @@ import { prepareOfflineNumbers } from "@/lib/restaurant-numbering";
 import { PurchaseAlerts } from "@/components/PurchaseAlerts";
 import { BookingAlerts } from "./BookingAlerts";
 import { allowAppWorker } from "@/lib/app-install-logic";
+import { isStayProduct } from "@/lib/platform-restaurant-logic";
 
 /**
  * Runs once at the app root (not per page) so the realtime channel and sync
@@ -15,7 +16,9 @@ import { allowAppWorker } from "@/lib/app-install-logic";
 export function LiveSync() {
   const user = useStaff().user;
   const restaurantId = user?.restaurantId ?? null;
-  const preparesNumbers = user?.role === "owner" || user?.role === "manager" || user?.role === "cashier" || user?.role === "captain";
+  // Hostel POS has no POS/KOT numbers, QR orders, table bookings or purchase approvals.
+  const stay = isStayProduct(user?.product);
+  const preparesNumbers = !stay && (user?.role === "owner" || user?.role === "manager" || user?.role === "cashier" || user?.role === "captain");
   useEffect(() => {
     if (!restaurantId) return;
     // Ask the browser never to clear this device's saved bills/KOTs when storage runs low.
@@ -43,5 +46,5 @@ export function LiveSync() {
     const timer = window.setInterval(refill, 60_000);
     return () => { window.removeEventListener("online", refill); window.clearInterval(timer); };
   }, [restaurantId, preparesNumbers]);
-  return <><BookingAlerts /><PurchaseAlerts /></>;
+  return stay ? null : <><BookingAlerts /><PurchaseAlerts /></>;
 }

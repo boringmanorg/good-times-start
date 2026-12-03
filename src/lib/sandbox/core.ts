@@ -347,6 +347,11 @@ export function buildPartnerStay(
     ],
     sandbox: true,
   };
+  // A booking site only sells a women-only dorm bed to women: count those guests as women.
+  const women = lines
+    .filter((l) => ctx.types.find((t) => t.id === l.typeId)?.femaleOnly)
+    .reduce((n, l) => n + l.guests, 0);
+  if (women) stay.femaleGuests = women;
   stay = autoAssign(stay, ctx.units, ctx.stays);
   const problems = bookingProblems(stay, ctx.types, ctx.units, [...ctx.stays, stay]);
   if (problems.length) return { error: problems[0]! };

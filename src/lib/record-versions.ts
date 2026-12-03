@@ -15,7 +15,8 @@ export interface RecordBase { version: number; payload?: unknown }
 export const baseKey = (kind: RecordKind, recordId: string) => `recordBase:${kind}:${recordId}`;
 
 /** Only bills keep their base payload: they are the only records merged line by line. */
-export const keepsBasePayload = (kind: RecordKind) => kind === "order";
+/** Kinds merged field by field on a clash (bills; stays and room types: pms/merge.ts) keep the base copy. */
+export const keepsBasePayload = (kind: RecordKind) => kind === "order" || kind === "stay" || kind === "unit_type";
 
 export function parseBase(value: unknown): RecordBase | null {
   if (typeof value !== "string" || !value) return null;

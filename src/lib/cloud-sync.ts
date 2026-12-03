@@ -1,3 +1,4 @@
+import type { Stay, UnitType } from "./pms/types";
 import { getDeviceId } from "./terminal-actions";
 import { supabase } from "@/lib/supabase-app";
 import { flushOfflineClaims, freshRestaurantNumber } from "@/lib/restaurant-numbering";
@@ -584,6 +585,24 @@ async function tryAutoMerge(
   remote: { version: number; payload: unknown; deleted: boolean },
 ): Promise<boolean> {
   const db = getDb();
+  if ((kind === "stay" || kind === "unit_type") && !remote.deleted && remote.payload && typeof remote.payload === "object") {
+    // Stays and room types merge field by field (pms/merge.ts): a payment, check-in or rate set on
+    // another device, or by the server (sandbox, booking engine sync), is never dropped.
+    const { mergeStay, mergeUnitType } = await import("./pms/merge");
+    const base = (await readBaseVersion(kind, recordId))?.payload as never;
+    if (kind === "stay") {
+      const local = await db.stays.get(recordId);
+      if (!local) return false;
+      await db.stays.put(mergeStay(base, local, { ...(remote.payload as Stay), id: recordId }));
+    } else {
+      const local = await db.unitTypes.get(recordId);
+      if (!local) return false;
+      await db.unitTypes.put(mergeUnitType(base, local, { ...(remote.payload as UnitType), id: recordId }));
+    }
+    await writeBase(kind, recordId, remote.version, remote.payload);
+    await markDirty([kind, recordId]);
+    return true;
+  }
   if (kind !== "order") {
     // Tables, menu, stock and other records keep their established last-writer-wins rule,
     // now applied explicitly on top of the newest server version instead of blindly.
