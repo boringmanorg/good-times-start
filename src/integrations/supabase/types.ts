@@ -1887,7 +1887,7 @@ export type Database = {
         Args: { _arrival: string; _hours?: number; _slug: string }
         Returns: Json
       }
-      public_storefront: { Args: { _slug: string }; Returns: Json }
+      public_storefront: { Args: { _slug: string; _table?: string }; Returns: Json }
       push_menu: { Args: { _from: string; _to: string[] }; Returns: number }
       push_restaurant_records: {
         Args: { _restaurant_id: string; _units: Json }

@@ -67,9 +67,14 @@ function GuestOrderPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const store = useQuery({
-    queryKey: ["storefront", slug],
+    queryKey: ["storefront", slug, search.table ?? ""],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("public_storefront", { _slug: slug });
+      // Guests get rooms only, plus the one table a printed card points at (never the dining-table list).
+      // A cloud without the two-argument storefront (PGRST202) falls back to the old call.
+      let { data, error } = search.table
+        ? await supabase.rpc("public_storefront", { _slug: slug, _table: search.table })
+        : await supabase.rpc("public_storefront", { _slug: slug });
+      if (error && search.table && error.code === "PGRST202") ({ data, error } = await supabase.rpc("public_storefront", { _slug: slug }));
       if (error) throw error;
       return (data ?? null) as unknown as Storefront | null;
     },

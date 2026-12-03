@@ -731,3 +731,10 @@ turned solid (orange text on solid orange, solid red alerts). Fixed at build tim
 
 - Admin code is cloud-only (3 Dec 2026, owner): the secret lives in restaurant_admin_keys (no client policies), owner/manager read it via admin_code_key and change it via set_admin_code_key; settings rows are stripped of adminCode by trigger. Every "On with admin code" check goes online (verify_admin_code / approve_settlement / approve_bill_print). Why: staff could read the secret from synced settings.
 - Printing a running bill On with admin code: approve_bill_print returns an approval stored on the bill as printApproval; guard_bill_print_number refuses a cashier/captain held bill's first billNo without it. Why: client-only gate let cashiers number bills.
+
+## Security warnings fixed (4 Dec 2026)
+- **Guests never get the dining-table list**: `public_storefront(_slug, _table DEFAULT NULL)` sends only room tables (section Room/Rooms) plus the one table `_table` names (old printed `?table=` cards). The guest page passes `_table` only when the link has `?table=` and falls back to the one-argument call on PGRST202. Don't add dining tables back to the storefront.
+- Trigger-only SECURITY DEFINER functions are not executable by PUBLIC/anon/authenticated (EXECUTE is checked when a trigger is created, not when it fires). Revoke the same on any new trigger function.
+- `slugify` has `search_path = public`.
+- Migration: `docs/migrations/2026-12-04-security-warnings.sql` (tested on local Postgres 16). NOT applied yet: apply through Lovable (drizzle project: no direct DDL).
+- Left on purpose: legacy `place_guest_order` (v1) stays public because the guest page falls back to it; it has the same server-side pricing and limits as v2.
