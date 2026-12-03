@@ -977,6 +977,36 @@ export type Database = {
           },
         ]
       }
+      restaurant_admin_keys: {
+        Row: {
+          created_at_ms: number
+          restaurant_id: string
+          secret: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at_ms: number
+          restaurant_id: string
+          secret: string
+          updated_at?: string
+        }
+        Update: {
+          created_at_ms?: number
+          restaurant_id?: string
+          secret?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_admin_keys_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: true
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       restaurant_audit_log: {
         Row: {
           action: string
@@ -1325,6 +1355,7 @@ export type Database = {
           bill_key: string | null
           created_at: string
           id: string
+          purpose: string
           restaurant_id: string
           user_id: string
         }
@@ -1333,6 +1364,7 @@ export type Database = {
           bill_key?: string | null
           created_at?: string
           id?: string
+          purpose?: string
           restaurant_id: string
           user_id: string
         }
@@ -1340,6 +1372,7 @@ export type Database = {
           bill_key?: string | null
           created_at?: string
           id?: string
+          purpose?: string
           restaurant_id?: string
           user_id?: string
         }
@@ -1509,6 +1542,7 @@ export type Database = {
       account_is_live: { Args: { _account: string }; Returns: boolean }
       account_of: { Args: { _restaurant: string }; Returns: string }
       admin_accounts: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_code_key: { Args: { _restaurant: string }; Returns: Json }
       admin_code_step: {
         Args: { _code: string; _restaurant: string }
         Returns: number
@@ -1557,6 +1591,10 @@ export type Database = {
       allot_guest_reservation: {
         Args: { _id: string; _table: string }
         Returns: undefined
+      }
+      approve_bill_print: {
+        Args: { _code: string; _restaurant: string }
+        Returns: string
       }
       approve_settlement: {
         Args: { _code: string; _restaurant: string }
@@ -1935,6 +1973,10 @@ export type Database = {
       restaurant_role_of: {
         Args: { _restaurant_id: string }
         Returns: Database["public"]["Enums"]["restaurant_role"]
+      }
+      set_admin_code_key: {
+        Args: { _on: boolean; _restaurant: string }
+        Returns: Json
       }
       set_member_role: {
         Args: {

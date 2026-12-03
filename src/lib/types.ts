@@ -71,6 +71,8 @@ export interface Order {
   splitOf?: string | undefined;
   /** Cloud approval for settling with the admin code (Reception set to "On with admin code"). */
   settleApproval?: string | undefined;
+  /** Cloud approval for printing this running bill with the admin code (needed for its first number). */
+  printApproval?: string | undefined;
   /** The number on an earlier printed copy, kept when the cloud had to give the bill a new one. */
   printedBillNo?: string | undefined;
   orderType: OrderType;

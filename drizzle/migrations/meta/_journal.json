@@ -351,6 +351,13 @@
       "when": 1796317642054,
       "tag": "0049_guest_orders_no_kitchen_points_owner_only",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796328651063,
+      "tag": "0050_admin_code_key_private_and_print_approval",
+      "breakpoints": true
     }
   ]
 }

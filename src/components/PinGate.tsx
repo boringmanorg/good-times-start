@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type FormEv
 import { KeyRound, ShieldCheck } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { currentPinRequest, subscribePin } from "@/lib/pin-gate";
+import { currentPinRequest, setPinRestaurant, subscribePin } from "@/lib/pin-gate";
+import { useAdminCodeKey } from "@/lib/admin-code-key";
 import { currentAdminCodeKey, setRolePolicy } from "@/lib/permissions";
 import { ADMIN_CODE_STEP_MS, checkAdminCode, currentAdminCode, lastUsedStep, markStepUsed, type AdminCodeKey } from "@/lib/admin-code";
 import { useRestaurantSettings } from "@/lib/use-settings";
@@ -14,7 +15,9 @@ const MAX_TRIES = 5;
 const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
 export function PolicySync() {
   const settings = useRestaurantSettings();
-  useIso(() => { setRolePolicy(settings.rolePolicy, settings.adminCode); }, [settings.rolePolicy, settings.adminCode]);
+  const { user } = useStaff();
+  const key = useAdminCodeKey(user?.restaurantId, isAdmin(user));
+  useIso(() => { setRolePolicy(settings.rolePolicy, key ?? undefined); setPinRestaurant(user?.restaurantId); }, [settings.rolePolicy, key, user?.restaurantId]);
   return null;
 }
 
@@ -104,9 +107,9 @@ export function LiveAdminCode({ codeKey, size = "lg" }: { codeKey: AdminCodeKey;
 /** Header key button: the owner or a manager opens the live code on any of their devices. */
 export function AdminCodeButton() {
   const { user } = useStaff();
-  const settings = useRestaurantSettings();
+  const key = useAdminCodeKey(user?.restaurantId, isAdmin(user));
   const [open, setOpen] = useState(false);
-  if (!isAdmin(user) || !settings.adminCode) return null;
+  if (!isAdmin(user) || !key) return null;
   return (
     <>
       <Button size="icon" variant="ghost" aria-label="Show admin code" title="Admin code" onClick={() => setOpen(true)}><KeyRound /></Button>
@@ -115,7 +118,7 @@ export function AdminCodeButton() {
           <KeyRound className="mx-auto size-7 text-primary" />
           <DialogTitle className="mt-1">Admin code</DialogTitle>
           <p className="text-sm text-muted-foreground">Tell staff this code when a terminal asks for it. It changes every 60 seconds and works once per terminal.</p>
-          <div className="mt-3 flex justify-center">{open ? <LiveAdminCode codeKey={settings.adminCode} /> : null}</div>
+          <div className="mt-3 flex justify-center">{open ? <LiveAdminCode codeKey={key} /> : null}</div>
         </DialogContent>
       </Dialog>
     </>

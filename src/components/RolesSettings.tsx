@@ -7,11 +7,11 @@ import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { LiveAdminCode } from "@/components/PinGate";
-import { newAdminCodeKey } from "@/lib/admin-code";
+import { changeAdminCodeKey, useAdminCodeKey } from "@/lib/admin-code-key";
 import { Switch } from "@/components/ui/switch";
 import { Segmented } from "@/components/Segmented";
 import { getSettings, saveSettings } from "@/lib/db";
-import { useStaff } from "@/lib/staff";
+import { isAdmin, useStaff } from "@/lib/staff";
 import { can } from "@/lib/permissions";
 import { useRestaurantSettings } from "@/lib/use-settings";
 import {
@@ -32,6 +32,7 @@ export function RolesSettings() {
   const [role, setRole] = useState<PolicyRole>("cashier");
   const [busy, setBusy] = useState(false);
   useEffect(() => { setPolicy(saved); }, [saved]);
+  const codeKey = useAdminCodeKey(user?.restaurantId, isAdmin(user));
 
   if (!can(user, "roles.manage")) return <p className="py-8 text-sm text-muted-foreground">Only the admin can change roles.</p>;
 
@@ -53,16 +54,16 @@ export function RolesSettings() {
   const setUpCode = async () => {
     setBusy(true);
     try {
-      const current = await getSettings();
-      const { adminPin: _retired, ...rest } = current;
-      await saveSettings({ ...rest, adminCode: newAdminCodeKey() });
-      toast.success(current.adminCode ? "New admin code key made. Older codes stop working on each terminal once it syncs." : "Admin code ready. Open it any time from the key button at the top.");
-    } finally { setBusy(false); }
+      if (!user?.restaurantId) { toast.error("Sign in to the restaurant first."); return; }
+      const had = !!codeKey;
+      await changeAdminCodeKey(user.restaurantId, true);
+      toast.success(had ? "New admin code key made. Older codes stop working at once." : "Admin code ready. Open it any time from the key button at the top.");
+    } catch { toast.error("Couldn't reach the cloud. The admin code needs the internet to set up."); }
+    finally { setBusy(false); }
   };
   const removeCode = async () => {
-    const current = await getSettings();
-    const { adminCode: _drop, adminPin: _retired, ...rest } = current;
-    await saveSettings(rest);
+    if (!user?.restaurantId) return;
+    try { await changeAdminCodeKey(user.restaurantId, false); } catch { toast.error("Couldn't reach the cloud. Try again with the internet on."); return; }
     toast.success("Admin code turned off. Actions set to On with admin code are blocked until it's set up again.");
   };
 
@@ -112,7 +113,7 @@ export function RolesSettings() {
             <p className="mt-2 text-xs text-muted-foreground">These are protected by the database too, so no device setting can open them.</p>
           </div>
 
-          {usesPin && !settings.adminCode ? <p role="alert" className="rounded-xl bg-gold/15 p-3 text-sm font-medium text-warning">Some actions are On with admin code, but the admin code isn't set up yet. Set it up below, or those actions stay blocked.</p> : null}
+          {usesPin && !codeKey ? <p role="alert" className="rounded-xl bg-gold/15 p-3 text-sm font-medium text-warning">Some actions are On with admin code, but the admin code isn't set up yet. Set it up below, or those actions stay blocked.</p> : null}
           <div className="sticky bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] -mx-4 flex items-center gap-3 lg:bottom-0 border-t border-border bg-card/95 px-4 py-3 backdrop-blur lg:-mx-8 lg:px-8">
             <Button disabled={!dirty || busy} onClick={() => void save()}>{busy ? "Saving…" : "Save roles"}</Button>
             {dirty ? <Button variant="ghost" onClick={() => setPolicy(saved)}>Undo changes</Button> : <span className="text-sm text-muted-foreground">All changes saved</span>}
@@ -123,14 +124,14 @@ export function RolesSettings() {
       <section className="grid gap-4 border-t border-border pt-8 lg:grid-cols-[15rem_1fr]">
         <div>
           <h2 className="flex items-center gap-2 text-base font-bold"><KeyRound className="size-4" />Admin code</h2>
-          <p className="mt-1 text-sm text-muted-foreground">A 6-digit code that changes every 60 seconds. Staff type it to allow an action set to On with admin code. It's made and checked on each device, with no internet needed, and each code works once per terminal.</p>
+          <p className="mt-1 text-sm text-muted-foreground">A 6-digit code that changes every 60 seconds. Staff type it to allow an action set to On with admin code. It's checked online, so staff need the internet to use it, and each code works once.</p>
         </div>
         <div className="max-w-md space-y-3">
-          {settings.adminCode ? <>
+          {codeKey ? <>
             <div className="rounded-2xl border border-border bg-card p-4">
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Code now</p>
-              <div className="mt-2"><LiveAdminCode codeKey={settings.adminCode} /></div>
-              <p className="mt-3 text-xs text-muted-foreground">On any device where you're signed in as owner or manager, tap the key button at the top to see it. Set up {new Date(settings.adminCode.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}.</p>
+              <div className="mt-2"><LiveAdminCode codeKey={codeKey} /></div>
+              <p className="mt-3 text-xs text-muted-foreground">On any device where you're signed in as owner or manager, tap the key button at the top to see it. Set up {new Date(codeKey.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}.</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <ConfirmButton id="admin-code-new" disabled={busy} onConfirm={setUpCode} className={buttonVariants({ variant: "outline" })} armedClassName="!bg-gold !text-gold-foreground" confirm="Tap again: old codes stop">Make a new key</ConfirmButton>
