@@ -19,7 +19,7 @@ export const recordTerminalNetwork = createServerFn({ method: "POST" })
 
     const req = getRequest();
     const h = req.headers;
-    const ip = (h.get("cf-connecting-ip") || h.get("x-real-ip") || h.get("x-forwarded-for")?.split(",")[0] || "").trim().slice(0, 64);
+    const ip = (h.get("cf-connecting-ip") || "").trim().slice(0, 64);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const cf = (req as any).cf as { city?: string; region?: string; country?: string } | undefined;
     let city = cf?.city || h.get("cf-ipcity") || "";

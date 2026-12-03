@@ -63,26 +63,29 @@ export const sendWhatsappCampaign = createServerFn({ method: "POST" })
     const { data: already } = await ctx.supabase.from("marketing_sends").select("phone").eq("campaign_id", data.campaignId).eq("status", "sent");
     const done = new Set(((already ?? []) as { phone: string }[]).map((r) => r.phone));
     // Only message guests of this restaurant who agreed to WhatsApp messages; never caller-chosen numbers.
-    const { data: optedIn } = await ctx.supabase.from("guest_orders").select("customer_phone")
+    const { data: optedIn } = await ctx.supabase.from("guest_orders").select("customer_phone, customer_name")
       .eq("restaurant_id", data.restaurantId).eq("whatsapp_opt_in", true).limit(10000);
-    const allowed = new Set(((optedIn ?? []) as { customer_phone: string }[]).map((g) => {
+    // Phone → the name the guest gave; the message uses this, never a name sent by the caller.
+    const allowed = new Map<string, string>();
+    for (const g of (optedIn ?? []) as { customer_phone: string; customer_name: string | null }[]) {
       const d = g.customer_phone.replace(/\D/g, "");
-      return d.length === 10 ? `91${d}` : d;
-    }));
+      const wa = d.length === 10 ? `91${d}` : d;
+      if (!allowed.has(wa) || !allowed.get(wa)) allowed.set(wa, g.customer_name ?? "");
+    }
     // Guests saved at the counter whose WhatsApp consent staff recorded on the Guests page.
     const { data: savedGuests } = await ctx.supabase.from("restaurant_records").select("payload")
       .eq("restaurant_id", data.restaurantId).eq("kind", "customer").eq("deleted", false)
       .eq("payload->whatsapp->>optIn", "true").limit(10000);
-    for (const g of (savedGuests ?? []) as { payload: { phone?: string } }[]) {
+    for (const g of (savedGuests ?? []) as { payload: { phone?: string; name?: string } }[]) {
       const d = String(g.payload?.phone ?? "").replace(/\D/g, "");
-      if (d.length >= 10) allowed.add(`91${d.slice(-10)}`);
+      if (d.length >= 10) allowed.set(`91${d.slice(-10)}`, String(g.payload?.name ?? ""));
     }
 
     const results: { wa: string; ok: boolean; error?: string }[] = [];
     for (const r of data.recipients) {
       if (done.has(r.wa)) { results.push({ wa: r.wa, ok: true }); continue; }
       if (!allowed.has(r.wa)) { results.push({ wa: r.wa, ok: false, error: "This guest hasn't agreed to WhatsApp messages." }); continue; }
-      const first = r.name.trim().split(/\s+/)[0] || "there";
+      const first = (allowed.get(r.wa) ?? "").trim().split(/\s+/)[0]?.slice(0, 40) || "there";
       const sent = await sendTemplate(keys, { to: r.wa, template, language: data.language, bodyParams: [first] });
       results.push(sent.ok ? { wa: r.wa, ok: true } : { wa: r.wa, ok: false, error: sent.error });
       await ctx.supabase.from("marketing_sends").upsert({

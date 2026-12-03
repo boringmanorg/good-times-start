@@ -272,7 +272,10 @@ function GuestOrderCard({ order, onOpenBill }: { order: GuestOrder; onOpenBill: 
   });
   const openProof = () => run(async () => {
     const { url } = await guestPaymentProofLink({ data: { orderId: order.id } });
-    window.open(url, "_blank", "noopener,noreferrer");
+    const blob = await (await fetch(url)).blob();
+    const href = URL.createObjectURL(blob);
+    window.open(href, "_blank", "noopener,noreferrer");
+    setTimeout(() => URL.revokeObjectURL(href), 60_000);
   });
   const accept = () => run(async () => {
     const result = await acceptGuestOrder(order, staff, seatAt || undefined);

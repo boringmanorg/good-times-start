@@ -12,8 +12,6 @@ import { canSendPayment, extFor, isPayState, MAX_PROOF_BYTES, proofPath, proofPr
 const admin = () => supabaseAdmin as unknown as { from: (t: string) => any; storage: any };
 
 const BUCKET = "guest-payments";
-/** A signed link lives just long enough for staff to open it, never long enough to pass around. */
-const LINK_SECONDS = 60;
 
 export interface SendProof { orderId: string; token: string; mime: string; dataBase64: string; upiRef: string }
 
@@ -60,7 +58,11 @@ export async function proofLink(userId: string, orderId: string): Promise<{ url:
     .select("role").eq("restaurant_id", order.restaurant_id).eq("user_id", userId).maybeSingle();
   if (!member) throw new Error("Not permitted.");
 
-  const { data, error } = await admin().storage.from(BUCKET).createSignedUrl(order.pay_proof, LINK_SECONDS);
-  if (error || !data?.signedUrl) throw new Error("Couldn't open the screenshot. Try again.");
-  return { url: data.signedUrl as string };
+  // Send the image itself after the membership check, never a bearer link that outlives it.
+  const { data, error } = await admin().storage.from(BUCKET).download(order.pay_proof);
+  if (error || !data) throw new Error("Couldn't open the screenshot. Try again.");
+  const blob = data as Blob;
+  const bytes = Buffer.from(await blob.arrayBuffer());
+  const mime = /^image\/(png|jpeg|webp|gif|heic)$/.test(blob.type) ? blob.type : "image/jpeg";
+  return { url: `data:${mime};base64,${bytes.toString("base64")}` };
 }
