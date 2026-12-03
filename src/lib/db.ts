@@ -56,7 +56,7 @@ class RestroDB extends Dexie {
   materialLevels!: Table<{ materialId: string; qty: number }, string>;
 
   constructor() {
-    // Restaurant POS keeps "restro-pos"; a Hostel/Hotel/Resort POS tab has its own database (app-space.ts).
+    // One offline database per device ("restro-pos"); Hostel POS no longer has its own (3 Dec 2026).
     super("restro-pos");
     this.version(1).stores({
       menu: "id, category, name",
