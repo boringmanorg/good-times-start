@@ -1020,42 +1020,6 @@ export type Database = {
         }
         Relationships: []
       }
-      restaurant_integrations: {
-        Row: {
-          mode: string
-          platform: string
-          restaurant_id: string
-          store_id: string
-          updated_at: string
-          updated_by: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          mode?: string
-          platform: string
-          restaurant_id: string
-          store_id?: string
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Update: {
-          mode?: string
-          platform?: string
-          restaurant_id?: string
-          store_id?: string
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "restaurant_integrations_restaurant_id_fkey"
-            columns: ["restaurant_id"]
-            isOneToOne: false
-            referencedRelation: "restaurants"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       restaurant_invites: {
         Row: {
           created_at: string
@@ -1352,93 +1316,6 @@ export type Database = {
             columns: ["account_id"]
             isOneToOne: false
             referencedRelation: "accounts"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      sandbox_events: {
-        Row: {
-          at: string
-          detail: NonNullable<Json>
-          id: number
-          kind: string
-          restaurant_id: string
-          source: string
-        }
-        ComputedFields: never
-        Insert: {
-          at?: string
-          detail?: NonNullable<Json>
-          id?: number
-          kind: string
-          restaurant_id: string
-          source: string
-        }
-        Update: {
-          at?: string
-          detail?: NonNullable<Json>
-          id?: number
-          kind?: string
-          restaurant_id?: string
-          source?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "sandbox_events_restaurant_id_fkey"
-            columns: ["restaurant_id"]
-            isOneToOne: false
-            referencedRelation: "restaurants"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      sandbox_partner_keys: {
-        Row: {
-          created_at: string
-          created_by: string | null
-          id: string
-          key_hash: string
-          key_prefix: string
-          last_used_at: string | null
-          name: string
-          restaurant_id: string
-          revoked_at: string | null
-          webhook_secret: string
-          webhook_url: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          key_hash: string
-          key_prefix: string
-          last_used_at?: string | null
-          name: string
-          restaurant_id: string
-          revoked_at?: string | null
-          webhook_secret: string
-          webhook_url?: string | null
-        }
-        Update: {
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          key_hash?: string
-          key_prefix?: string
-          last_used_at?: string | null
-          name?: string
-          restaurant_id?: string
-          revoked_at?: string | null
-          webhook_secret?: string
-          webhook_url?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "sandbox_partner_keys_restaurant_id_fkey"
-            columns: ["restaurant_id"]
-            isOneToOne: false
-            referencedRelation: "restaurants"
             referencedColumns: ["id"]
           },
         ]
@@ -1896,8 +1773,6 @@ export type Database = {
         Args: { _before?: number; _limit?: number; _restaurant?: string }
         Returns: Json
       }
-      platform_integrations: { Args: { _restaurant: string }; Returns: Json }
-      platform_menu_dishes: { Args: { _restaurant: string }; Returns: Json }
       platform_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       platform_payments: { Args: { _account: string }; Returns: Json }
       platform_record_payment: {
@@ -1930,15 +1805,6 @@ export type Database = {
         }
         Returns: undefined
       }
-      platform_send_test_order: {
-        Args: {
-          _customer: string
-          _lines: Json
-          _platform: string
-          _restaurant: string
-        }
-        Returns: Json
-      }
       platform_set_account_price: {
         Args: {
           _account: string
@@ -1946,15 +1812,6 @@ export type Database = {
           _included_rooms: number
           _note: string
           _price: number
-        }
-        Returns: undefined
-      }
-      platform_set_integration: {
-        Args: {
-          _mode: string
-          _platform: string
-          _restaurant: string
-          _store_id: string
         }
         Returns: undefined
       }
