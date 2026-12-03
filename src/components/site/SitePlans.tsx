@@ -1,5 +1,5 @@
 import { Check, X } from "lucide-react";
-import { FEATURE_NAMES, PUBLIC_FEATURES, STAY_ADDONS, STAY_FEATURES, STAY_FEATURE_STATE, featureName, priceText, roomPriceText, type Feature, type PublicPlan, seatAppsFor } from "@/lib/plans";
+import { FEATURE_NAMES, PUBLIC_FEATURES, featureName, priceText, type Feature, type PublicPlan, seatAppsFor } from "@/lib/plans";
 import type { SiteModel } from "@/lib/site-models";
 import { cn } from "@/lib/utils";
 
@@ -9,25 +9,15 @@ import { cn } from "@/lib/utils";
  * "prices on request" bill instead of an empty section.
  */
 
-const STAY_IDS = ["hostel_pos", "hotel_pos", "resort_pos"];
-const isStay = (model: SiteModel) => STAY_IDS.includes(model.id);
-/** The feature's name, with where it stands for stays ("Channel manager … (rolling out)"). Never call it live early. */
-const nameOf = (model: SiteModel, f: Feature) => {
-  const state = isStay(model) ? STAY_FEATURE_STATE[f] : undefined;
-  return `${featureName(f, isStay(model))}${state ? ` (${state.toLowerCase()})` : ""}`;
-};
-const listed = (model: SiteModel): Feature[] => (isStay(model) ? STAY_FEATURES.filter((f) => !STAY_ADDONS.includes(f)) : PUBLIC_FEATURES);
+/** Only Restaurant POS is sold; the other models show "prices on request" (Hostel POS: pilot). */
+const nameOf = (_model: SiteModel, f: Feature) => featureName(f);
+const listed = (_model: SiteModel): Feature[] => PUBLIC_FEATURES;
 
 export function PlanBills({ model, plans, onPick }: { model: SiteModel; plans: PublicPlan[]; onPick?: (plan: string) => void }) {
   if (!plans.length) return <PricesOnRequest model={model} onPick={() => onPick?.("")} />;
   return (
     <div className={cn("grid items-start gap-6 sm:grid-cols-2", plans.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
       {plans.map((p, i) => <PlanBill key={p.id} model={model} plan={p} before={plans[i - 1]} {...(onPick ? { onPick: () => onPick(p.name) } : {})} />)}
-      {isStay(model) ? (
-        <p className="text-sm text-muted-foreground sm:col-span-2 lg:col-span-full">
-          Add-on for any plan: {STAY_ADDONS.map((f) => nameOf(model, f)).join(", ")}. Switched on only if you ask; a café keeps its own Restaurant POS subscription and sign-in.
-        </p>
-      ) : null}
     </div>
   );
 }
@@ -57,7 +47,7 @@ function PlanBill({ model, plan: p, before, onPick }: { model: SiteModel; plan: 
       {rule}
       <dl className="space-y-1 text-[13px]">
         {seats.map(([a, label]) => (
-          <div key={a} className="flex justify-between gap-2"><dt>{label} devices</dt><dd className="tabular-nums">{p.seats[a] === null ? "Unlimited" : p.seats[a] === 0 ? "—" : `${p.seats[a]}${isStay(model) && (p.maxProperties ?? 1) > 1 ? " per property" : ""}`}</dd></div>
+          <div key={a} className="flex justify-between gap-2"><dt>{label} devices</dt><dd className="tabular-nums">{p.seats[a] === null ? "Unlimited" : p.seats[a] === 0 ? "—" : `${p.seats[a]}`}</dd></div>
         ))}
       </dl>
       {rule}
@@ -69,7 +59,6 @@ function PlanBill({ model, plan: p, before, onPick }: { model: SiteModel; plan: 
         <span className="text-[1.9rem] font-bold leading-none tabular-nums">{p.price === null ? "Quote" : `₹${p.price.toLocaleString("en-IN")}`}</span>
       </div>
       <p className="mt-1 text-right text-xs">{p.price === null ? "call us" : model.id === "restaurant_pos" ? "a month, per outlet" : (p.maxProperties ?? 1) > 1 ? `a month, up to ${p.maxProperties} properties` : "a month, one property"}</p>
-      {isStay(model) && p.includedRooms != null ? <p className="mt-1 text-right text-xs font-bold">{roomPriceText(p)}</p> : null}
       {onPick ? <button type="button" onClick={onPick} className={cn("mt-5 w-full rounded-full py-3 font-sans text-sm font-extrabold text-white", p.highlight ? "bg-[#A12444] hover:bg-[#8a1d3a]" : "bg-[#1F2230] hover:bg-black")}>
         {p.price === null ? "Ask for a quote" : `Choose ${p.name}`}
       </button> : null}

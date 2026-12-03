@@ -67,42 +67,15 @@ export interface AppInfo {
   login: LoginId;
 }
 
-/**
- * A stay property (Hostel/Hotel/Resort POS) has its own two apps: Property Manager and Front Desk.
- * It never shows or links to POS Billdesk or Waiter Pro, which belong to Restaurant POS.
- */
-const STAY_APPS: Partial<Record<AppKind, AppInfo>> = {
-  manager: {
-    name: "Property Manager",
-    short: "Property Manager",
-    home: "/stays",
-    for: "Owner and manager · phone, tablet and computer",
-    login: "admin",
-  },
-  pos: {
-    name: "Front Desk",
-    short: "Front Desk",
-    home: "/front-desk",
-    for: "Reception · Windows or Mac computer",
-    login: "billdesk",
-  },
-};
+/** Restaurant POS's apps, in display order. */
+export const appsOfProduct = (): AppKind[] => ["manager", "pos", "waiter"];
 
-/** The apps a product has, in display order. */
-export const appsOfProduct = (stay: boolean): AppKind[] =>
-  stay ? ["manager", "pos"] : ["manager", "pos", "waiter"];
+/** An app's name, home and audience. */
+export const appInfo = (app: AppKind): AppInfo => APPS[app];
 
-/** An app's name, home and audience for this product. */
-export const appInfo = (app: AppKind, stay: boolean): AppInfo =>
-  (stay ? STAY_APPS[app] : undefined) ?? APPS[app];
-
-/**
- * The install / open link of an app for this product. Stay apps open in their own product folder
- * (/hostel/front-desk), so they never land in the restaurant's space.
- */
-export function appLink(app: AppKind, model: "restaurant" | "hostel" | "hotel" | "resort"): string {
-  if (model === "restaurant") return APP_LINKS[app];
-  return app === "pos" ? `/${model}/front-desk?app=pos` : `/${model}/dashboard?app=manager`;
+/** The install / open link of an app. */
+export function appLink(app: AppKind, _model?: string): string {
+  return APP_LINKS[app];
 }
 
 export const DEVICE_LABELS: Record<DeviceKind, string> = {
@@ -168,16 +141,14 @@ export function accessProblem(input: {
   row: LoginRow | null;
   app: AppKind;
   device: DeviceKind;
-  stay?: boolean;
 }): string | null {
   const { login, role, row, app, device } = input;
-  const stay = !!input.stay;
-  const nameOf = (a: AppKind) => appInfo(a, stay).name;
+  const nameOf = (a: AppKind) => appInfo(a).name;
   if (row && !row.active)
     return `The ${LOGINS[row.login].label} login is switched off. Ask the admin to switch it on in Settings → Logins.`;
   const apps = appsFor(login, role);
   if (!apps.length)
-    return `This login has no access to the ${stay ? "property" : "restaurant"} yet.`;
+    return "This login has no access to the restaurant yet.";
   if (!apps.includes(app)) {
     const own = apps[0] as AppKind;
     return `${login ? LOGINS[login].label : "This login"} uses ${nameOf(own)}, not ${nameOf(app)}.`;
@@ -185,11 +156,7 @@ export function accessProblem(input: {
   // Each app runs on its own kind of device: POS Billdesk on computers, Waiter Pro on phones and tablets.
   const fits = APP_DEVICES[app];
   if (!fits.includes(device)) {
-    const hint = stay
-      ? app === "pos"
-        ? " On a phone or tablet, use Property Manager."
-        : ""
-      : app === "pos"
+    const hint = app === "pos"
         ? " On a phone or tablet, use POS Manager or Waiter Pro."
         : app === "waiter"
           ? " On a computer, use POS Billdesk."

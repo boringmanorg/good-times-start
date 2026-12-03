@@ -26,11 +26,7 @@ export type RecordKind =
   | "stock_entry"
   | "customer"
   | "day_close"
-  | "ledger"
-  | "unit_type"
-  | "unit"
-  | "stay"
-  | "night_audit";
+  | "ledger";
 
 export const RECORD_KINDS: readonly RecordKind[] = [
   "settings",
@@ -45,10 +41,6 @@ export const RECORD_KINDS: readonly RecordKind[] = [
   "customer",
   "day_close",
   "ledger",
-  "unit_type",
-  "unit",
-  "stay",
-  "night_audit",
 ];
 
 /** The single settings record per restaurant. */
@@ -232,42 +224,6 @@ export function isLedgerPayload(value: unknown): value is import("./types").Ledg
     isNumber(value["amount"]) &&
     isNumber(value["at"]) &&
     isString(value["mode"])
-  );
-}
-
-export function isUnitTypePayload(value: unknown): value is import("./pms/types").UnitType {
-  return (
-    isRecord(value) &&
-    isString(value["id"]) &&
-    isString(value["name"]) &&
-    isString(value["soldAs"]) &&
-    isNumber(value["rate"])
-  );
-}
-
-export function isUnitPayload(value: unknown): value is import("./pms/types").Unit {
-  return (
-    isRecord(value) &&
-    isString(value["id"]) &&
-    isString(value["typeId"]) &&
-    isString(value["label"])
-  );
-}
-
-export function isStayPayload(value: unknown): value is import("./pms/types").Stay {
-  return (
-    isRecord(value) &&
-    isString(value["id"]) &&
-    isString(value["reference"]) &&
-    isString(value["checkIn"]) &&
-    isString(value["checkOut"]) &&
-    Array.isArray(value["lines"])
-  );
-}
-
-export function isNightAuditPayload(value: unknown): value is import("./pms/types").NightAudit {
-  return (
-    isRecord(value) && isString(value["id"]) && isString(value["date"]) && isNumber(value["at"])
   );
 }
 

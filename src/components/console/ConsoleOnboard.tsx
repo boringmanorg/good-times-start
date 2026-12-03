@@ -8,7 +8,7 @@ import { onboardPlatformRestaurant } from "@/lib/platform-restaurants.functions"
 import type { ProductId } from "@/lib/products";
 import { emailProblem } from "@/lib/platform-login-logic";
 import { passwordProblem } from "@/lib/staff-login-logic";
-import { BUSINESS_MODELS, cleanSlug, isStayProduct, onboardingPlansFor, planFitsProduct, nameProblem, slugProblem, type BusinessModel } from "@/lib/platform-restaurant-logic";
+import { BUSINESS_MODELS, cleanSlug, onboardingPlansFor, nameProblem, slugProblem, type BusinessModel } from "@/lib/platform-restaurant-logic";
 import type { PlanRow } from "@/lib/console-api";
 import { cn } from "@/lib/utils";
 import { field } from "./ConsoleBits";
@@ -26,7 +26,7 @@ export function ConsoleOnboard({ plans, product = "restaurant_pos" }: { plans: P
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
-  const [model, setModel] = useState<BusinessModel>(product === "hostel_pos" ? "hostel" : product === "restaurant_pos" ? "restaurant" : "hotel");
+  const [model, setModel] = useState<BusinessModel>("restaurant");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
   const [city, setCity] = useState("");
@@ -38,7 +38,6 @@ export function ConsoleOnboard({ plans, product = "restaurant_pos" }: { plans: P
   const [ownerName, setOwnerName] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [sandbox, setSandbox] = useState(false);
 
   const effectiveSlug = slugTouched ? cleanSlug(slug) : slugFrom(name);
   const effectiveOwner = ownerEmailTouched ? ownerEmail : (name ? `admin@${domainFrom(effectiveSlug)}` : "");
@@ -47,7 +46,7 @@ export function ConsoleOnboard({ plans, product = "restaurant_pos" }: { plans: P
   const reset = () => {
     setName(""); setModel("restaurant"); setSlug(""); setSlugTouched(false); setCity("");
     setPlan("basic"); setPhone(""); setBillingEmail(""); setOwnerEmail(""); setOwnerEmailTouched(false);
-    setOwnerName(""); setPassword(""); setSandbox(false);
+    setOwnerName(""); setPassword("");
   };
 
   const submit = async () => {
@@ -58,7 +57,6 @@ export function ConsoleOnboard({ plans, product = "restaurant_pos" }: { plans: P
         token: await consoleToken(), product, name: name.trim(), model, slug: effectiveSlug, city, plan,
         billingPhone: phone, billingEmail, ownerEmail: effectiveOwner,
         ownerName: ownerName.trim() || "Admin", ownerPassword: password,
-        ...(isStayProduct(product) && sandbox ? { sandbox: true } : {}),
       } });
       toast.success(`${name.trim()} onboarded — owner login ${r.ownerEmail}`);
       reset();
@@ -74,18 +72,14 @@ export function ConsoleOnboard({ plans, product = "restaurant_pos" }: { plans: P
     );
   }
 
-  const planRows = isStayProduct(product)
-    ? plans.filter((p) => p.active && planFitsProduct(p.id, product))
-    : onboardingPlansFor(product).map((id) => plans.find((p) => p.id === id)).filter((p): p is PlanRow => !!p);
+  const planRows = onboardingPlansFor(product).map((id) => plans.find((p) => p.id === id)).filter((p): p is PlanRow => !!p);
 
   return (
     <div className="rounded-2xl border border-primary/40 bg-card p-4">
       <h2 className="flex items-center gap-2 font-brand text-xl"><Store className="size-5 text-primary" />Onboard a new outlet</h2>
       <p className="mt-1 text-xs text-muted-foreground">
         Creates the account, the outlet and its owner login together.{" "}
-        {isStayProduct(product)
-          ? "Stay properties go on the complimentary pilot plan with the front desk switched on; or pick one of the Hostel POS plans (Essential, Connect, Group)."
-          : "It starts on a 14-day trial of the plan you choose — record the first payment under Renewal and payment to make it live."}
+        {"It starts on a 14-day trial of the plan you choose — record the first payment under Renewal and payment to make it live."}
       </p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -145,12 +139,6 @@ export function ConsoleOnboard({ plans, product = "restaurant_pos" }: { plans: P
         </div>
       </div>
 
-      {isStayProduct(product) ? (
-        <label className="mt-4 flex items-start gap-2 rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm">
-          <input type="checkbox" className="mt-1" checked={sandbox} onChange={(e) => setSandbox(e.target.checked)} />
-          <span><b>Sandbox test property.</b> For trying booking sites, the website and partner integrations: its Console → Sandbox sends test bookings and gives partners test keys. Never tick this for a real property; it can&apos;t be switched on later.</span>
-        </label>
-      ) : null}
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Button onClick={submit} disabled={busy || !!problem}>{busy ? "Onboarding…" : "Onboard outlet"}</Button>

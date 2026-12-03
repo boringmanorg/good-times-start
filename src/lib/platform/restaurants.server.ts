@@ -6,7 +6,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { createLogin } from "./logins.server";
 import { cleanEmail } from "@/lib/platform-login-logic";
-import { isProductId, STAY_PRODUCTS, type ProductId } from "@/lib/products";
+import { isProductId, type ProductId } from "@/lib/products";
 import { cleanSlug, isBusinessModel, nameProblem, planFitsProduct, slugProblem, type BusinessModel } from "@/lib/platform-restaurant-logic";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -25,8 +25,6 @@ export interface OnboardRestaurant {
   ownerPassword: string;
   /** XTSY product (products.ts); none means Restaurant POS. */
   product?: string | undefined;
-  /** A stay test property for the integration sandbox (never a real one). */
-  sandbox?: boolean | undefined;
 }
 
 export interface Onboarded { restaurantId: string; accountId: string; ownerUserId: string; ownerEmail: string }
@@ -46,7 +44,6 @@ export async function onboardRestaurant(by: string, input: OnboardRestaurant): P
   if (problem) throw new Error(problem);
   const model = input.model as BusinessModel;
   const product: ProductId = isProductId(input.product) ? input.product : "restaurant_pos";
-  const stays = STAY_PRODUCTS.includes(product);
 
   if (slug) {
     const { data: taken } = await admin().from("restaurants").select("id").eq("slug", slug).maybeSingle();
@@ -57,12 +54,11 @@ export async function onboardRestaurant(by: string, input: OnboardRestaurant): P
     name,
     plan_id: input.plan,
     // Stay properties start on the complimentary pilot plan; restaurants on a 14-day trial.
-    ...(stays ? { status: "active", complimentary: true } : { status: "trialing" }),
+    status: "trialing",
     billing_phone: input.billingPhone.trim().slice(0, 20),
     billing_email: cleanEmail(input.billingEmail).slice(0, 120),
     notes: "",
     // A stay property gets the front desk (PMS by XTSY); no plan carries it yet.
-    ...(stays ? { feature_overrides: input.sandbox ? { pms: true, sandbox: true } : { pms: true } } : {}),
   }).select("id").single();
   if (aErr || !account) throw new Error(`Couldn't create the account: ${aErr?.message ?? "unknown error"}`);
   const accountId = (account as { id: string }).id;
@@ -100,7 +96,7 @@ export async function onboardRestaurant(by: string, input: OnboardRestaurant): P
   await admin().from("account_events").insert({
     account_id: accountId,
     kind: "onboarded",
-    detail: { restaurant: restaurantId, model, product, plan: input.plan, owner: owner.email, ...(stays && input.sandbox ? { sandbox: true } : {}) },
+    detail: { restaurant: restaurantId, model, product, plan: input.plan, owner: owner.email },
     by_user: by,
   });
   return { restaurantId, accountId, ownerUserId: owner.userId, ownerEmail: owner.email };

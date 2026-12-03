@@ -38,12 +38,11 @@ describe("plans per model", () => {
     expect(modelPlanRows(rows, "hotel_pos").map((r) => r.id)).toEqual(["hotel_pro"]);
     expect(modelPlanRows(rows, "resort_pos")).toEqual([]);
   });
-  it("onboards each model only on its own plans", () => {
+  it("onboards Restaurant POS only, on Basic or Pro", () => {
     expect(planFitsProduct("pro", "restaurant_pos")).toBe(true);
+    expect(planFitsProduct("basic", undefined)).toBe(true);
     expect(planFitsProduct("hostel_starter", "restaurant_pos")).toBe(false);
-    expect(planFitsProduct("stay_pilot", "hostel_pos")).toBe(true);
-    expect(planFitsProduct("hostel_starter", "hostel_pos")).toBe(true);
-    expect(planFitsProduct("pro", "hostel_pos")).toBe(false);
+    expect(planFitsProduct("stay_pilot", "hostel_pos")).toBe(false);
     expect(planFitsProduct("hotel_pro", "hostel_pos")).toBe(false);
   });
 });

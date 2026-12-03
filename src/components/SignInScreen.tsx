@@ -1,22 +1,19 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { BedDouble, LayoutDashboard, Store, Tablet, Users } from "lucide-react";
+import { LayoutDashboard, Store, Tablet } from "lucide-react";
 import { supabase } from "@/lib/supabase-app";
 import { Button } from "@/components/ui/button";
 import { setAppMode, syncAppModeFromUrl, useChosenApp } from "@/lib/app-mode";
 import { useStaff } from "@/lib/staff";
 import { APPS, LOGINS, appsFor, emailFromInput, loginForEmail, type AppKind } from "@/lib/staff-login-logic";
-import { DOORS, DOOR_LIST, doorOf, homeFor, isStayDoor, rememberDoor, wrongDoorMessage, type Door } from "@/lib/login-doors";
+import { DOORS, DOOR_LIST, doorOf, homeFor, rememberDoor, wrongDoorMessage, type Door } from "@/lib/login-doors";
 import { freeDeviceFor } from "@/lib/device-switch";
 import { productById } from "@/lib/products";
 import { cn } from "@/lib/utils";
 import logo from "@/assets/logo.png";
 import { silent } from "@/lib/silent-route";
 
-const APP_ICONS: Record<"restaurant" | "stay", Record<AppKind, typeof Store>> = {
-  restaurant: { manager: LayoutDashboard, pos: Store, waiter: Tablet },
-  stay: { manager: BedDouble, pos: Users, waiter: Tablet },
-};
+const APP_ICONS: Record<AppKind, typeof Store> = { manager: LayoutDashboard, pos: Store, waiter: Tablet };
 const input = "mt-1 w-full rounded-xl border border-input bg-card px-3.5 py-3 text-base";
 
 /** The outlets (id and product) a just-signed-in person belongs to. */
@@ -34,7 +31,6 @@ async function outletsOf(userId: string): Promise<{ id: string; product: string 
 /** One sign-in page per XTSY POS model; `door` picks the product, its apps and its look. */
 export function SignInScreen({ door }: { door: Door }) {
   const info = DOORS[door];
-  const stay = isStayDoor(door);
   const [elsewhere, setElsewhere] = useState<Door | null>(null);
   const navigate = useNavigate();
   const { user, loading, refresh } = useStaff();
@@ -54,8 +50,8 @@ export function SignInScreen({ door }: { door: Door }) {
     const target: AppKind = chosen && apps.includes(chosen) ? chosen : apps[0] ?? chosen ?? "manager";
     setAppMode(target);
     rememberDoor(door);
-    void navigate({ to: silent(user.role === "kitchen" && !stay ? "/tables" : homeFor(door, target)), replace: true });
-  }, [loading, user, submitting, chosen, navigate, door, info.apps, stay]);
+    void navigate({ to: silent(user.role === "kitchen" ? "/tables" : homeFor(door, target)), replace: true });
+  }, [loading, user, submitting, chosen, navigate, door, info.apps]);
 
   const app = chosen;
   const [login, setLogin] = useState("");
@@ -63,8 +59,8 @@ export function SignInScreen({ door }: { door: Door }) {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  // Restaurant apps suggest their built-in login; stay logins are per property, so none is guessed.
-  useEffect(() => { if (!stay && app && !login) setLogin(LOGINS[APPS[app].login].email); }, [stay, app, login]);
+  // Each app suggests its built-in login.
+  useEffect(() => { if (app && !login) setLogin(LOGINS[APPS[app].login].email); }, [app, login]);
 
   const pickApp = (a: AppKind) => {
     try { window.sessionStorage.removeItem("xtsy-app"); } catch { /* ignore */ }
@@ -109,9 +105,9 @@ export function SignInScreen({ door }: { door: Door }) {
     }
   };
 
-  const AppIcon = app ? APP_ICONS[stay ? "stay" : "restaurant"][app] : stay ? BedDouble : Store;
+  const AppIcon = app ? APP_ICONS[app] : Store;
   const brand = info.name;
-  const sub = stay ? "PMS · channel manager · booking engine" : door === "tourism_pos" ? "Tours and rentals by XTSY" : "POS by XTSY";
+  const sub = "POS by XTSY";
   const others = DOOR_LIST.filter((d) => d.product !== door && d.open);
   const otherLinks = <>{others.map((d, i) => <span key={d.product}>{i ? " · " : ""}<a className="underline" href={d.path}>{d.name} sign-in</a></span>)}</>;
   const signOutHere = async () => {
@@ -119,9 +115,9 @@ export function SignInScreen({ door }: { door: Door }) {
     try { await supabase.auth.signOut(); } finally { window.location.replace(info.path); }
   };
   return (
-    <main className={cn("grid min-h-screen bg-background lg:grid-cols-[1fr_minmax(26rem,34rem)]", stay && "theme-xtsy")}>
-      <aside className={cn("hidden flex-col justify-between p-10 lg:flex", stay ? "bg-[#1F2230] text-[#FAF7F2]" : "bg-sidebar text-sidebar-foreground")}>
-        <div className="flex items-center gap-3"><img src={logo} alt="" width={36} height={36} className="rounded-[10px]" /><span><span className="font-brand block text-2xl leading-none">{brand}</span><span className={cn("text-[11px] font-semibold tracking-[0.06em]", stay ? "text-[#E8B4C0]" : "text-primary")}>{sub}</span></span></div>
+    <main className={"grid min-h-screen bg-background lg:grid-cols-[1fr_minmax(26rem,34rem)]"}>
+      <aside className={"hidden flex-col justify-between p-10 lg:flex bg-sidebar text-sidebar-foreground"}>
+        <div className="flex items-center gap-3"><img src={logo} alt="" width={36} height={36} className="rounded-[10px]" /><span><span className="font-brand block text-2xl leading-none">{brand}</span><span className={"text-[11px] font-semibold tracking-[0.06em] text-primary"}>{sub}</span></span></div>
         <div className="max-w-md">
           <p className="font-brand text-5xl leading-[1.02]">{app ? nameOf(app).name : info.pitch}</p>
           <p className="mt-4 opacity-75">{app ? nameOf(app).for : info.pitchBody}</p>
@@ -162,7 +158,7 @@ export function SignInScreen({ door }: { door: Door }) {
           ) : !app ? (
             <div className="mt-5 grid gap-2" role="radiogroup" aria-label="Screen">
               {info.apps.map((a) => {
-                const Icon = APP_ICONS[stay ? "stay" : "restaurant"][a];
+                const Icon = APP_ICONS[a];
                 return (
                   <button key={a} type="button" role="radio" aria-checked={false} onClick={() => pickApp(a)}
                     className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3.5 text-left hover:border-primary">
@@ -175,7 +171,7 @@ export function SignInScreen({ door }: { door: Door }) {
           ) : (
             <form className="mt-6 space-y-3" onSubmit={(event) => void submit(event)}>
               <label className="block text-sm font-medium">Login
-                <input autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false} required maxLength={120} value={login} onChange={(e) => setLogin(e.target.value)} placeholder={stay ? "admin@yourproperty.pos" : undefined} className={input} />
+                <input autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false} required maxLength={120} value={login} onChange={(e) => setLogin(e.target.value)} className={input} />
               </label>
               <label className="block text-sm font-medium">Password
                 <span className="relative block">

@@ -9,7 +9,6 @@ import { useAppMode } from '@/lib/app-mode';
 import { useStaff } from '@/lib/staff';
 import { supabase } from '@/lib/supabase-app';
 import { getDeviceId } from '@/lib/terminal-actions';
-import { isStayProduct } from '@/lib/platform-restaurant-logic';
 import { flushCounterPrints } from '@/lib/counter-print';
 import { clearPrintJobs, hasPrintJobs, markKotsSeen, printBill, printJobsServerSnapshot, printJobsSnapshot, printKots, subscribePrintJobs } from "@/lib/print-jobs";
 
@@ -84,7 +83,7 @@ export function CounterPrintWatcher() {
   useEffect(() => {
     const restaurant = user?.restaurantId;
     // Hostel POS has no kitchen tickets or counter printing.
-    if (!restaurant || app === 'manager' || isStayProduct(user?.product)) return;
+    if (!restaurant || app === 'manager') return;
     let stopped = false;
     let busy = false;
     const run = async () => {

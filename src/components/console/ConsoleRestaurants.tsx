@@ -7,7 +7,7 @@ import { ago, loadAccountPrices, loadPayments, recordPayment, saveRestaurantInfo
 import { clientTerms, featureName, featuresFor, SEAT_APPS, seatAppsFor, seatUseText, stayPlanTotal, type Feature, type SeatApp } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 import { field } from "./ConsoleBits";
-import { planProduct, STAY_PRODUCTS, type ProductId } from "@/lib/products";
+import { planProduct } from "@/lib/products";
 
 const STATUSES = [
   { v: "active", l: "Active" }, { v: "trialing", l: "Trial" }, { v: "past_due", l: "Payment due" }, { v: "suspended", l: "Paused" }, { v: "cancelled", l: "Ended" },
@@ -145,11 +145,11 @@ function Renewal({ r, price, terms }: { r: RestaurantRow; price: number; terms: 
 }
 
 /** Device seats in use per app, from the plan (or its overrides). */
-export function SeatsSummary({ r, product }: { r: RestaurantRow; product?: string | undefined }) {
-  const names = Object.fromEntries(seatAppsFor(product)) as Partial<Record<SeatApp, string>>;
+export function SeatsSummary({ r }: { r: RestaurantRow }) {
+  const names = Object.fromEntries(seatAppsFor()) as Partial<Record<SeatApp, string>>;
   return (
     <div className="grid gap-3 sm:grid-cols-3">
-      {seatAppsFor(product).map(([app]) => {
+      {seatAppsFor().map(([app]) => {
         const s = r.seats[app];
         const full = s.limit !== null && s.used >= s.limit && s.limit > 0;
         return <div key={app} className="rounded-xl bg-secondary p-3"><p className="text-xs text-muted-foreground">{names[app]} devices</p>
@@ -160,8 +160,7 @@ export function SeatsSummary({ r, product }: { r: RestaurantRow; product?: strin
 }
 
 /** Plan, status, paid-until, seat and feature overrides, then renewal and payments. */
-export function SubscriptionSection({ r, plans, product = "restaurant_pos" }: { r: RestaurantRow; plans: PlanRow[]; product?: ProductId }) {
-  const stays = STAY_PRODUCTS.includes(product);
+export function SubscriptionSection({ r, plans }: { r: RestaurantRow; plans: PlanRow[] }) {
   const queryClient = useQueryClient();
   const a = r.account;
   const [plan, setPlan] = useState(a?.planId ?? "basic");
@@ -191,7 +190,7 @@ export function SubscriptionSection({ r, plans, product = "restaurant_pos" }: { 
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm font-medium">Plan
             <select value={plan} onChange={(e) => setPlan(e.target.value)} className={field}>
-              {plans.filter((p) => ((p.active && planProduct(p.id) === product) || p.id === a.planId)).map((p) => <option key={p.id} value={p.id}>{p.name}{p.quote ? " (quote)" : ` · ₹${p.monthly_price}`}</option>)}
+              {plans.filter((p) => ((p.active && planProduct(p.id) === "restaurant_pos") || p.id === a.planId)).map((p) => <option key={p.id} value={p.id}>{p.name}{p.quote ? " (quote)" : ` · ₹${p.monthly_price}`}</option>)}
             </select>
           </label>
           <label className="text-sm font-medium">Status
@@ -207,7 +206,7 @@ export function SubscriptionSection({ r, plans, product = "restaurant_pos" }: { 
         <fieldset>
           <legend className="text-sm font-medium">Device seats <span className="font-normal text-muted-foreground">(blank = plan's)</span></legend>
           <div className="mt-1 grid grid-cols-3 gap-2">
-            {seatAppsFor(stays ? "hostel_pos" : "restaurant_pos").map(([app, label]) => {
+            {seatAppsFor().map(([app, label]) => {
               const planSeats = app === "pos" ? planRow?.billdesk_seats : app === "waiter" ? planRow?.waiter_seats : planRow?.admin_seats;
               return <label key={app} className="text-xs text-muted-foreground">{label}
                 <input inputMode="numeric" value={seats[app] ?? ""} placeholder={planSeats === null || planSeats === undefined ? "any" : String(planSeats)}
@@ -222,13 +221,13 @@ export function SubscriptionSection({ r, plans, product = "restaurant_pos" }: { 
       <fieldset>
         <legend className="text-sm font-medium">Features <span className="font-normal text-muted-foreground">(Plan follows the plan; On/Off overrides it)</span></legend>
         <ul className="mt-2 space-y-1.5">
-          {featuresFor(stays).map((f) => {
+          {featuresFor().map((f) => {
             const fromPlan = planRow?.features[f] === true;
             const v = features[f];
             const set = (next: boolean | undefined) => setFeatures((cur) => { const c = { ...cur }; if (next === undefined) delete c[f]; else c[f] = next; return c; });
             return (
               <li key={f} className="flex items-center justify-between gap-2 text-sm">
-                <span className={cn((v ?? fromPlan) ? "" : "text-muted-foreground")}>{featureName(f, stays)}</span>
+                <span className={cn((v ?? fromPlan) ? "" : "text-muted-foreground")}>{featureName(f)}</span>
                 <span className="inline-flex shrink-0 overflow-hidden rounded-lg border border-border text-xs font-semibold">
                   {([["Plan", undefined], ["On", true], ["Off", false]] as const).map(([l, val]) => (
                     <button key={l} type="button" onClick={() => set(val)} className={cn("px-2.5 py-1", v === val ? "bg-primary text-primary-foreground" : "hover:bg-secondary")}>
@@ -242,7 +241,7 @@ export function SubscriptionSection({ r, plans, product = "restaurant_pos" }: { 
         </ul>
       </fieldset>
       <div className="lg:col-span-2"><Button disabled={busy} onClick={() => void save()}><Save />{busy ? "Saving…" : "Save subscription"}</Button></div>
-      {planRow ? <div className="lg:col-span-2"><ClientPrice r={r} planRow={planRow} onPlan={plan === a.planId} stays={stays} /></div> : null}
+      {planRow ? <div className="lg:col-span-2"><ClientPrice r={r} planRow={planRow} onPlan={plan === a.planId} /></div> : null}
     </div>
   );
 }
@@ -252,7 +251,7 @@ export function SubscriptionSection({ r, plans, product = "restaurant_pos" }: { 
  * initial offer set here, or the earlier price kept automatically when the plan's price changed.
  * Moving the client to another plan drops its own price (the cloud does that).
  */
-function ClientPrice({ r, planRow, onPlan, stays }: { r: RestaurantRow; planRow: PlanRow; onPlan: boolean; stays: boolean }) {
+function ClientPrice({ r, planRow, onPlan }: { r: RestaurantRow; planRow: PlanRow; onPlan: boolean }) {
   const queryClient = useQueryClient();
   const a = r.account!;
   const prices = useQuery({ queryKey: ["console", "account-prices"], queryFn: loadAccountPrices });
@@ -264,7 +263,7 @@ function ClientPrice({ r, planRow, onPlan, stays }: { r: RestaurantRow; planRow:
   const [extra, setExtra] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const roomPlan = stays && planRow.included_rooms != null;
+  const roomPlan = false; // room-priced plans belonged to Hostel POS (removed 3 Dec 2026)
   const open = () => {
     setPrice(String(terms.price)); setRooms(terms.includedRooms == null ? "" : String(terms.includedRooms));
     setExtra(terms.extraRoomPrice == null ? "" : String(terms.extraRoomPrice)); setNote(own?.note ?? ""); setEditing(true);
@@ -322,8 +321,8 @@ function ClientPrice({ r, planRow, onPlan, stays }: { r: RestaurantRow; planRow:
 }
 
 /** The restaurant's devices: activate, block or release each one. */
-export function DevicesSection({ r, product }: { r: RestaurantRow; product?: string | undefined }) {
-  const appName = (a: string) => (Object.fromEntries(seatAppsFor(product)) as Record<string, string>)[a] ?? SEAT_APPS[a as SeatApp] ?? "—";
+export function DevicesSection({ r }: { r: RestaurantRow }) {
+  const appName = (a: string) => (Object.fromEntries(seatAppsFor()) as Record<string, string>)[a] ?? SEAT_APPS[a as SeatApp] ?? "—";
   const queryClient = useQueryClient();
   const device = async (id: string, action: "active" | "blocked" | "release") => {
     try { await setTerminal(r.id, id, action); toast.success(action === "release" ? "Device released" : action === "blocked" ? "Device blocked" : "Device activated"); await queryClient.invalidateQueries({ queryKey: ["console"] }); }
@@ -331,7 +330,7 @@ export function DevicesSection({ r, product }: { r: RestaurantRow; product?: str
   };
   return (
     <div className="space-y-4">
-      <SeatsSummary r={r} product={product} />
+      <SeatsSummary r={r} />
       <div className="overflow-x-auto rounded-xl border border-border px-3">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="text-xs text-muted-foreground"><tr><th className="py-2 pr-3">Device</th><th className="pr-3">App</th><th className="pr-3">Login</th><th className="pr-3">Last seen</th><th className="pr-3">Status</th><th /></tr></thead>

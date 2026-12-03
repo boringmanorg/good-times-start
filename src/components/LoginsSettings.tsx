@@ -22,7 +22,6 @@ import {
   type LoginId,
   type LoginRow,
 } from "@/lib/staff-login-logic";
-import { isStayProduct } from "@/lib/platform-restaurant-logic";
 import { urlModelOf } from "@/lib/public-urls";
 import { ensureInternalLogins } from "@/lib/staff-logins.functions";
 import { cn } from "@/lib/utils";
@@ -49,7 +48,7 @@ async function loadLogins(): Promise<LoginRow[]> {
 const emailOf = (row: LoginRow) =>
   (row as LoginRow & { email?: string }).email || LOGINS[row.login].email;
 
-function LoginCard({ row, onSaved, stay }: { row: LoginRow; onSaved: () => void; stay: boolean }) {
+function LoginCard({ row, onSaved }: { row: LoginRow; onSaved: () => void }) {
   const isAdminLogin = row.login === "admin";
   const [name, setName] = useState(row.display_name);
   const [phone, setPhone] = useState(row.whatsapp ? `+${row.whatsapp}` : "");
@@ -107,7 +106,7 @@ function LoginCard({ row, onSaved, stay }: { row: LoginRow; onSaved: () => void;
           <h3 className="text-base font-bold">{LOGINS[row.login].label}</h3>
           <p className="font-mono text-sm">{emailOf(row)}</p>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {appInfo(LOGINS[row.login].app, stay).name}
+            {appInfo(LOGINS[row.login].app).name}
             {isAdminLogin ? ", and every other screen" : ""}
           </p>
         </div>
@@ -208,9 +207,8 @@ function LoginCard({ row, onSaved, stay }: { row: LoginRow; onSaved: () => void;
 function InstallCard({ app, product }: { app: AppKind; product: string | undefined }) {
   // Printed and shared links always use the live site, never the editor preview or this device.
   const origin = GUEST_ORDER_ORIGIN;
-  const stay = isStayProduct(product);
-  const info = appInfo(app, stay);
-  const path = appLink(app, urlModelOf(product));
+  const info = appInfo(app);
+  const path = appLink(app);
   const url = `${origin}${path}`;
   const [qr, setQr] = useState("");
   useEffect(() => {
@@ -276,20 +274,16 @@ export function LoginsSettings() {
     staleTime: 60_000,
     retry: false,
   });
-  const stay = isStayProduct(user?.product);
   if (!allowed)
     return <p className="py-8 text-sm text-muted-foreground">Only the admin can manage logins.</p>;
-  // A stay property has no Waiter Pro: its Waiter login is never shown or offered.
-  const rows = (q.data ?? []).filter((row) => !stay || row.login !== "waiter");
+  const rows = q.data ?? [];
   return (
     <div className="space-y-8 py-2">
       <section className="grid gap-4 lg:grid-cols-[15rem_1fr]">
         <div>
           <h2 className="text-base font-bold">Logins</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            {stay
-              ? "Two internal logins: Admin for Property Manager, Reception for Front Desk."
-              : "Three internal logins, one per screen."}{" "}
+            Three internal logins, one per screen.{" "}
             xtsy.pos is internal: no email is ever sent. A switched-off login stops working at once,
             even on devices already signed in.
           </p>
@@ -313,7 +307,6 @@ export function LoginsSettings() {
               <LoginCard
                 key={row.login}
                 row={row}
-                stay={stay}
                 onSaved={() => void queryClient.invalidateQueries({ queryKey: ["staff-logins"] })}
               />
             ))
@@ -329,7 +322,7 @@ export function LoginsSettings() {
           </p>
         </div>
         <div className="grid gap-3 xl:grid-cols-2">
-          {appsOfProduct(stay).map((a) => (
+          {appsOfProduct().map((a) => (
             <InstallCard key={a} app={a} product={user?.product} />
           ))}
         </div>

@@ -6,7 +6,6 @@ import { syncAppModeFromUrl, useChosenApp } from "@/lib/app-mode";
 import { allowAppWorker, installKind, type InstallKind } from "@/lib/app-install-logic";
 import { useInstallPrompt, watchInstallPrompt } from "@/lib/install-prompt";
 import { SITE_PATH } from "@/lib/site-config";
-import { appSpace } from "@/lib/app-space";
 
 /**
  * Three installable screens from one cloud codebase:
@@ -22,11 +21,6 @@ const APP_META: Record<InstallKind, { title: string; theme: string }> = {
   waiter: { title: "Waiter Pro", theme: "#000000" },
 };
 /** Hostel POS installs as its own apps, opening on its own screens (never the restaurant's /tables). */
-const STAY_META: Partial<Record<InstallKind, { title: string; theme: string }>> = {
-  manager: { title: "Property Manager", theme: "#1f2230" },
-  pos: { title: "Front Desk", theme: "#1f2230" },
-};
-
 function shouldRegisterServiceWorker(): boolean {
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) return false;
   if (window.location.protocol !== "https:") return false;
@@ -62,14 +56,8 @@ export function AppInstall() {
     syncAppModeFromUrl();
   }, [pathname]);
   const app = installKind(pathname, chosen);
-  // Read after mount: the server always renders the restaurant's tags, so hydration matches.
-  const [stayTab, setStayTab] = useState(false);
-  useEffect(() => {
-    setStayTab(appSpace() === "stay");
-  }, []);
-  const stayMeta = stayTab ? STAY_META[app] : undefined;
-  const meta = stayMeta ?? APP_META[app];
-  const manifest = stayMeta ? `/manifest-stay-${app}.webmanifest` : `/manifest-${app}.webmanifest`;
+  const meta = APP_META[app];
+  const manifest = `/manifest-${app}.webmanifest`;
   // The marketing website is not an installable staff app.
   const website = pathname === SITE_PATH || pathname.startsWith(`${SITE_PATH}/`);
 

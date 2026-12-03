@@ -13,18 +13,15 @@ export type Feature =
   | "insights" | "purchases" | "vendors" | "loyalty" | "bookings" | "admin_approval"
   | "waiter_app" | "qr_ordering" | "online_ordering" | "marketing"
   | "recipes" | "gift_cards" | "feedback" | "kds" | "accounting"
-  | "audit_log" | "multi_outlet" | "aggregators" | "pms"
-  // Stay products only (Hostel/Hotel/Resort POS): each POS model has its own feature set.
-  | "booking_engine" | "channel_manager" | "rate_suggestions" | "multi_property" | "restaurant_link";
+  | "audit_log" | "multi_outlet";
 export type SeatApp = "manager" | "pos" | "waiter";
 
 /** Every feature switch, in the order plans list them. Prices are per outlet. */
 export const FEATURES: Feature[] = [
   "billing", "menu", "gst_reports", "manager_app", "insights",
-  "purchases", "vendors", "recipes", "loyalty", "bookings", "admin_approval", "aggregators",
+  "purchases", "vendors", "recipes", "loyalty", "bookings", "admin_approval",
   "waiter_app", "qr_ordering", "online_ordering", "marketing", "gift_cards", "feedback",
-  "kds", "accounting", "audit_log", "multi_outlet", "pms",
-  "booking_engine", "channel_manager", "rate_suggestions", "multi_property", "restaurant_link",
+  "kds", "accounting", "audit_log", "multi_outlet",
 ];
 
 export const FEATURE_NAMES: Record<Feature, string> = {
@@ -48,72 +45,16 @@ export const FEATURE_NAMES: Record<Feature, string> = {
   kds: "Kitchen display screen",
   accounting: "Accounting and restaurant bookkeeping",
   audit_log: "Audit logs and full reports",
-  aggregators: "Swiggy and Zomato orders on the POS",
-  pms: "Front desk: rooms, beds and stays (PMS by XTSY)",
   multi_outlet: "Several outlets under one brand",  // the Brand screen: sales together, add an outlet, push the menu
-  booking_engine: "Booking engine for your own website",
-  channel_manager: "Channel manager (booking sites through ZimmerStack)",
-  rate_suggestions: "Smart rate suggestions",
-  multi_property: "Several properties under one account",
-  restaurant_link: "Restaurant POS link: room bills and guests synced with your café",
 };
 
-/**
- * Each product has its own feature set. Restaurant POS never shows the PMS switch; the stay
- * products (Hostel, Hotel and Resort POS) never show Swiggy & Zomato, Waiter Pro, the kitchen
- * screen, recipes, table reservations, gift cards or delivery: none of that applies to a
- * property. Stay plans are the `stay_` rows in the catalogue.
- */
-export const STAY_FEATURES: Feature[] = [
-  "pms", "gst_reports", "manager_app", "insights", "booking_engine",
-  "channel_manager", "rate_suggestions", "loyalty", "admin_approval", "audit_log",
-  "purchases", "vendors", "marketing", "feedback", "accounting", "multi_property",
-  "restaurant_link",
-];
-/** Features that exist only in the stay products; Restaurant POS never shows them. */
-export const STAY_ONLY: Feature[] = ["pms", "booking_engine", "channel_manager", "rate_suggestions", "multi_property", "restaurant_link"];
-export const RESTAURANT_FEATURES: Feature[] = FEATURES.filter((f) => !STAY_ONLY.includes(f));
+/** Restaurant POS is the only product with an app: every feature belongs to it. */
+export const RESTAURANT_FEATURES: Feature[] = FEATURES;
+export const featuresFor = (): Feature[] => FEATURES;
+export const featureName = (f: Feature): string => FEATURE_NAMES[f];
 
-/**
- * Where a stay feature stands, shown beside it on price cards and in the console. Never call a
- * feature live before it ships (owner's rule): the channel manager and booking engine are being
- * connected; the rest have no Hostel POS screen yet.
- */
-export const STAY_FEATURE_STATE: Partial<Record<Feature, "Rolling out" | "Coming" | "Add-on · coming">> = {
-  booking_engine: "Rolling out",
-  channel_manager: "Rolling out",
-  multi_property: "Coming",
-  purchases: "Coming",
-  vendors: "Coming",
-  accounting: "Coming",
-  marketing: "Coming",
-  restaurant_link: "Add-on · coming",
-};
-
-/** Add-ons: sold on top of any plan of that product, switched on per property by XTSY. */
-export const STAY_ADDONS: Feature[] = ["restaurant_link"];
-export const featuresFor = (stay: boolean): Feature[] => (stay ? STAY_FEATURES : RESTAURANT_FEATURES);
-
-const STAY_NAMES: Partial<Record<Feature, string>> = {
-  pms: "PMS: rooms and beds, rates, bookings and front desk",
-  gst_reports: "GST folios and reports",
-  manager_app: "Property Manager app",
-  insights: "Dashboard, occupancy and rate suggestions",
-  loyalty: "Returning-guest loyalty",
-  feedback: "Guest feedback",
-  accounting: "Accounting and bookkeeping",
-};
-export const featureName = (f: Feature, stay: boolean): string => (stay ? STAY_NAMES[f] : undefined) ?? FEATURE_NAMES[f];
-
-/** Stay plans (Hostel, Hotel and Resort POS): the pilot row and every hostel_/hotel_/resort_ row. */
-export const isStayPlan = (id: string): boolean => /^(stay|hostel|hotel|resort)_/.test(id);
-
-/** What a new plan starts with in the console, per kind of product. */
-export const STARTER_FEATURES: Record<"restaurant" | "stay" | "tourism", Feature[]> = {
-  restaurant: ["billing", "menu", "gst_reports", "manager_app", "insights"],
-  stay: ["pms", "gst_reports", "manager_app", "insights"],
-  tourism: ["billing", "gst_reports", "manager_app", "insights"],
-};
+/** What a new plan starts with in the console. */
+export const STARTER_FEATURES: Feature[] = ["billing", "menu", "gst_reports", "manager_app", "insights"];
 
 /** Features listed on the website (internal switches like multi_outlet stay off the price cards). */
 /**
@@ -126,32 +67,15 @@ export const STARTER_FEATURES: Record<"restaurant" | "stay" | "tourism", Feature
  * multi_outlet is listed: the Brand screen makes it real (sales across outlets, add an outlet,
  * push the menu), so it is the headline reason to take Enterprise / Brand.
  */
-// aggregators: only the sandbox exists until Swiggy/Zomato partner keys are in place, so it is not sold yet.
-// accounting shipped (Accounts screen: profit and loss, expenses, day book, Pay later), so it is listed again.
-// pms: the front desk is switched on per property by XTSY while Hostel POS is piloted.
-const NOT_ON_PRICE_CARDS: Feature[] = ["online_ordering", "kds", "aggregators", "pms"];
+const NOT_ON_PRICE_CARDS: Feature[] = ["online_ordering", "kds"];
 export const PUBLIC_FEATURES: Feature[] = FEATURES.filter((f) => !NOT_ON_PRICE_CARDS.includes(f));
 
 export const SEAT_NAMES: Record<SeatApp, string> = { manager: "Admin / Manager", pos: "Billdesk", waiter: "Waiter" };
 export const SEAT_APPS: Record<SeatApp, string> = { manager: "POS Manager", pos: "POS Billdesk", waiter: "Waiter Pro" };
 
-/**
- * Each POS model has its own apps, so its own device seats. Restaurant POS: POS Manager, POS
- * Billdesk, Waiter Pro. Stay products (Hostel/Hotel/Resort POS): Property Manager and Front Desk,
- * no waiter. Tourism POS: Tour Manager and Booking desk. The catalogue keeps one set of columns
- * (admin_seats = the manager app, billdesk_seats = the counter/desk app, waiter_seats = Waiter Pro).
- */
-export type SeatModel = "restaurant" | "stay" | "tourism";
-export const seatModelOf = (product: string | null | undefined): SeatModel =>
-  product === "hostel_pos" || product === "hotel_pos" || product === "resort_pos" ? "stay" : product === "tourism_pos" ? "tourism" : "restaurant";
-export const SEAT_APPS_BY_MODEL: Record<SeatModel, Partial<Record<SeatApp, string>>> = {
-  restaurant: SEAT_APPS,
-  stay: { pos: "Front Desk", manager: "Property Manager" },
-  tourism: { pos: "Booking desk", manager: "Tour Manager" },
-};
-/** The seat apps a model has, in display order, with their names. */
-export const seatAppsFor = (product: string | null | undefined): [SeatApp, string][] =>
-  (["pos", "waiter", "manager"] as SeatApp[]).flatMap((a) => { const n = SEAT_APPS_BY_MODEL[seatModelOf(product)][a]; return n ? [[a, n] as [SeatApp, string]] : []; });
+/** The seat apps, in display order, with their names. */
+export const seatAppsFor = (_product?: string | null): [SeatApp, string][] =>
+  (["pos", "waiter", "manager"] as SeatApp[]).map((a) => [a, SEAT_APPS[a]]);
 
 export interface PublicPlan {
   id: PlanId;
@@ -215,9 +139,6 @@ export const PUBLIC_PLANS: PublicPlan[] = [
     seats: { pos: null, waiter: null, manager: 4 }, features: PRO },
 ];
 
-/** No Hostel POS price plans are sold (owner, 3 Dec 2026): pilot properties use stay_pilot. */
-export const HOSTEL_PLANS: PublicPlan[] = [];
-
 /** "₹199 / month", or "Call for quote". */
 export function priceText(price: number | null): string {
   return price === null ? "Call for quote" : `₹${price.toLocaleString("en-IN")} / month`;
@@ -254,7 +175,7 @@ export interface Entitlements {
  * screen is switched on per restaurant by XTSY and is not sold with a plan, and accounting belongs
  * to Enterprise / Brand alone — neither should appear by itself on a cloud that hasn't been updated.
  */
-export const DEFAULT_OFF: Feature[] = ["kds", "accounting", "pms", "booking_engine", "channel_manager", "multi_property", "restaurant_link"];
+export const DEFAULT_OFF: Feature[] = ["kds", "accounting"];
 
 /**
  * Whether a feature is on. Unknown (offline before the first check, or an older cloud) means on,

@@ -36,7 +36,6 @@ import { useAppMode } from "@/lib/app-mode";
 import { managerSettingAllowed } from "@/lib/print-routing";
 import { designateCounterPrinter } from "@/lib/counter-print";
 import { SILENT_PARAMS, silent } from "@/lib/silent-route";
-import { isStayProduct } from "@/lib/platform-restaurant-logic";
 
 export const Route = createFileRoute("/settings/{-$sub}")({
   params: SILENT_PARAMS,
@@ -119,7 +118,6 @@ function RestaurantDetails() {
   const { user, refresh } = useStaff();
   const saved = useRestaurantSettings();
   const canEdit = can(user, "settings.restaurant");
-  const stay = isStayProduct(user?.product);
   const [form, setForm] = useState<RestaurantSettings>(saved);
   const [busy, setBusy] = useState(false);
   const savedJson = JSON.stringify(saved);
@@ -131,7 +129,7 @@ function RestaurantDetails() {
     setForm((prev) => ({ ...prev, [key]: event.target.value }));
   const errors = {
     gstin: gstinError(form.gstin ?? ""),
-    fssai: stay ? "" : fssaiError(form.fssai ?? ""),
+    fssai: fssaiError(form.fssai ?? ""),
     upiVpa: upiError(form.upiVpa ?? ""),
   };
   const invalid = !form.name.trim() || Object.values(errors).some(Boolean);
@@ -161,20 +159,18 @@ function RestaurantDetails() {
       if (!error) void refresh();
     }
     setBusy(false);
-    toast.success(stay ? "Property details saved" : "Restaurant details saved");
+    toast.success("Restaurant details saved");
   };
 
   return (
     <Section
-      title={stay ? "Property details" : "Restaurant details"}
+      title="Restaurant details"
       description={
-        stay
-          ? "Printed on every folio and GST invoice. Your GSTIN must match your registration."
-          : "Printed on every bill. Your GSTIN and FSSAI number must match your registration."
+        "Printed on every bill. Your GSTIN and FSSAI number must match your registration."
       }
     >
       <form className="grid gap-4 sm:grid-cols-2" onSubmit={(event) => void submit(event)}>
-        <Field label={stay ? "Property name" : "Restaurant name"}>
+        <Field label="Restaurant name">
           <input
             required
             maxLength={120}
@@ -184,22 +180,20 @@ function RestaurantDetails() {
             className={inputClass}
           />
         </Field>
-        {stay ? null : (
-          <Field label="Business model">
-            <Dropdown
-              ariaLabel="Business model"
-              value={form.businessType ?? "restaurant"}
-              onChange={(businessType: "hotel" | "restaurant") =>
-                setForm((prev) => ({ ...prev, businessType }))
-              }
-              disabled={!canEdit}
-              options={[
-                { value: "hotel", label: "Hotel" },
-                { value: "restaurant", label: "Restaurant" },
-              ]}
-            />
-          </Field>
-        )}
+        <Field label="Business model">
+          <Dropdown
+            ariaLabel="Business model"
+            value={form.businessType ?? "restaurant"}
+            onChange={(businessType: "hotel" | "restaurant") =>
+              setForm((prev) => ({ ...prev, businessType }))
+            }
+            disabled={!canEdit}
+            options={[
+              { value: "hotel", label: "Hotel" },
+              { value: "restaurant", label: "Restaurant" },
+            ]}
+          />
+        </Field>
         <Field label="Legal business name" hint="If different, e.g. XTSY Ventures Private Limited">
           <input
             maxLength={160}
@@ -240,43 +234,34 @@ function RestaurantDetails() {
             className={`${inputClass} uppercase`}
           />
         </Field>
-        {stay ? null : (
-          <Field label="FSSAI licence number" error={errors.fssai}>
-            <input
-              inputMode="numeric"
-              maxLength={14}
-              disabled={!canEdit}
-              value={form.fssai ?? ""}
-              onChange={set("fssai")}
-              className={inputClass}
-            />
-          </Field>
-        )}
+        <Field label="FSSAI licence number" error={errors.fssai}>
+          <input
+            inputMode="numeric"
+            maxLength={14}
+            disabled={!canEdit}
+            value={form.fssai ?? ""}
+            onChange={set("fssai")}
+            className={inputClass}
+          />
+        </Field>
         <Field label="UPI ID for the payment QR" error={errors.upiVpa}>
           <input
             maxLength={120}
             disabled={!canEdit}
             value={form.upiVpa ?? ""}
             onChange={set("upiVpa")}
-            placeholder={stay ? "property@okaxis" : "restaurant@okaxis"}
+            placeholder="restaurant@okaxis"
             className={inputClass}
           />
         </Field>
         <div className="sm:col-span-2">
-          <Field
-            label={stay ? "Invoice footer" : "Bill footer"}
-            hint={
-              stay
-                ? "Shown at the bottom of every folio and invoice"
-                : "Shown at the bottom of every bill"
-            }
-          >
+          <Field label="Bill footer" hint={"Shown at the bottom of every bill"}>
             <input
               maxLength={140}
               disabled={!canEdit}
               value={form.billFooter ?? ""}
               onChange={set("billFooter")}
-              placeholder={stay ? "Thank you for staying with us." : "Thank you! Visit again."}
+              placeholder="Thank you! Visit again."
               className={inputClass}
             />
           </Field>
@@ -336,8 +321,6 @@ function BillingSettings() {
   const saved = useRestaurantSettings();
   const loyaltyOn = featureOn(useEntitlements(), "loyalty");
   const canEdit = can(user, "settings.restaurant");
-  // Hostel POS: GST on rooms follows the tariff per night; no menu, service charge, kitchen or aggregator rules.
-  const stay = isStayProduct(user?.product);
   const [form, setForm] = useState<RestaurantSettings>(saved);
   const [busy, setBusy] = useState(false);
   const savedJson = JSON.stringify(saved);
@@ -411,13 +394,7 @@ function BillingSettings() {
               </button>
             ))}
           </div>
-          {stay ? (
-            <p className="rounded-lg bg-secondary p-3 text-sm">
-              {mode === "regular"
-                ? "Room GST is worked out per room per night from the tariff: nil up to ₹1,000, 5% up to ₹7,500 and 18% above (SAC 996311). Folios and GST invoices print CGST and SGST."
-                : `Folios print as ${mode === "composition" ? "a bill of supply with the required composition wording" : "plain invoices"}, with no CGST or SGST.`}
-            </p>
-          ) : mode === "regular" ? (
+          {mode === "regular" ? (
             <>
               <Toggle
                 label="Menu prices include GST"
@@ -458,84 +435,73 @@ function BillingSettings() {
         </div>
       </Section>
 
-      <Section
-        title={stay ? "Payments" : "Billing"}
-        description={
-          stay
-            ? "How guests can pay at the front desk."
-            : "Rules every counter follows when taking payment."
-        }
-      >
+      <Section title="Billing" description={"Rules every counter follows when taking payment."}>
         <div className="space-y-4">
-          {stay ? null : (
-            <>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Field
-                  label="Service charge %"
-                  hint="Offered on dine-in bills; off until the cashier ticks it. 0 hides it."
-                >
-                  <input
-                    inputMode="decimal"
-                    disabled={!canEdit}
-                    value={form.serviceChargePct ?? 0}
-                    onChange={(e) =>
-                      patch({
-                        serviceChargePct: Number(e.target.value.replace(/[^0-9.]/g, "")) || 0,
-                      })
-                    }
-                    className={inputClass}
-                  />
-                </Field>
-                <Field
-                  label="Cashier discount limit %"
-                  hint="Owners and managers can give any discount."
-                >
-                  <input
-                    inputMode="numeric"
-                    disabled={!canEdit}
-                    value={form.staffDiscountLimit ?? 10}
-                    onChange={(e) =>
-                      patch({
-                        staffDiscountLimit: Number(e.target.value.replace(/[^0-9]/g, "")) || 0,
-                      })
-                    }
-                    className={inputClass}
-                  />
-                </Field>
-                <Field
-                  label="Loyalty points %"
-                  hint={
-                    loyaltyOn
-                      ? "Earned back on bills with a phone number; 1 point = ₹1. 0 turns it off."
-                      : "The loyalty programme comes with Pro Lite and above."
+          <>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field
+                label="Service charge %"
+                hint="Offered on dine-in bills; off until the cashier ticks it. 0 hides it."
+              >
+                <input
+                  inputMode="decimal"
+                  disabled={!canEdit}
+                  value={form.serviceChargePct ?? 0}
+                  onChange={(e) =>
+                    patch({
+                      serviceChargePct: Number(e.target.value.replace(/[^0-9.]/g, "")) || 0,
+                    })
                   }
-                >
-                  <input
-                    inputMode="decimal"
-                    disabled={!canEdit || !loyaltyOn}
-                    value={loyaltyOn ? (form.loyaltyPct ?? 0) : 0}
-                    onChange={(e) =>
-                      patch({ loyaltyPct: Number(e.target.value.replace(/[^0-9.]/g, "")) || 0 })
-                    }
-                    className={inputClass}
-                  />
-                </Field>
-              </div>
-              <Toggle
-                label="Send to kitchen automatically when settling"
-                hint="For quick service: unsent items go to the kitchen when you settle."
-                checked={Boolean(form.autoKotOnSettle)}
-                disabled={!canEdit}
-                onChange={(v) => patch({ autoKotOnSettle: v })}
-              />
-            </>
-          )}
+                  className={inputClass}
+                />
+              </Field>
+              <Field
+                label="Cashier discount limit %"
+                hint="Owners and managers can give any discount."
+              >
+                <input
+                  inputMode="numeric"
+                  disabled={!canEdit}
+                  value={form.staffDiscountLimit ?? 10}
+                  onChange={(e) =>
+                    patch({
+                      staffDiscountLimit: Number(e.target.value.replace(/[^0-9]/g, "")) || 0,
+                    })
+                  }
+                  className={inputClass}
+                />
+              </Field>
+              <Field
+                label="Loyalty points %"
+                hint={
+                  loyaltyOn
+                    ? "Earned back on bills with a phone number; 1 point = ₹1. 0 turns it off."
+                    : "The loyalty programme comes with Pro Lite and above."
+                }
+              >
+                <input
+                  inputMode="decimal"
+                  disabled={!canEdit || !loyaltyOn}
+                  value={loyaltyOn ? (form.loyaltyPct ?? 0) : 0}
+                  onChange={(e) =>
+                    patch({ loyaltyPct: Number(e.target.value.replace(/[^0-9.]/g, "")) || 0 })
+                  }
+                  className={inputClass}
+                />
+              </Field>
+            </div>
+            <Toggle
+              label="Send to kitchen automatically when settling"
+              hint="For quick service: unsent items go to the kitchen when you settle."
+              checked={Boolean(form.autoKotOnSettle)}
+              disabled={!canEdit}
+              onChange={(v) => patch({ autoKotOnSettle: v })}
+            />
+          </>
           <fieldset>
             <legend className="text-sm font-medium">Payment modes you accept</legend>
             <div className="mt-2 flex flex-wrap gap-2">
-              {ALL_PAYMENT_MODES.filter(
-                (m) => (m !== "points" || loyaltyOn) && (!stay || m !== "points"),
-              ).map((m) => (
+              {ALL_PAYMENT_MODES.filter((m) => m !== "points" || loyaltyOn).map((m) => (
                 <label
                   key={m}
                   className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${modes.includes(m) ? "border-primary bg-primary-tint" : "border-border"}`}
@@ -560,37 +526,35 @@ function BillingSettings() {
         </div>
       </Section>
 
-      {stay ? null : (
-        <Section
-          title="Kitchen tickets"
-          description="How KOTs read on every device that prints them."
-        >
-          <div className="space-y-4">
-            <Toggle
-              label="One ticket per kitchen station"
-              hint="Off prints one combined ticket. Cancellations always print separately."
-              checked={form.kotByStation ?? true}
+      <Section
+        title="Kitchen tickets"
+        description="How KOTs read on every device that prints them."
+      >
+        <div className="space-y-4">
+          <Toggle
+            label="One ticket per kitchen station"
+            hint="Off prints one combined ticket. Cancellations always print separately."
+            checked={form.kotByStation ?? true}
+            disabled={!canEdit}
+            onChange={(v) => patch({ kotByStation: v })}
+          />
+          <Field label="Line at the top of every KOT" hint="Optional, e.g. 'TAB Bistro kitchen'.">
+            <input
+              maxLength={40}
               disabled={!canEdit}
-              onChange={(v) => patch({ kotByStation: v })}
+              value={form.kotHeader ?? ""}
+              onChange={(e) => patch({ kotHeader: e.target.value })}
+              className={`${inputClass} max-w-sm`}
             />
-            <Field label="Line at the top of every KOT" hint="Optional, e.g. 'TAB Bistro kitchen'.">
-              <input
-                maxLength={40}
-                disabled={!canEdit}
-                value={form.kotHeader ?? ""}
-                onChange={(e) => patch({ kotHeader: e.target.value })}
-                className={`${inputClass} max-w-sm`}
-              />
-            </Field>
-          </div>
-        </Section>
-      )}
+          </Field>
+        </div>
+      </Section>
 
       {canEdit ? (
         <div className="sticky bottom-20 z-10 flex items-center justify-end gap-3 py-4 lg:bottom-0">
           {dirty ? <span className="text-sm text-muted-foreground">Unsaved changes</span> : null}
           <Button disabled={busy || !dirty} onClick={() => void save()}>
-            {busy ? "Saving…" : stay ? "Save invoice settings" : "Save billing settings"}
+            {busy ? "Saving…" : "Save billing settings"}
           </Button>
         </div>
       ) : (
@@ -919,38 +883,9 @@ const CARDS: SettingCard[] = [
   },
 ];
 
-/** Hostel / Hotel / Resort POS: only property settings, in property words. No tables, printing, QR ordering or marketing. */
-const STAY_CARDS: Partial<Record<Tab, Pick<SettingCard, "l" | "d">>> = {
-  plan: {
-    l: "Plan & subscription",
-    d: "Your Hostel POS plan, rooms, device seats in use and renewal",
-  },
-  terminals: {
-    l: "Terminals",
-    d: "See, rename, block or release each Property Manager and Front Desk device",
-  },
-  audit: {
-    l: "Audit log",
-    d: "Every change to bookings, rates, rooms and settings: who, which terminal and when",
-  },
-  billing: { l: "Invoice & GST", d: "GST, payment modes and the invoice footer" },
-  restaurant: { l: "Property details", d: "Name, address, GSTIN, UPI ID and contact" },
-  logins: { l: "Logins", d: "Admin and Reception: passwords, WhatsApp, devices, install links" },
-  roles: {
-    l: "Roles",
-    d: "What Reception may do: Off, On or On with admin code, and the 60-second admin code",
-  },
-  device: { l: "This device", d: "Sync and clearing this device" },
-};
-const cardsForProduct = (stay: boolean): SettingCard[] =>
-  stay
-    ? CARDS.flatMap((c) => (c.v && STAY_CARDS[c.v] ? [{ ...c, ...STAY_CARDS[c.v] }] : []))
-    : CARDS;
-
 function SettingsPage() {
   const { user } = useStaff();
-  const stay = isStayProduct(user?.product);
-  const productCards = cardsForProduct(stay);
+  const productCards = CARDS;
   const app = useAppMode(user);
   const admin = isAdmin(user);
   const plan = useEntitlements();
@@ -1022,112 +957,113 @@ function SettingsPage() {
     );
 
   return (
-    <AppShell><AdminCodeGate user={user} action="settings.open" label="Opening Settings">
-      <div className="flex min-h-full">
-        <aside
-          className="sticky top-[57px] hidden h-[calc(100vh-57px)] w-64 shrink-0 overflow-y-auto border-r border-border bg-card py-5 lg:block"
-          aria-label="Settings sections"
-        >
-          <button
-            type="button"
-            onClick={() => choose(null)}
-            className={cn(
-              "mx-3 mb-3 block w-[calc(100%-1.5rem)] rounded-lg px-3 py-2 text-left text-sm font-semibold",
-              !visibleTab ? "bg-secondary" : "hover:bg-secondary/60",
-            )}
+    <AppShell>
+      <AdminCodeGate user={user} action="settings.open" label="Opening Settings">
+        <div className="flex min-h-full">
+          <aside
+            className="sticky top-[57px] hidden h-[calc(100vh-57px)] w-64 shrink-0 overflow-y-auto border-r border-border bg-card py-5 lg:block"
+            aria-label="Settings sections"
           >
-            All settings
-          </button>
-          {groups.map((g) => (
-            <div key={g} className="mb-4">
-              <p className="px-6 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                {g}
-              </p>
-              {cards
-                .filter((c) => c.group === g)
-                .map((c) =>
-                  link(
-                    c,
-                    cn(
-                      "relative block w-full px-6 py-2 text-left text-sm",
-                      visibleTab && visibleTab === c.v
-                        ? "bg-primary-tint font-semibold text-primary"
-                        : "text-foreground/80 hover:bg-secondary/60",
+            <button
+              type="button"
+              onClick={() => choose(null)}
+              className={cn(
+                "mx-3 mb-3 block w-[calc(100%-1.5rem)] rounded-lg px-3 py-2 text-left text-sm font-semibold",
+                !visibleTab ? "bg-secondary" : "hover:bg-secondary/60",
+              )}
+            >
+              All settings
+            </button>
+            {groups.map((g) => (
+              <div key={g} className="mb-4">
+                <p className="px-6 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {g}
+                </p>
+                {cards
+                  .filter((c) => c.group === g)
+                  .map((c) =>
+                    link(
+                      c,
+                      cn(
+                        "relative block w-full px-6 py-2 text-left text-sm",
+                        visibleTab && visibleTab === c.v
+                          ? "bg-primary-tint font-semibold text-primary"
+                          : "text-foreground/80 hover:bg-secondary/60",
+                      ),
+                      <>
+                        {visibleTab && visibleTab === c.v ? (
+                          <span
+                            className="absolute inset-y-1 left-0 w-[3px] rounded-r bg-primary"
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                        {c.l}
+                      </>,
                     ),
-                    <>
-                      {visibleTab && visibleTab === c.v ? (
-                        <span
-                          className="absolute inset-y-1 left-0 w-[3px] rounded-r bg-primary"
-                          aria-hidden="true"
-                        />
-                      ) : null}
-                      {c.l}
-                    </>,
-                  ),
-                )}
-            </div>
-          ))}
-        </aside>
-        <div className="min-w-0 flex-1 p-4 lg:p-8">
-          {visibleTab && current ? (
-            <>
-              <button
-                type="button"
-                onClick={() => choose(null)}
-                className="text-sm font-semibold text-primary lg:hidden"
-              >
-                ← All settings
-              </button>
-              <h1 className="mt-1 text-2xl font-bold lg:mt-0">{current.l}</h1>
-              <p className="mt-1 text-sm text-muted-foreground">{current.d}</p>
-              <div className="mt-6 max-w-5xl">
-                {visibleTab === "plan" ? <PlanSettings /> : null}
-                {visibleTab === "restaurant" ? <RestaurantDetails /> : null}
-                {visibleTab === "billing" ? <BillingSettings /> : null}
-                {visibleTab === "ordering" ? <OrderingSettings /> : null}
-                {visibleTab === "printing" ? <PrintingSettings /> : null}
-                {visibleTab === "logins" ? <LoginsSettings /> : null}
-                {visibleTab === "roles" ? <RolesSettings /> : null}
-                {visibleTab === "terminals" ? <TerminalsSettings /> : null}
-                {visibleTab === "audit" ? <AuditLogSettings /> : null}
-                {visibleTab === "device" ? <ThisDevice /> : null}
+                  )}
               </div>
-            </>
-          ) : (
-            <>
-              <h1 className="text-2xl font-bold">Settings</h1>
-              {groups.map((g) => (
-                <section key={g} className="mt-7">
-                  <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                    {g}
-                  </h2>
-                  <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    {cards
-                      .filter((c) => c.group === g)
-                      .map((c) => (
-                        <article
-                          key={c.l}
-                          className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm"
-                        >
-                          <div className="flex-1 p-5">
-                            <h3 className="text-lg font-bold">{c.l}</h3>
-                            <p className="mt-1 text-sm text-muted-foreground">{c.d}</p>
-                          </div>
-                          {link(
-                            c,
-                            "block w-full bg-sidebar py-3 text-center text-sm font-semibold text-sidebar-foreground transition-colors hover:bg-sidebar-accent",
-                            "Update",
-                          )}
-                        </article>
-                      ))}
-                  </div>
-                </section>
-              ))}
-            </>
-          )}
+            ))}
+          </aside>
+          <div className="min-w-0 flex-1 p-4 lg:p-8">
+            {visibleTab && current ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => choose(null)}
+                  className="text-sm font-semibold text-primary lg:hidden"
+                >
+                  ← All settings
+                </button>
+                <h1 className="mt-1 text-2xl font-bold lg:mt-0">{current.l}</h1>
+                <p className="mt-1 text-sm text-muted-foreground">{current.d}</p>
+                <div className="mt-6 max-w-5xl">
+                  {visibleTab === "plan" ? <PlanSettings /> : null}
+                  {visibleTab === "restaurant" ? <RestaurantDetails /> : null}
+                  {visibleTab === "billing" ? <BillingSettings /> : null}
+                  {visibleTab === "ordering" ? <OrderingSettings /> : null}
+                  {visibleTab === "printing" ? <PrintingSettings /> : null}
+                  {visibleTab === "logins" ? <LoginsSettings /> : null}
+                  {visibleTab === "roles" ? <RolesSettings /> : null}
+                  {visibleTab === "terminals" ? <TerminalsSettings /> : null}
+                  {visibleTab === "audit" ? <AuditLogSettings /> : null}
+                  {visibleTab === "device" ? <ThisDevice /> : null}
+                </div>
+              </>
+            ) : (
+              <>
+                <h1 className="text-2xl font-bold">Settings</h1>
+                {groups.map((g) => (
+                  <section key={g} className="mt-7">
+                    <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                      {g}
+                    </h2>
+                    <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                      {cards
+                        .filter((c) => c.group === g)
+                        .map((c) => (
+                          <article
+                            key={c.l}
+                            className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm"
+                          >
+                            <div className="flex-1 p-5">
+                              <h3 className="text-lg font-bold">{c.l}</h3>
+                              <p className="mt-1 text-sm text-muted-foreground">{c.d}</p>
+                            </div>
+                            {link(
+                              c,
+                              "block w-full bg-sidebar py-3 text-center text-sm font-semibold text-sidebar-foreground transition-colors hover:bg-sidebar-accent",
+                              "Update",
+                            )}
+                          </article>
+                        ))}
+                    </div>
+                  </section>
+                ))}
+              </>
+            )}
+          </div>
         </div>
-      </div>
-    </AdminCodeGate>
+      </AdminCodeGate>
     </AppShell>
   );
 }

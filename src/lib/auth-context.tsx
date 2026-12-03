@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { spaced } from "./app-space";
 import { supabase } from "@/lib/supabase-app";
 import { loginForEmail, type LoginRow } from "./staff-login-logic";
 import { AuthContext, type Membership, type SignedInStaff } from "./staff";
@@ -11,7 +10,7 @@ import { chosenOutlet, pickActive } from "./active-outlet";
  * The cloud copy refreshes it whenever there's a connection.
  */
 // Each app (Restaurant POS, Hostel POS) keeps its own signed-in person (app-space.ts).
-const STAFF_CACHE = spaced("xtsy-pos-staff");
+const STAFF_CACHE = "xtsy-pos-staff";
 function readCachedStaff(id: string): SignedInStaff | null {
   try {
     const raw = window.localStorage.getItem(STAFF_CACHE);

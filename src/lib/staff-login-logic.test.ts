@@ -179,47 +179,10 @@ describe("internal logins", () => {
   });
 });
 
-describe("Hostel POS has its own apps (never POS Billdesk or Waiter Pro)", () => {
-  it("names and links the stay apps inside the product's folder", () => {
-    expect(appsOfProduct(true)).toEqual(["manager", "pos"]);
-    expect(appsOfProduct(false)).toEqual(["manager", "pos", "waiter"]);
-    expect(appInfo("pos", true).name).toBe("Front Desk");
-    expect(appInfo("manager", true).name).toBe("Property Manager");
-    expect(appInfo("pos", true).home).toBe("/front-desk");
-    expect(appInfo("pos", false).name).toBe("POS Billdesk");
-    expect(appLink("pos", "hostel")).toBe("/hostel/front-desk?app=pos");
-    expect(appLink("manager", "hostel")).toBe("/hostel/dashboard?app=manager");
-    expect(appLink("pos", "restaurant")).toBe("/restaurant/tables?app=pos");
-    for (const a of ["pos", "manager"] as const)
-      expect(appLink(a, "hostel")).not.toMatch(/restaurant|tables/);
-  });
-  it("speaks of the stay apps in access messages", () => {
-    const r = {
-      login: "billdesk" as const,
-      active: true,
-      devices: ["desktop" as const],
-      whatsapp: "",
-      display_name: "Reception",
-    };
-    expect(
-      accessProblem({
-        login: "billdesk",
-        role: "cashier",
-        row: r,
-        app: "manager",
-        device: "desktop",
-        stay: true,
-      }),
-    ).toMatch(/uses Front Desk, not Property Manager/);
-    expect(
-      accessProblem({
-        login: "billdesk",
-        role: "cashier",
-        row: r,
-        app: "pos",
-        device: "android",
-        stay: true,
-      }),
-    ).not.toMatch(/Billdesk|Waiter/);
+describe("Restaurant POS apps", () => {
+  it("names and links its three apps", () => {
+    expect(appsOfProduct()).toEqual(["manager", "pos", "waiter"]);
+    expect(appInfo("pos").name).toBe("POS Billdesk");
+    expect(appLink("pos")).toBe("/restaurant/tables?app=pos");
   });
 });

@@ -1,13 +1,10 @@
 /**
- * XTSY products: the POS models the super admin console manages. Restaurant POS is live; the
- * others are planned and listed so the console is laid out for them. Pure, tested in
- * products.test.ts.
+ * XTSY POS models, as the website shows them. Only Restaurant POS has an app and is managed in
+ * the console; Hostel POS is a website-only pilot and the others are coming soon (owner,
+ * 3 Dec 2026). Pure, tested in products.test.ts.
  *
- * A restaurant's product lives in restaurants.branding.product; none means Restaurant POS, which
- * is every outlet onboarded before products existed.
- *
- * Console address (hash): #products → #products/<product> → #products/<product>/<restaurant>
- * → #products/<product>/<restaurant>/<section>. The old #restaurants opens Restaurant POS.
+ * Console address (hash): #overview, #outlets → #outlets/<restaurant> → #outlets/<restaurant>/<section>,
+ * #plans, #activity, #system. Old #products/… and #restaurants links open Outlets.
  */
 export type ProductId = "restaurant_pos" | "hotel_pos" | "resort_pos" | "hostel_pos" | "tourism_pos";
 
@@ -18,12 +15,9 @@ export const PRODUCTS: Product[] = [
   { id: "restaurant_pos", name: "Restaurant POS", status: "live", blurb: "Billing, KOTs, tables, QR ordering, purchases and the POS Manager, Billdesk and Waiter Pro apps.", models: "Restaurants, fine dine, cafés, cloud kitchens" },
   { id: "hotel_pos", name: "Hotel POS", status: "soon", blurb: "Front desk, rate plans, room service and the restaurant on one folio, with the channel manager.", models: "Hotels, boutique stays, hotel groups" },
   { id: "resort_pos", name: "Resort POS", status: "soon", blurb: "Stays, activities and packages across several outlets on one property.", models: "Resorts, glamping" },
-  { id: "hostel_pos", name: "Hostel POS", status: "pilot", blurb: "PMS, channel manager and booking engine in one: beds and rooms, rates, OTA and website bookings, front desk and folios.", models: "Hostels, backpacker stays, homestays" },
+  { id: "hostel_pos", name: "Hostel POS", status: "pilot", blurb: "PMS, channel manager and booking engine in one, being piloted. Not open for sign-up yet.", models: "Hostels, backpacker stays, homestays" },
   { id: "tourism_pos", name: "Tourism POS", status: "soon", blurb: "Tours, rentals and transfers with bookings, drivers and payments.", models: "Tour operators, rentals" },
 ];
-
-/** Products with the front desk (PMS by XTSY): onboarding switches `pms` on for the outlet. */
-export const STAY_PRODUCTS: ProductId[] = ["hotel_pos", "resort_pos", "hostel_pos"];
 
 export const isProductId = (v: unknown): v is ProductId => PRODUCTS.some((p) => p.id === v);
 
@@ -52,47 +46,38 @@ export function productOf(stored: string | null | undefined): ProductId {
   return isProductId(stored) ? stored : "restaurant_pos";
 }
 
-export type Section = "overview" | "subscription" | "users" | "devices" | "integrations" | "channel" | "sandbox" | "activity";
+export type Section = "overview" | "subscription" | "users" | "devices" | "activity";
 export const SECTIONS: { v: Section; l: string }[] = [
   { v: "overview", l: "Overview" },
   { v: "subscription", l: "Plan & billing" },
   { v: "users", l: "Users" },
   { v: "devices", l: "Devices" },
-  { v: "integrations", l: "Swiggy & Zomato" },
-  { v: "channel", l: "Channel manager" },
-  { v: "sandbox", l: "Sandbox" },
   { v: "activity", l: "Activity" },
 ];
 const isSection = (v: unknown): v is Section => SECTIONS.some((s) => s.v === v);
 
-/** An outlet's console sections follow its product: Swiggy & Zomato for restaurants, the channel manager for stays. */
-export function sectionsFor(product: ProductId): { v: Section; l: string }[] {
-  const stay = STAY_PRODUCTS.includes(product);
-  return SECTIONS.filter((s) => (s.v === "integrations" ? false : s.v === "channel" || s.v === "sandbox" ? stay : true));
-}
+export type ConsoleTab = "overview" | "outlets" | "plans" | "activity" | "system";
+const TABS: ConsoleTab[] = ["overview", "outlets", "plans", "activity", "system"];
 
-export type ConsoleTab = "overview" | "products" | "activity" | "plans" | "infra" | "seo";
-const TABS: ConsoleTab[] = ["overview", "products", "activity", "plans", "infra", "seo"];
-
-export interface ConsoleRoute { tab: ConsoleTab; product?: ProductId; restaurant?: string; section?: Section }
+export interface ConsoleRoute { tab: ConsoleTab; restaurant?: string; section?: Section }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function parseConsoleHash(hash: string): ConsoleRoute {
-  const parts = hash.replace(/^#/, "").split("/").filter(Boolean).map((p) => decodeURIComponent(p));
-  const [first, product, restaurant, section] = parts;
-  if (first === "restaurants") return { tab: "products", product: "restaurant_pos" };
+  let parts = hash.replace(/^#/, "").split("/").filter(Boolean).map((p) => decodeURIComponent(p));
+  // Old links: #restaurants, #products/<product>/<restaurant>/<section>, #infra.
+  if (parts[0] === "restaurants") parts = ["outlets"];
+  if (parts[0] === "products") parts = ["outlets", ...parts.slice(2)];
+  if (parts[0] === "infra") parts = ["system"];
+  const [first, restaurant, section] = parts;
   if (!TABS.includes(first as ConsoleTab)) return { tab: "overview" };
-  if (first !== "products" || !isProductId(product)) return { tab: first as ConsoleTab };
-  if (!restaurant || !UUID.test(restaurant)) return { tab: "products", product };
-  const allowed = isSection(section) && sectionsFor(product).some((s) => s.v === section);
-  return { tab: "products", product, restaurant: restaurant.toLowerCase(), section: allowed ? section : "overview" };
+  if (first !== "outlets" || !restaurant || !UUID.test(restaurant)) return { tab: first as ConsoleTab };
+  return { tab: "outlets", restaurant: restaurant.toLowerCase(), section: isSection(section) ? section : "overview" };
 }
 
 export function consoleHash(r: ConsoleRoute): string {
-  if (r.tab !== "products" || !r.product) return `#${r.tab}`;
-  if (!r.restaurant) return `#products/${r.product}`;
-  return `#products/${r.product}/${r.restaurant}${r.section && r.section !== "overview" ? `/${r.section}` : ""}`;
+  if (r.tab !== "outlets" || !r.restaurant) return `#${r.tab}`;
+  return `#outlets/${r.restaurant}${r.section && r.section !== "overview" ? `/${r.section}` : ""}`;
 }
 
 /** Console list search: name, slug, city, or plan name. */

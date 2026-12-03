@@ -1,18 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Activity, BarChart3, History, Building2, Gauge, Layers, LogOut, RefreshCw, Search, ShieldCheck } from "lucide-react";
+import { Activity, BarChart3, History, Gauge, Layers, LogOut, RefreshCw, ShieldCheck, Store } from "lucide-react";
 import { consoleClient } from "@/lib/console-client";
 import { passwordProblem } from "@/lib/staff-login-logic";
 import { Button } from "@/components/ui/button";
 import { whoami } from "@/lib/console-api";
 import { ConsoleOverview } from "@/components/console/ConsoleOverview";
-import { ConsoleProducts } from "@/components/console/ConsoleProducts";
+import { ConsoleOutlets } from "@/components/console/ConsoleOutlets";
 import { CatalogueDriftBanner, ConsoleActivity } from "@/components/console/ConsoleActivity";
 import { consoleHash, parseConsoleHash, type ConsoleRoute, type ConsoleTab } from "@/lib/products";
 import { ConsolePlans } from "@/components/console/ConsolePlans";
 import { ConsoleInfra } from "@/components/console/ConsoleInfra";
-import { ConsoleSeo } from "@/components/console/ConsoleSeo";
 import { cn } from "@/lib/utils";
 import logo from "@/assets/logo.png";
 import { SILENT_PARAMS } from "@/lib/silent-route";
@@ -31,11 +30,10 @@ export const Route = createFileRoute("/console/{-$sub}")({
 type Tab = ConsoleTab;
 const TABS: { v: Tab; l: string; icon: typeof Activity }[] = [
   { v: "overview", l: "Overview", icon: Gauge },
-  { v: "products", l: "Products", icon: Building2 },
-  { v: "activity", l: "Activity", icon: History },
+  { v: "outlets", l: "Outlets", icon: Store },
   { v: "plans", l: "Plans", icon: Layers },
-  { v: "infra", l: "Infra & backend", icon: Activity },
-  { v: "seo", l: "SEO insights", icon: Search },
+  { v: "activity", l: "Activity", icon: History },
+  { v: "system", l: "System", icon: Activity },
 ];
 
 function ConsolePage() {
@@ -179,7 +177,7 @@ function ConsoleGate() {
 
 function ConsoleShell({ email, onSignOut }: { email: string; onSignOut: () => Promise<void> }) {
   const queryClient = useQueryClient();
-  // Products → outlet → section live in the address, so each level can be bookmarked and Back works.
+  // Outlet → section live in the address, so each level can be bookmarked and Back works.
   const [route, setRoute] = useState<ConsoleRoute>(() => (typeof window === "undefined" ? { tab: "overview" } : parseConsoleHash(window.location.hash)));
   useEffect(() => {
     const onHash = () => setRoute(parseConsoleHash(window.location.hash));
@@ -200,7 +198,7 @@ function ConsoleShell({ email, onSignOut }: { email: string; onSignOut: () => Pr
         <div className="flex items-center justify-between gap-3 pb-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
             <img src={logo} alt="" width={30} height={30} className="rounded-[8px]" />
-            <div className="min-w-0"><p className="font-brand truncate text-[22px] leading-tight">XTSY Console</p><p className="truncate text-[11px] font-semibold text-primary">Every XTSY POS model · super admin {email}</p></div>
+            <div className="min-w-0"><p className="font-brand truncate text-[22px] leading-tight">XTSY Console</p><p className="truncate text-[11px] font-semibold text-primary">Restaurant POS · super admin {email}</p></div>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             <Button size="sm" variant="outline" aria-label="Refresh" onClick={() => void queryClient.invalidateQueries({ queryKey: ["console"] })}><RefreshCw /><span className="hidden sm:inline">Refresh</span></Button>
@@ -219,11 +217,10 @@ function ConsoleShell({ email, onSignOut }: { email: string; onSignOut: () => Pr
       </header>
       <main className="mx-auto max-w-7xl p-4 lg:p-8">
         {tab === "overview" ? <ConsoleOverview /> : null}
-        {tab === "products" ? <ConsoleProducts route={route} go={go} /> : null}
-        {tab === "activity" ? <ActivityPage /> : null}
+        {tab === "outlets" ? <ConsoleOutlets route={route} go={go} /> : null}
         {tab === "plans" ? <ConsolePlans /> : null}
-        {tab === "infra" ? <ConsoleInfra /> : null}
-        {tab === "seo" ? <ConsoleSeo /> : null}
+        {tab === "activity" ? <ActivityPage /> : null}
+        {tab === "system" ? <ConsoleInfra /> : null}
       </main>
       <footer className="px-4 pb-8 text-center text-xs text-muted-foreground"><BarChart3 className="mr-1 inline size-3.5" />XTSY Ventures · Made with <span role="img" aria-label="love" className="text-[#ff375f]">❤️</span> by XTSY</footer>
     </div>
@@ -235,7 +232,7 @@ function ActivityPage() {
     <div className="space-y-5">
       <div>
         <h1 className="font-brand text-3xl">Activity</h1>
-        <p className="text-sm text-muted-foreground">Every confirmed change across XTSY POS: plans, subscriptions and payments, outlets, logins and support sign-ins, devices, Swiggy & Zomato. Who did it and when, in plain words.</p>
+        <p className="text-sm text-muted-foreground">Every confirmed change: plans, subscriptions and payments, outlets, logins and support sign-ins, devices. Who did it and when, in plain words.</p>
       </div>
       <CatalogueDriftBanner />
       <ConsoleActivity />

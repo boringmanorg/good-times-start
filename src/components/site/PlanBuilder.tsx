@@ -32,7 +32,7 @@ export function PlanBuilder({ plans }: { plans: PublicPlan[] }) {
         <div className="mt-4 text-sm">
           <p className="opacity-75">{before ? `Everything in ${before.name}, plus:` : "Includes:"}</p>
           <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
-            {adds.slice(0, 8).map((f) => <li key={f} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-[#E8B4C0]" />{featureName(f, false)}</li>)}
+            {adds.slice(0, 8).map((f) => <li key={f} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-[#E8B4C0]" />{featureName(f)}</li>)}
           </ul>
         </div>
       ) : null}

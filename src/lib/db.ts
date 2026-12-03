@@ -1,5 +1,4 @@
 import Dexie, { type Table } from "dexie";
-import { spaced } from "./app-space";
 import type {
   CartDraft,
   Customer,
@@ -53,16 +52,12 @@ class RestroDB extends Dexie {
   dayCloses!: Table<DayClose, string>;
   ledger!: Table<LedgerEntry, string>;
   /** PMS by XTSY: room/bed types, beds and rooms, and stays (src/lib/pms). */
-  unitTypes!: Table<import("./pms/types").UnitType, string>;
-  units!: Table<import("./pms/types").Unit, string>;
-  stays!: Table<import("./pms/types").Stay, string>;
-  nightAudits!: Table<import("./pms/types").NightAudit, string>;
   /** Running stock per raw material, kept in step with stockEntries so screens never re-add the whole ledger. */
   materialLevels!: Table<{ materialId: string; qty: number }, string>;
 
   constructor() {
     // Restaurant POS keeps "restro-pos"; a Hostel/Hotel/Resort POS tab has its own database (app-space.ts).
-    super(spaced("restro-pos"));
+    super("restro-pos");
     this.version(1).stores({
       menu: "id, category, name",
       orders: "++id, billNo, status, createdAt, tableId",
@@ -226,10 +221,12 @@ class RestroDB extends Dexie {
       units: "id, typeId",
       stays: "id, status, checkIn, checkOut, reference",
     });
-    // Night audits: one closed day per record (pms/day.ts).
+    // Night audits: one closed day per record (Hostel POS, removed 3 Dec 2026).
     this.version(12).stores({
       nightAudits: "id, date",
     });
+    // Hostel POS removed (owner, 3 Dec 2026): its tables are dropped from every device.
+    this.version(13).stores({ unitTypes: null, units: null, stays: null, nightAudits: null });
   }
 }
 
@@ -462,17 +459,9 @@ export async function resetDevice(): Promise<void> {
       db.dayCloses,
       db.materialLevels,
       db.ledger,
-      db.unitTypes,
-      db.units,
-      db.stays,
-      db.nightAudits,
     ],
     async () => {
       await Promise.all([
-        db.nightAudits.clear(),
-        db.unitTypes.clear(),
-        db.units.clear(),
-        db.stays.clear(),
         db.ledger.clear(),
         db.materialLevels.clear(),
         db.menu.clear(),

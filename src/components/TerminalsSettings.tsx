@@ -9,7 +9,6 @@ import { useStaff } from "@/lib/staff";
 import { can } from "@/lib/permissions";
 import { useRestaurantSettings } from "@/lib/use-settings";
 import { appInfo, DEVICE_LABELS } from "@/lib/staff-login-logic";
-import { isStayProduct } from "@/lib/platform-restaurant-logic";
 import {
   decideTerminal,
   getDeviceId,
@@ -62,7 +61,7 @@ function Row({
     }
   };
   const label =
-    t.description || (t.app ? appInfo(t.app, isStayProduct(user?.product)).short : "Terminal");
+    t.description || (t.app ? appInfo(t.app).short : "Terminal");
   return (
     <tr className={cn("align-middle", here && "bg-primary-tint/40")}>
       <td className="px-3 py-3 text-sm">{store}</td>
@@ -138,7 +137,7 @@ function Row({
         )}
       </td>
       <td className="px-3 py-3 text-sm">
-        {t.app ? appInfo(t.app, isStayProduct(user?.product)).short : "—"}
+        {t.app ? appInfo(t.app).short : "—"}
       </td>
       <td className="px-3 py-3">
         <button
@@ -277,12 +276,9 @@ function PendingCard({
   onChanged: () => void;
 }) {
   const { user } = useStaff();
-  const stay = isStayProduct(user?.product);
   const [name, setName] = useState(
     t.app === "pos"
-      ? stay
-        ? "Front desk"
-        : "Counter"
+      ? "Counter"
       : t.app === "waiter"
         ? "Waiter tablet"
         : "Manager phone",
@@ -309,7 +305,7 @@ function PendingCard({
   return (
     <li className="rounded-xl border border-border bg-card p-3">
       <p className="text-sm font-semibold">
-        {t.app ? appInfo(t.app, isStayProduct(user?.product)).name : "Terminal"} ·{" "}
+        {t.app ? appInfo(t.app).name : "Terminal"} ·{" "}
         {t.device_kind ? DEVICE_LABELS[t.device_kind] : "device"}
       </p>
       <p className="text-xs text-muted-foreground">

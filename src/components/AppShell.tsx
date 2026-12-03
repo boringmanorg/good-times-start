@@ -47,7 +47,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ROLE_LABELS, isAdmin, useStaff } from "@/lib/staff";
-import { isStayProduct } from "@/lib/platform-restaurant-logic";
 import { productById, productOf } from "@/lib/products";
 import { supabase } from "@/lib/supabase-app";
 import {
@@ -103,7 +102,6 @@ import {
   type Feature,
 } from "@/lib/plans";
 import { AppUpdateWatcher } from "./AppUpdateWatcher";
-import { EngineAutoSync } from "./pms/EngineSync";
 import { TerminalWaiting } from "./TerminalApproval";
 import { SubscriptionExpired } from "./SubscriptionExpired";
 import { signInPath } from "@/lib/login-doors";
@@ -113,12 +111,6 @@ import { setUrlModel, urlModelOf } from "@/lib/public-urls";
 const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/", label: "Bill", icon: ClipboardList },
-  { to: "/stays", label: "Home", icon: Gauge },
-  { to: "/stays/rates", label: "Rates", icon: CalendarDays },
-  { to: "/stays/bookings", label: "Bookings", icon: CalendarCheck },
-  { to: "/front-desk", label: "Desk", icon: BedDouble },
-  { to: "/stays/reports", label: "Reports", icon: BarChart3 },
-  { to: "/stays/property", label: "Property", icon: Hotel },
   { to: "/tables", label: "Tables", icon: LayoutGrid },
   { to: "/menu", label: "Menu", icon: UtensilsCrossed },
   { to: "/kitchen", label: "Kitchen", icon: ChefHat },
@@ -142,10 +134,6 @@ const ROLE_SCREENS: Record<string, NavPath[]> = {
   captain: ["/waiter", "/", "/tables", "/menu", "/settings"],
   cashier: [
     "/",
-    "/front-desk",
-    "/stays",
-    "/stays/bookings",
-    "/stays/rates",
     "/dashboard",
     "/tables",
     "/menu",
@@ -178,19 +166,12 @@ const SCREEN_FEATURE: Partial<Record<string, Feature>> = {
   "/kitchen": "kds",
   "/brand": "multi_outlet",
   "/accounts": "accounting",
-  "/front-desk": "pms",
-  "/stays": "pms",
-  "/stays/rates": "pms",
-  "/stays/bookings": "pms",
-  "/stays/reports": "pms",
-  "/stays/property": "pms",
 };
 
 /** Screens each app shows, in menu order. */
 const APP_SCREENS: Record<AppKind, NavPath[]> = {
   manager: [
     "/dashboard",
-    "/front-desk",
     "/menu",
     "/stock",
     "/accounts",
@@ -202,7 +183,6 @@ const APP_SCREENS: Record<AppKind, NavPath[]> = {
   ],
   // Marketing shows on a POS terminal only after the admin enables that terminal (Settings → Terminals).
   pos: [
-    "/front-desk",
     "/tables",
     "/customers",
     "/menu",
@@ -216,35 +196,13 @@ const APP_SCREENS: Record<AppKind, NavPath[]> = {
   waiter: ["/waiter"],
 };
 
-/**
- * Hotel / Hostel / Resort POS: its own screens (YCS-style property platform), with the café's
- * billing (Tables) alongside. The restaurant screens don't show for a stay property.
- */
-const STAY_SCREENS: Record<AppKind, NavPath[]> = {
-  manager: [
-    "/stays",
-    "/stays/rates",
-    "/stays/bookings",
-    "/front-desk",
-    "/stays/reports",
-    "/stays/property",
-    "/customers",
-    "/settings",
-  ],
-  // Hostel POS is a PMS with its channel manager and booking engine, not a restaurant platform (owner, 27 Nov 2026): no café screens.
-  pos: ["/front-desk", "/stays/bookings", "/stays/rates", "/stays", "/customers", "/settings"],
-  waiter: ["/waiter"],
-};
-
 function screensFor(
   role: string | undefined,
   app: AppKind = "manager",
-  stay = false,
 ): readonly NavPath[] {
   // Signed out, or signed in without a restaurant yet: no screens.
   if (!role || role === "unknown") return [];
   const allowed = ROLE_SCREENS[role] ?? [];
-  if (stay) return STAY_SCREENS[app].filter((to) => allowed.includes(to) && policyAllows(role, to));
   if (role === "kitchen") return ["/tables", "/stock", "/settings"];
   return APP_SCREENS[app].filter(
     (to) => to !== "/kitchen" && allowed.includes(to) && policyAllows(role, to),
@@ -567,7 +525,7 @@ function AccessBlocked({ problem, own }: { problem: string; own: AppKind | null 
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { user } = useStaff();
-  const ownInfo = own ? appInfo(own, isStayProduct(user?.product)) : null;
+  const ownInfo = own ? appInfo(own) : null;
   const signOut = async () => {
     await queryClient.cancelQueries();
     queryClient.clear();
@@ -705,7 +663,6 @@ export function PersistentFrame({ children }: { children: ReactNode }) {
           row: user.loginRow,
           app: pathname.startsWith("/waiter") ? "waiter" : app,
           device: currentDevice(),
-          stay: isStayProduct(user.product),
         })
       : null;
   if (problem && user) {
@@ -800,14 +757,11 @@ function Frame({ children, tone }: { children: ReactNode; tone: Tone }) {
   const marketing = useMarketingAccess(user?.role);
   useMarketingOutbox(marketing.denied === null); // queued marketing changes upload even when Marketing isn't open
   const plan = useEntitlements();
-  const stay = isStayProduct(user?.product);
-  // A stay property always has its front desk: while the plan is still loading, its screens stay
-  // on, so a fresh sign-in lands on Home instead of being sent somewhere else first.
   const notInPlan = (to: string) => {
     const f = SCREEN_FEATURE[to];
-    return f !== undefined && !featureOn(plan, f) && !(stay && f === "pms" && !plan);
+    return f !== undefined && !featureOn(plan, f);
   };
-  const allowed = screensFor(user?.role, app, stay).filter(
+  const allowed = screensFor(user?.role, app).filter(
     (to) =>
       !notInPlan(to) &&
       (to !== "/marketing" || marketing.denied === null || marketing.denied === "loading"),
@@ -825,13 +779,12 @@ function Frame({ children, tone }: { children: ReactNode; tone: Tone }) {
   const nav = NAV.filter((n) => allowed.includes(n.to)).sort(
     (a, b) => allowed.indexOf(a.to) - allowed.indexOf(b.to),
   );
-  // Only this product's own apps: a Hostel POS window offers Property Manager / Front Desk, never POS Billdesk.
   const otherApps = (appsFor(user?.login ?? null, user?.role) as AppKind[]).filter(
-    (a) => a !== app && a !== "waiter" && appsOfProduct(stay).includes(a),
+    (a) => a !== app && a !== "waiter",
   );
-  const appName = appInfo(app, stay);
+  const appName = appInfo(app);
   // A bill ("/") belongs to Tables: it only opens from a table or a counter order there.
-  // The longest matching screen wins, so /stays/rates is Rates, not the /stays dashboard.
+  // The longest matching screen wins.
   const current =
     pathname === "/"
       ? NAV.find((n) => n.to === "/tables")
@@ -842,11 +795,6 @@ function Frame({ children, tone }: { children: ReactNode; tone: Tone }) {
   const home = nav[0]?.to ?? "/tables";
   // POS Manager opens on the dashboard; on a plan without it, start on the first screen it has.
   const navigateTo = useNavigate();
-  // A stay property's people land on its own screens, never on restaurant ones it doesn't show.
-  useEffect(() => {
-    if (stay && current && !allowed.includes(current.to) && home !== current.to)
-      void navigateTo({ to: silent(home), replace: true });
-  }, [stay, current?.to, home]); // eslint-disable-line react-hooks/exhaustive-deps -- allowed/navigateTo follow the same inputs
   useEffect(() => {
     if (plan && current?.to === "/dashboard" && notInPlan("/dashboard") && home !== "/dashboard")
       void navigateTo({ to: silent(home), replace: true });
@@ -912,17 +860,15 @@ function Frame({ children, tone }: { children: ReactNode; tone: Tone }) {
             {otherApps.map((a) => (
               <a
                 key={a}
-                href={appLink(a, urlModelOf(user?.product))}
-                title={wide ? undefined : `Open ${appInfo(a, stay).name}`}
+                href={appLink(a)}
+                title={wide ? undefined : `Open ${appInfo(a).name}`}
                 className={`flex items-center rounded-[10px] text-sidebar-foreground/55 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground ${wide ? "gap-3 px-3 py-2 text-xs" : "flex-col gap-1 px-1 py-2 text-[10px]"}`}
               >
                 <ArrowRightLeft className={wide ? "size-4 shrink-0" : "size-[1.1rem]"} />
                 <span className="truncate">
                   {wide
-                    ? `Open ${appInfo(a, stay).short}`
-                    : (stay
-                        ? ({ manager: "Manager", pos: "Desk", waiter: "Waiter" } as const)
-                        : ({ manager: "Manager", pos: "Billdesk", waiter: "Waiter" } as const))[a]}
+                    ? `Open ${appInfo(a).short}`
+                    : ({ manager: "Manager", pos: "Billdesk", waiter: "Waiter" } as const)[a]}
                 </span>
               </a>
             ))}
@@ -950,21 +896,18 @@ function Frame({ children, tone }: { children: ReactNode; tone: Tone }) {
                 {restaurantName || "XTSY POS"}
               </div>
               <div className="truncate text-[10.5px] font-semibold uppercase tracking-[0.08em] text-primary sm:tracking-[0.14em]">
-                {stay
-                  ? `${productById(productOf(user?.product)).name} · ${app === "manager" ? "Manager" : "Front desk"}`
-                  : APPS[app].name}
+                {APPS[app].name}
               </div>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <OutletSwitcher />
-            {!stay && app !== "manager" ? <GuestOrdersButton /> : null}
+            {app !== "manager" ? <GuestOrdersButton /> : null}
             <AdminAlerts />
             <AdminCodeButton />
             <InstallButton />
             <SyncChip />
             <AppUpdateWatcher />
-            {stay ? <EngineAutoSync /> : null}
           </div>
         </header>
         {planNotice && plan ? (
@@ -986,9 +929,7 @@ function Frame({ children, tone }: { children: ReactNode; tone: Tone }) {
             className="flex items-center gap-2 border-b border-gold/40 bg-gold/15 px-4 py-2 text-sm font-medium text-warning lg:px-6"
           >
             <AlertTriangle className="size-4 shrink-0" />
-            {stay
-              ? "Finish setting up: add your GSTIN and address so folios and invoices carry your details."
-              : "Finish setting up: add your GSTIN, menu, tables and staff so bills carry your details."}
+            Finish setting up: add your GSTIN, menu, tables and staff so bills carry your details.
           </Link>
         ) : null}
         <main className="min-w-0 flex-1 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0">
@@ -1031,7 +972,7 @@ function Frame({ children, tone }: { children: ReactNode; tone: Tone }) {
                 <>
                   <p className="font-semibold">This screen isn't part of {appName.name}</p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {app === "manager" && !stay
+                    {app === "manager"
                       ? "Open tables and printing from POS Billdesk."
                       : "Ask the admin if you need it."}
                   </p>

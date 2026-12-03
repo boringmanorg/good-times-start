@@ -16,15 +16,10 @@ describe("each POS model's app lives under its own folder", () => {
     expect(toInternal("/restaurant/bill", "?bill=abc")?.pathname).toBe("/");
     expect(toInternal("/restaurant/bill", "")?.pathname).toBe("/tables");
   });
-  it("stay screens under the product's own folder, shared screens follow who is signed in", () => {
-    expect(toPublic("/stays", "", "hostel")).toBe("/hostel/dashboard");
-    expect(toPublic("/stays/rates", "", "hotel")).toBe("/hotel/rates");
-    expect(toPublic("/front-desk", "", "hostel")).toBe("/hostel/front-desk");
-    expect(toPublic("/customers", "", "hostel")).toBe("/hostel/guests");
-    expect(toPublic("/settings", "", "hostel")).toBe("/hostel/settings");
+  it("Hostel POS has no screens any more", () => {
+    expect(toInternal("/hostel/dashboard", "")).toBeNull();
+    expect(toPublic("/stays", "", "restaurant")).toBeNull();
     expect(toPublic("/settings", "", "restaurant")).toBe("/restaurant/settings");
-    expect(toInternal("/hostel/dashboard", "")).toEqual({ pathname: "/stays", model: "hostel" });
-    expect(toInternal("/resort/front-desk", "")?.pathname).toBe("/front-desk");
   });
   it("leaves everything else alone: sign-ins, model pages, guest pages, old login addresses", () => {
     for (const p of ["/restaurantpos", "/hostelpos", "/restaurant-pos", "/order/tab-bistro", "/hostel/login", "/restaurant/login", "/restaurant", "/console", "/privacy", "/homepage"]) {
@@ -33,12 +28,5 @@ describe("each POS model's app lives under its own folder", () => {
     }
     expect(internalPath("/tables")).toBe("/tables");
     expect(internalPath("/restaurant/tables")).toBe("/tables");
-  });
-});
-
-describe("the front desk follows the product too", () => {
-  it("restaurant outlets with the desk switched on keep it under /restaurant", () => {
-    expect(toPublic("/front-desk", "", "restaurant")).toBe("/restaurant/front-desk");
-    expect(toInternal("/restaurant/front-desk", "")?.pathname).toBe("/front-desk");
   });
 });

@@ -5,8 +5,9 @@ import {
 } from "./platform-restaurant-logic";
 
 describe("onboarding a new outlet", () => {
-  it("offers the business models XTSY onboards today (Hostel joined with the Hostel POS pilot)", () => {
-    expect(BUSINESS_MODELS.map((m) => m.v)).toEqual(["restaurant", "fine_dine", "cafe", "cloud_kitchen", "hotel", "hostel"]);
+  it("offers the restaurant business models XTSY onboards today (Hostel POS is a website pilot only)", () => {
+    expect(BUSINESS_MODELS.map((m) => m.v)).toEqual(["restaurant", "fine_dine", "cafe", "cloud_kitchen", "hotel"]);
+    expect(isBusinessModel("hostel")).toBe(false);
     expect(isBusinessModel("cloud_kitchen")).toBe(true);
     expect(isBusinessModel("tourism")).toBe(false); // not launched yet
     expect(modelLabel("fine_dine")).toBe("Fine Dine");
@@ -41,8 +42,7 @@ describe("onboarding a new outlet", () => {
 import { onboardingPlansFor } from "./platform-restaurant-logic";
 describe("stay products", () => {
   it("are onboarded only on the pilot plan, never the restaurant price list", () => {
-    expect(onboardingPlansFor("hostel_pos")).toEqual(["stay_pilot"]);
-    expect(onboardingPlansFor("hotel_pos")).toEqual(["stay_pilot"]);
+    expect(onboardingPlansFor("hostel_pos")).toEqual(["basic", "pro"]);
     expect(onboardingPlansFor("restaurant_pos")).toEqual(["basic", "pro"]);
     expect(onboardingPlansFor(undefined)).toContain("basic");
   });

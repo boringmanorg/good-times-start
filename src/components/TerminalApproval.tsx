@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/supabase-app";
 import { appInfo, DEVICE_LABELS, type AppKind, type DeviceKind } from "@/lib/staff-login-logic";
-import { isStayProduct } from "@/lib/platform-restaurant-logic";
 import { isAdmin, useStaff } from "@/lib/staff";
 import { approveThisTerminal, rememberTerminalName, touchTerminal } from "@/lib/terminal-actions";
 import logo from "@/assets/logo.png";
@@ -91,7 +90,7 @@ export function TerminalWaiting({
           <div>
             <p className="font-brand text-2xl leading-none">New terminal</p>
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
-              {appInfo(app, isStayProduct(user?.product)).name} · {DEVICE_LABELS[device]}
+              {appInfo(app).name} · {DEVICE_LABELS[device]}
             </p>
           </div>
         </div>

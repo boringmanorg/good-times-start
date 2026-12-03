@@ -9,8 +9,6 @@ import { prepareOutletSwitch } from "@/lib/outlet-actions";
 import { HANDOFF_KEY, readHandoff, sessionFromHandoff, supportAppFor, supportHome } from "@/lib/support-logic";
 import { beginSupport, clearSupport } from "@/lib/support-session";
 import logo from "@/assets/logo.png";
-import { appSpace } from "@/lib/app-space";
-import { homeFor } from "@/lib/login-doors";
 import { SILENT_PARAMS, silent } from "@/lib/silent-route";
 
 /**
@@ -45,8 +43,7 @@ function SupportPage() {
       beginSupport(sessionFromHandoff(handoff));
       setAppMode(supportAppFor(handoff.email, handoff.role));
       await refresh();
-      // A property's staff open their stay app, not the restaurant screens.
-      const home = appSpace() === "stay" ? homeFor("hostel_pos", supportAppFor(handoff.email, handoff.role)) : supportHome(handoff.email, handoff.role);
+      const home = supportHome(handoff.email, handoff.role);
       await navigate({ to: silent(home as "/dashboard"), replace: true });
     })().catch((e: unknown) => {
       clearSupport();

@@ -13,17 +13,13 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as BistroRouteImport } from './routes/_bistro'
 import { Route as HomepageRouteImport } from './routes/homepage'
 import { Route as HostelPosRouteImport } from './routes/hostel-pos'
-import { Route as HostelposRouteImport } from './routes/hostelpos'
 import { Route as HotelPosRouteImport } from './routes/hotel-pos'
-import { Route as HotelposRouteImport } from './routes/hotelpos'
 import { Route as ResortPosRouteImport } from './routes/resort-pos'
-import { Route as ResortposRouteImport } from './routes/resortpos'
 import { Route as RestaurantPosRouteImport } from './routes/restaurant-pos'
 import { Route as RestaurantposRouteImport } from './routes/restaurantpos'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TourismPosRouteImport } from './routes/tourism-pos'
-import { Route as TourismposRouteImport } from './routes/tourismpos'
 import { Route as AccountsChar123SubChar125RouteImport } from './routes/accounts.{-$sub}'
 import { Route as AuthChar123SubChar125RouteImport } from './routes/auth.{-$sub}'
 import { Route as BookSlugRouteImport } from './routes/book.$slug'
@@ -31,7 +27,6 @@ import { Route as BrandChar123SubChar125RouteImport } from './routes/brand.{-$su
 import { Route as ConsoleChar123SubChar125RouteImport } from './routes/console.{-$sub}'
 import { Route as CustomersChar123SubChar125RouteImport } from './routes/customers.{-$sub}'
 import { Route as DashboardChar123SubChar125RouteImport } from './routes/dashboard.{-$sub}'
-import { Route as FrontDeskChar123SubChar125RouteImport } from './routes/front-desk.{-$sub}'
 import { Route as KitchenChar123SubChar125RouteImport } from './routes/kitchen.{-$sub}'
 import { Route as LoginChar123SubChar125RouteImport } from './routes/login.{-$sub}'
 import { Route as ManagerChar123SubChar125RouteImport } from './routes/manager.{-$sub}'
@@ -43,7 +38,6 @@ import { Route as RefundsChar123SubChar125RouteImport } from './routes/refunds.{
 import { Route as ReportsChar123SubChar125RouteImport } from './routes/reports.{-$sub}'
 import { Route as SettingsChar123SubChar125RouteImport } from './routes/settings.{-$sub}'
 import { Route as SetupChar123SubChar125RouteImport } from './routes/setup.{-$sub}'
-import { Route as StaysChar123SubChar125RouteImport } from './routes/stays.{-$sub}'
 import { Route as StockChar123SubChar125RouteImport } from './routes/stock.{-$sub}'
 import { Route as SupportChar123SubChar125RouteImport } from './routes/support.{-$sub}'
 import { Route as TablesChar123SubChar125RouteImport } from './routes/tables.{-$sub}'
@@ -51,19 +45,10 @@ import { Route as TermsChar123SubChar125RouteImport } from './routes/terms.{-$su
 import { Route as WaiterChar123SubChar125RouteImport } from './routes/waiter.{-$sub}'
 import { Route as XtsyPosChar123SubChar125RouteImport } from './routes/xtsy-pos.{-$sub}'
 import { Route as BistroTabBistroChar123SubChar125RouteImport } from './routes/_bistro.tab-bistro.{-$sub}'
-import { Route as HostelLoginChar123SubChar125RouteImport } from './routes/hostel.login.{-$sub}'
-import { Route as HotelLoginChar123SubChar125RouteImport } from './routes/hotel.login.{-$sub}'
-import { Route as ResortLoginChar123SubChar125RouteImport } from './routes/resort.login.{-$sub}'
 import { Route as RestaurantLoginChar123SubChar125RouteImport } from './routes/restaurant.login.{-$sub}'
-import { Route as StaysBookingsChar123SubChar125RouteImport } from './routes/stays.bookings.{-$sub}'
-import { Route as StaysPropertyChar123SubChar125RouteImport } from './routes/stays.property.{-$sub}'
-import { Route as StaysRatesChar123SubChar125RouteImport } from './routes/stays.rates.{-$sub}'
-import { Route as StaysReportsChar123SubChar125RouteImport } from './routes/stays.reports.{-$sub}'
-import { Route as TourismLoginChar123SubChar125RouteImport } from './routes/tourism.login.{-$sub}'
 import { Route as BistroTabBistroGiftCardsChar123SubChar125RouteImport } from './routes/_bistro.tab-bistro.gift-cards.{-$sub}'
 import { Route as BistroTabBistroMenuChar123SubChar125RouteImport } from './routes/_bistro.tab-bistro.menu.{-$sub}'
 import { Route as BistroTabBistroVisitChar123SubChar125RouteImport } from './routes/_bistro.tab-bistro.visit.{-$sub}'
-import { Route as ApiSandboxV1SplatRouteImport } from './routes/api.sandbox.v1.$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -84,29 +69,14 @@ const HostelPosRoute = HostelPosRouteImport.update({
   path: '/hostel-pos',
   getParentRoute: () => rootRouteImport,
 } as any)
-const HostelposRoute = HostelposRouteImport.update({
-  id: '/hostelpos',
-  path: '/hostelpos',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const HotelPosRoute = HotelPosRouteImport.update({
   id: '/hotel-pos',
   path: '/hotel-pos',
   getParentRoute: () => rootRouteImport,
 } as any)
-const HotelposRoute = HotelposRouteImport.update({
-  id: '/hotelpos',
-  path: '/hotelpos',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ResortPosRoute = ResortPosRouteImport.update({
   id: '/resort-pos',
   path: '/resort-pos',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ResortposRoute = ResortposRouteImport.update({
-  id: '/resortpos',
-  path: '/resortpos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RestaurantPosRoute = RestaurantPosRouteImport.update({
@@ -132,11 +102,6 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 const TourismPosRoute = TourismPosRouteImport.update({
   id: '/tourism-pos',
   path: '/tourism-pos',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TourismposRoute = TourismposRouteImport.update({
-  id: '/tourismpos',
-  path: '/tourismpos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AccountsChar123SubChar125Route =
@@ -176,12 +141,6 @@ const DashboardChar123SubChar125Route =
   DashboardChar123SubChar125RouteImport.update({
     id: '/dashboard/{-$sub}',
     path: '/dashboard/{-$sub}',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const FrontDeskChar123SubChar125Route =
-  FrontDeskChar123SubChar125RouteImport.update({
-    id: '/front-desk/{-$sub}',
-    path: '/front-desk/{-$sub}',
     getParentRoute: () => rootRouteImport,
   } as any)
 const KitchenChar123SubChar125Route =
@@ -246,11 +205,6 @@ const SetupChar123SubChar125Route = SetupChar123SubChar125RouteImport.update({
   path: '/setup/{-$sub}',
   getParentRoute: () => rootRouteImport,
 } as any)
-const StaysChar123SubChar125Route = StaysChar123SubChar125RouteImport.update({
-  id: '/stays/{-$sub}',
-  path: '/stays/{-$sub}',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const StockChar123SubChar125Route = StockChar123SubChar125RouteImport.update({
   id: '/stock/{-$sub}',
   path: '/stock/{-$sub}',
@@ -289,58 +243,10 @@ const BistroTabBistroChar123SubChar125Route =
     path: '/tab-bistro/{-$sub}',
     getParentRoute: () => BistroRoute,
   } as any)
-const HostelLoginChar123SubChar125Route =
-  HostelLoginChar123SubChar125RouteImport.update({
-    id: '/hostel/login/{-$sub}',
-    path: '/hostel/login/{-$sub}',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const HotelLoginChar123SubChar125Route =
-  HotelLoginChar123SubChar125RouteImport.update({
-    id: '/hotel/login/{-$sub}',
-    path: '/hotel/login/{-$sub}',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ResortLoginChar123SubChar125Route =
-  ResortLoginChar123SubChar125RouteImport.update({
-    id: '/resort/login/{-$sub}',
-    path: '/resort/login/{-$sub}',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const RestaurantLoginChar123SubChar125Route =
   RestaurantLoginChar123SubChar125RouteImport.update({
     id: '/restaurant/login/{-$sub}',
     path: '/restaurant/login/{-$sub}',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const StaysBookingsChar123SubChar125Route =
-  StaysBookingsChar123SubChar125RouteImport.update({
-    id: '/stays/bookings/{-$sub}',
-    path: '/stays/bookings/{-$sub}',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const StaysPropertyChar123SubChar125Route =
-  StaysPropertyChar123SubChar125RouteImport.update({
-    id: '/stays/property/{-$sub}',
-    path: '/stays/property/{-$sub}',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const StaysRatesChar123SubChar125Route =
-  StaysRatesChar123SubChar125RouteImport.update({
-    id: '/stays/rates/{-$sub}',
-    path: '/stays/rates/{-$sub}',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const StaysReportsChar123SubChar125Route =
-  StaysReportsChar123SubChar125RouteImport.update({
-    id: '/stays/reports/{-$sub}',
-    path: '/stays/reports/{-$sub}',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const TourismLoginChar123SubChar125Route =
-  TourismLoginChar123SubChar125RouteImport.update({
-    id: '/tourism/login/{-$sub}',
-    path: '/tourism/login/{-$sub}',
     getParentRoute: () => rootRouteImport,
   } as any)
 const BistroTabBistroGiftCardsChar123SubChar125Route =
@@ -361,27 +267,18 @@ const BistroTabBistroVisitChar123SubChar125Route =
     path: '/tab-bistro/visit/{-$sub}',
     getParentRoute: () => BistroRoute,
   } as any)
-const ApiSandboxV1SplatRoute = ApiSandboxV1SplatRouteImport.update({
-  id: '/api/sandbox/v1/$',
-  path: '/api/sandbox/v1/$',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/homepage': typeof HomepageRoute
   '/hostel-pos': typeof HostelPosRoute
-  '/hostelpos': typeof HostelposRoute
   '/hotel-pos': typeof HotelPosRoute
-  '/hotelpos': typeof HotelposRoute
   '/resort-pos': typeof ResortPosRoute
-  '/resortpos': typeof ResortposRoute
   '/restaurant-pos': typeof RestaurantPosRoute
   '/restaurantpos': typeof RestaurantposRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tourism-pos': typeof TourismPosRoute
-  '/tourismpos': typeof TourismposRoute
   '/accounts/{-$sub}': typeof AccountsChar123SubChar125Route
   '/auth/{-$sub}': typeof AuthChar123SubChar125Route
   '/book/$slug': typeof BookSlugRoute
@@ -389,7 +286,6 @@ export interface FileRoutesByFullPath {
   '/console/{-$sub}': typeof ConsoleChar123SubChar125Route
   '/customers/{-$sub}': typeof CustomersChar123SubChar125Route
   '/dashboard/{-$sub}': typeof DashboardChar123SubChar125Route
-  '/front-desk/{-$sub}': typeof FrontDeskChar123SubChar125Route
   '/kitchen/{-$sub}': typeof KitchenChar123SubChar125Route
   '/login/{-$sub}': typeof LoginChar123SubChar125Route
   '/manager/{-$sub}': typeof ManagerChar123SubChar125Route
@@ -401,7 +297,6 @@ export interface FileRoutesByFullPath {
   '/reports/{-$sub}': typeof ReportsChar123SubChar125Route
   '/settings/{-$sub}': typeof SettingsChar123SubChar125Route
   '/setup/{-$sub}': typeof SetupChar123SubChar125Route
-  '/stays/{-$sub}': typeof StaysChar123SubChar125Route
   '/stock/{-$sub}': typeof StockChar123SubChar125Route
   '/support/{-$sub}': typeof SupportChar123SubChar125Route
   '/tables/{-$sub}': typeof TablesChar123SubChar125Route
@@ -409,35 +304,22 @@ export interface FileRoutesByFullPath {
   '/waiter/{-$sub}': typeof WaiterChar123SubChar125Route
   '/xtsy-pos/{-$sub}': typeof XtsyPosChar123SubChar125Route
   '/tab-bistro/{-$sub}': typeof BistroTabBistroChar123SubChar125Route
-  '/hostel/login/{-$sub}': typeof HostelLoginChar123SubChar125Route
-  '/hotel/login/{-$sub}': typeof HotelLoginChar123SubChar125Route
-  '/resort/login/{-$sub}': typeof ResortLoginChar123SubChar125Route
   '/restaurant/login/{-$sub}': typeof RestaurantLoginChar123SubChar125Route
-  '/stays/bookings/{-$sub}': typeof StaysBookingsChar123SubChar125Route
-  '/stays/property/{-$sub}': typeof StaysPropertyChar123SubChar125Route
-  '/stays/rates/{-$sub}': typeof StaysRatesChar123SubChar125Route
-  '/stays/reports/{-$sub}': typeof StaysReportsChar123SubChar125Route
-  '/tourism/login/{-$sub}': typeof TourismLoginChar123SubChar125Route
   '/tab-bistro/gift-cards/{-$sub}': typeof BistroTabBistroGiftCardsChar123SubChar125Route
   '/tab-bistro/menu/{-$sub}': typeof BistroTabBistroMenuChar123SubChar125Route
   '/tab-bistro/visit/{-$sub}': typeof BistroTabBistroVisitChar123SubChar125Route
-  '/api/sandbox/v1/$': typeof ApiSandboxV1SplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/homepage': typeof HomepageRoute
   '/hostel-pos': typeof HostelPosRoute
-  '/hostelpos': typeof HostelposRoute
   '/hotel-pos': typeof HotelPosRoute
-  '/hotelpos': typeof HotelposRoute
   '/resort-pos': typeof ResortPosRoute
-  '/resortpos': typeof ResortposRoute
   '/restaurant-pos': typeof RestaurantPosRoute
   '/restaurantpos': typeof RestaurantposRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tourism-pos': typeof TourismPosRoute
-  '/tourismpos': typeof TourismposRoute
   '/accounts/{-$sub}': typeof AccountsChar123SubChar125Route
   '/auth/{-$sub}': typeof AuthChar123SubChar125Route
   '/book/$slug': typeof BookSlugRoute
@@ -445,7 +327,6 @@ export interface FileRoutesByTo {
   '/console/{-$sub}': typeof ConsoleChar123SubChar125Route
   '/customers/{-$sub}': typeof CustomersChar123SubChar125Route
   '/dashboard/{-$sub}': typeof DashboardChar123SubChar125Route
-  '/front-desk/{-$sub}': typeof FrontDeskChar123SubChar125Route
   '/kitchen/{-$sub}': typeof KitchenChar123SubChar125Route
   '/login/{-$sub}': typeof LoginChar123SubChar125Route
   '/manager/{-$sub}': typeof ManagerChar123SubChar125Route
@@ -457,7 +338,6 @@ export interface FileRoutesByTo {
   '/reports/{-$sub}': typeof ReportsChar123SubChar125Route
   '/settings/{-$sub}': typeof SettingsChar123SubChar125Route
   '/setup/{-$sub}': typeof SetupChar123SubChar125Route
-  '/stays/{-$sub}': typeof StaysChar123SubChar125Route
   '/stock/{-$sub}': typeof StockChar123SubChar125Route
   '/support/{-$sub}': typeof SupportChar123SubChar125Route
   '/tables/{-$sub}': typeof TablesChar123SubChar125Route
@@ -465,19 +345,10 @@ export interface FileRoutesByTo {
   '/waiter/{-$sub}': typeof WaiterChar123SubChar125Route
   '/xtsy-pos/{-$sub}': typeof XtsyPosChar123SubChar125Route
   '/tab-bistro/{-$sub}': typeof BistroTabBistroChar123SubChar125Route
-  '/hostel/login/{-$sub}': typeof HostelLoginChar123SubChar125Route
-  '/hotel/login/{-$sub}': typeof HotelLoginChar123SubChar125Route
-  '/resort/login/{-$sub}': typeof ResortLoginChar123SubChar125Route
   '/restaurant/login/{-$sub}': typeof RestaurantLoginChar123SubChar125Route
-  '/stays/bookings/{-$sub}': typeof StaysBookingsChar123SubChar125Route
-  '/stays/property/{-$sub}': typeof StaysPropertyChar123SubChar125Route
-  '/stays/rates/{-$sub}': typeof StaysRatesChar123SubChar125Route
-  '/stays/reports/{-$sub}': typeof StaysReportsChar123SubChar125Route
-  '/tourism/login/{-$sub}': typeof TourismLoginChar123SubChar125Route
   '/tab-bistro/gift-cards/{-$sub}': typeof BistroTabBistroGiftCardsChar123SubChar125Route
   '/tab-bistro/menu/{-$sub}': typeof BistroTabBistroMenuChar123SubChar125Route
   '/tab-bistro/visit/{-$sub}': typeof BistroTabBistroVisitChar123SubChar125Route
-  '/api/sandbox/v1/$': typeof ApiSandboxV1SplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -485,17 +356,13 @@ export interface FileRoutesById {
   '/_bistro': typeof BistroRouteWithChildren
   '/homepage': typeof HomepageRoute
   '/hostel-pos': typeof HostelPosRoute
-  '/hostelpos': typeof HostelposRoute
   '/hotel-pos': typeof HotelPosRoute
-  '/hotelpos': typeof HotelposRoute
   '/resort-pos': typeof ResortPosRoute
-  '/resortpos': typeof ResortposRoute
   '/restaurant-pos': typeof RestaurantPosRoute
   '/restaurantpos': typeof RestaurantposRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tourism-pos': typeof TourismPosRoute
-  '/tourismpos': typeof TourismposRoute
   '/accounts/{-$sub}': typeof AccountsChar123SubChar125Route
   '/auth/{-$sub}': typeof AuthChar123SubChar125Route
   '/book/$slug': typeof BookSlugRoute
@@ -503,7 +370,6 @@ export interface FileRoutesById {
   '/console/{-$sub}': typeof ConsoleChar123SubChar125Route
   '/customers/{-$sub}': typeof CustomersChar123SubChar125Route
   '/dashboard/{-$sub}': typeof DashboardChar123SubChar125Route
-  '/front-desk/{-$sub}': typeof FrontDeskChar123SubChar125Route
   '/kitchen/{-$sub}': typeof KitchenChar123SubChar125Route
   '/login/{-$sub}': typeof LoginChar123SubChar125Route
   '/manager/{-$sub}': typeof ManagerChar123SubChar125Route
@@ -515,7 +381,6 @@ export interface FileRoutesById {
   '/reports/{-$sub}': typeof ReportsChar123SubChar125Route
   '/settings/{-$sub}': typeof SettingsChar123SubChar125Route
   '/setup/{-$sub}': typeof SetupChar123SubChar125Route
-  '/stays/{-$sub}': typeof StaysChar123SubChar125Route
   '/stock/{-$sub}': typeof StockChar123SubChar125Route
   '/support/{-$sub}': typeof SupportChar123SubChar125Route
   '/tables/{-$sub}': typeof TablesChar123SubChar125Route
@@ -523,19 +388,10 @@ export interface FileRoutesById {
   '/waiter/{-$sub}': typeof WaiterChar123SubChar125Route
   '/xtsy-pos/{-$sub}': typeof XtsyPosChar123SubChar125Route
   '/_bistro/tab-bistro/{-$sub}': typeof BistroTabBistroChar123SubChar125Route
-  '/hostel/login/{-$sub}': typeof HostelLoginChar123SubChar125Route
-  '/hotel/login/{-$sub}': typeof HotelLoginChar123SubChar125Route
-  '/resort/login/{-$sub}': typeof ResortLoginChar123SubChar125Route
   '/restaurant/login/{-$sub}': typeof RestaurantLoginChar123SubChar125Route
-  '/stays/bookings/{-$sub}': typeof StaysBookingsChar123SubChar125Route
-  '/stays/property/{-$sub}': typeof StaysPropertyChar123SubChar125Route
-  '/stays/rates/{-$sub}': typeof StaysRatesChar123SubChar125Route
-  '/stays/reports/{-$sub}': typeof StaysReportsChar123SubChar125Route
-  '/tourism/login/{-$sub}': typeof TourismLoginChar123SubChar125Route
   '/_bistro/tab-bistro/gift-cards/{-$sub}': typeof BistroTabBistroGiftCardsChar123SubChar125Route
   '/_bistro/tab-bistro/menu/{-$sub}': typeof BistroTabBistroMenuChar123SubChar125Route
   '/_bistro/tab-bistro/visit/{-$sub}': typeof BistroTabBistroVisitChar123SubChar125Route
-  '/api/sandbox/v1/$': typeof ApiSandboxV1SplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -543,17 +399,13 @@ export interface FileRouteTypes {
     | '/'
     | '/homepage'
     | '/hostel-pos'
-    | '/hostelpos'
     | '/hotel-pos'
-    | '/hotelpos'
     | '/resort-pos'
-    | '/resortpos'
     | '/restaurant-pos'
     | '/restaurantpos'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/tourism-pos'
-    | '/tourismpos'
     | '/accounts/{-$sub}'
     | '/auth/{-$sub}'
     | '/book/$slug'
@@ -561,7 +413,6 @@ export interface FileRouteTypes {
     | '/console/{-$sub}'
     | '/customers/{-$sub}'
     | '/dashboard/{-$sub}'
-    | '/front-desk/{-$sub}'
     | '/kitchen/{-$sub}'
     | '/login/{-$sub}'
     | '/manager/{-$sub}'
@@ -573,7 +424,6 @@ export interface FileRouteTypes {
     | '/reports/{-$sub}'
     | '/settings/{-$sub}'
     | '/setup/{-$sub}'
-    | '/stays/{-$sub}'
     | '/stock/{-$sub}'
     | '/support/{-$sub}'
     | '/tables/{-$sub}'
@@ -581,35 +431,22 @@ export interface FileRouteTypes {
     | '/waiter/{-$sub}'
     | '/xtsy-pos/{-$sub}'
     | '/tab-bistro/{-$sub}'
-    | '/hostel/login/{-$sub}'
-    | '/hotel/login/{-$sub}'
-    | '/resort/login/{-$sub}'
     | '/restaurant/login/{-$sub}'
-    | '/stays/bookings/{-$sub}'
-    | '/stays/property/{-$sub}'
-    | '/stays/rates/{-$sub}'
-    | '/stays/reports/{-$sub}'
-    | '/tourism/login/{-$sub}'
     | '/tab-bistro/gift-cards/{-$sub}'
     | '/tab-bistro/menu/{-$sub}'
     | '/tab-bistro/visit/{-$sub}'
-    | '/api/sandbox/v1/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/homepage'
     | '/hostel-pos'
-    | '/hostelpos'
     | '/hotel-pos'
-    | '/hotelpos'
     | '/resort-pos'
-    | '/resortpos'
     | '/restaurant-pos'
     | '/restaurantpos'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/tourism-pos'
-    | '/tourismpos'
     | '/accounts/{-$sub}'
     | '/auth/{-$sub}'
     | '/book/$slug'
@@ -617,7 +454,6 @@ export interface FileRouteTypes {
     | '/console/{-$sub}'
     | '/customers/{-$sub}'
     | '/dashboard/{-$sub}'
-    | '/front-desk/{-$sub}'
     | '/kitchen/{-$sub}'
     | '/login/{-$sub}'
     | '/manager/{-$sub}'
@@ -629,7 +465,6 @@ export interface FileRouteTypes {
     | '/reports/{-$sub}'
     | '/settings/{-$sub}'
     | '/setup/{-$sub}'
-    | '/stays/{-$sub}'
     | '/stock/{-$sub}'
     | '/support/{-$sub}'
     | '/tables/{-$sub}'
@@ -637,36 +472,23 @@ export interface FileRouteTypes {
     | '/waiter/{-$sub}'
     | '/xtsy-pos/{-$sub}'
     | '/tab-bistro/{-$sub}'
-    | '/hostel/login/{-$sub}'
-    | '/hotel/login/{-$sub}'
-    | '/resort/login/{-$sub}'
     | '/restaurant/login/{-$sub}'
-    | '/stays/bookings/{-$sub}'
-    | '/stays/property/{-$sub}'
-    | '/stays/rates/{-$sub}'
-    | '/stays/reports/{-$sub}'
-    | '/tourism/login/{-$sub}'
     | '/tab-bistro/gift-cards/{-$sub}'
     | '/tab-bistro/menu/{-$sub}'
     | '/tab-bistro/visit/{-$sub}'
-    | '/api/sandbox/v1/$'
   id:
     | '__root__'
     | '/'
     | '/_bistro'
     | '/homepage'
     | '/hostel-pos'
-    | '/hostelpos'
     | '/hotel-pos'
-    | '/hotelpos'
     | '/resort-pos'
-    | '/resortpos'
     | '/restaurant-pos'
     | '/restaurantpos'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/tourism-pos'
-    | '/tourismpos'
     | '/accounts/{-$sub}'
     | '/auth/{-$sub}'
     | '/book/$slug'
@@ -674,7 +496,6 @@ export interface FileRouteTypes {
     | '/console/{-$sub}'
     | '/customers/{-$sub}'
     | '/dashboard/{-$sub}'
-    | '/front-desk/{-$sub}'
     | '/kitchen/{-$sub}'
     | '/login/{-$sub}'
     | '/manager/{-$sub}'
@@ -686,7 +507,6 @@ export interface FileRouteTypes {
     | '/reports/{-$sub}'
     | '/settings/{-$sub}'
     | '/setup/{-$sub}'
-    | '/stays/{-$sub}'
     | '/stock/{-$sub}'
     | '/support/{-$sub}'
     | '/tables/{-$sub}'
@@ -694,19 +514,10 @@ export interface FileRouteTypes {
     | '/waiter/{-$sub}'
     | '/xtsy-pos/{-$sub}'
     | '/_bistro/tab-bistro/{-$sub}'
-    | '/hostel/login/{-$sub}'
-    | '/hotel/login/{-$sub}'
-    | '/resort/login/{-$sub}'
     | '/restaurant/login/{-$sub}'
-    | '/stays/bookings/{-$sub}'
-    | '/stays/property/{-$sub}'
-    | '/stays/rates/{-$sub}'
-    | '/stays/reports/{-$sub}'
-    | '/tourism/login/{-$sub}'
     | '/_bistro/tab-bistro/gift-cards/{-$sub}'
     | '/_bistro/tab-bistro/menu/{-$sub}'
     | '/_bistro/tab-bistro/visit/{-$sub}'
-    | '/api/sandbox/v1/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -714,17 +525,13 @@ export interface RootRouteChildren {
   BistroRoute: typeof BistroRouteWithChildren
   HomepageRoute: typeof HomepageRoute
   HostelPosRoute: typeof HostelPosRoute
-  HostelposRoute: typeof HostelposRoute
   HotelPosRoute: typeof HotelPosRoute
-  HotelposRoute: typeof HotelposRoute
   ResortPosRoute: typeof ResortPosRoute
-  ResortposRoute: typeof ResortposRoute
   RestaurantPosRoute: typeof RestaurantPosRoute
   RestaurantposRoute: typeof RestaurantposRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TourismPosRoute: typeof TourismPosRoute
-  TourismposRoute: typeof TourismposRoute
   AccountsChar123SubChar125Route: typeof AccountsChar123SubChar125Route
   AuthChar123SubChar125Route: typeof AuthChar123SubChar125Route
   BookSlugRoute: typeof BookSlugRoute
@@ -732,7 +539,6 @@ export interface RootRouteChildren {
   ConsoleChar123SubChar125Route: typeof ConsoleChar123SubChar125Route
   CustomersChar123SubChar125Route: typeof CustomersChar123SubChar125Route
   DashboardChar123SubChar125Route: typeof DashboardChar123SubChar125Route
-  FrontDeskChar123SubChar125Route: typeof FrontDeskChar123SubChar125Route
   KitchenChar123SubChar125Route: typeof KitchenChar123SubChar125Route
   LoginChar123SubChar125Route: typeof LoginChar123SubChar125Route
   ManagerChar123SubChar125Route: typeof ManagerChar123SubChar125Route
@@ -744,23 +550,13 @@ export interface RootRouteChildren {
   ReportsChar123SubChar125Route: typeof ReportsChar123SubChar125Route
   SettingsChar123SubChar125Route: typeof SettingsChar123SubChar125Route
   SetupChar123SubChar125Route: typeof SetupChar123SubChar125Route
-  StaysChar123SubChar125Route: typeof StaysChar123SubChar125Route
   StockChar123SubChar125Route: typeof StockChar123SubChar125Route
   SupportChar123SubChar125Route: typeof SupportChar123SubChar125Route
   TablesChar123SubChar125Route: typeof TablesChar123SubChar125Route
   TermsChar123SubChar125Route: typeof TermsChar123SubChar125Route
   WaiterChar123SubChar125Route: typeof WaiterChar123SubChar125Route
   XtsyPosChar123SubChar125Route: typeof XtsyPosChar123SubChar125Route
-  HostelLoginChar123SubChar125Route: typeof HostelLoginChar123SubChar125Route
-  HotelLoginChar123SubChar125Route: typeof HotelLoginChar123SubChar125Route
-  ResortLoginChar123SubChar125Route: typeof ResortLoginChar123SubChar125Route
   RestaurantLoginChar123SubChar125Route: typeof RestaurantLoginChar123SubChar125Route
-  StaysBookingsChar123SubChar125Route: typeof StaysBookingsChar123SubChar125Route
-  StaysPropertyChar123SubChar125Route: typeof StaysPropertyChar123SubChar125Route
-  StaysRatesChar123SubChar125Route: typeof StaysRatesChar123SubChar125Route
-  StaysReportsChar123SubChar125Route: typeof StaysReportsChar123SubChar125Route
-  TourismLoginChar123SubChar125Route: typeof TourismLoginChar123SubChar125Route
-  ApiSandboxV1SplatRoute: typeof ApiSandboxV1SplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -793,13 +589,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HostelPosRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/hostelpos': {
-      id: '/hostelpos'
-      path: '/hostelpos'
-      fullPath: '/hostelpos'
-      preLoaderRoute: typeof HostelposRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/hotel-pos': {
       id: '/hotel-pos'
       path: '/hotel-pos'
@@ -807,25 +596,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HotelPosRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/hotelpos': {
-      id: '/hotelpos'
-      path: '/hotelpos'
-      fullPath: '/hotelpos'
-      preLoaderRoute: typeof HotelposRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/resort-pos': {
       id: '/resort-pos'
       path: '/resort-pos'
       fullPath: '/resort-pos'
       preLoaderRoute: typeof ResortPosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/resortpos': {
-      id: '/resortpos'
-      path: '/resortpos'
-      fullPath: '/resortpos'
-      preLoaderRoute: typeof ResortposRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/restaurant-pos': {
@@ -861,13 +636,6 @@ declare module '@tanstack/react-router' {
       path: '/tourism-pos'
       fullPath: '/tourism-pos'
       preLoaderRoute: typeof TourismPosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/tourismpos': {
-      id: '/tourismpos'
-      path: '/tourismpos'
-      fullPath: '/tourismpos'
-      preLoaderRoute: typeof TourismposRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/accounts/{-$sub}': {
@@ -917,13 +685,6 @@ declare module '@tanstack/react-router' {
       path: '/dashboard/{-$sub}'
       fullPath: '/dashboard/{-$sub}'
       preLoaderRoute: typeof DashboardChar123SubChar125RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/front-desk/{-$sub}': {
-      id: '/front-desk/{-$sub}'
-      path: '/front-desk/{-$sub}'
-      fullPath: '/front-desk/{-$sub}'
-      preLoaderRoute: typeof FrontDeskChar123SubChar125RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/kitchen/{-$sub}': {
@@ -1003,13 +764,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SetupChar123SubChar125RouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/stays/{-$sub}': {
-      id: '/stays/{-$sub}'
-      path: '/stays/{-$sub}'
-      fullPath: '/stays/{-$sub}'
-      preLoaderRoute: typeof StaysChar123SubChar125RouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/stock/{-$sub}': {
       id: '/stock/{-$sub}'
       path: '/stock/{-$sub}'
@@ -1059,67 +813,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BistroTabBistroChar123SubChar125RouteImport
       parentRoute: typeof BistroRoute
     }
-    '/hostel/login/{-$sub}': {
-      id: '/hostel/login/{-$sub}'
-      path: '/hostel/login/{-$sub}'
-      fullPath: '/hostel/login/{-$sub}'
-      preLoaderRoute: typeof HostelLoginChar123SubChar125RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/hotel/login/{-$sub}': {
-      id: '/hotel/login/{-$sub}'
-      path: '/hotel/login/{-$sub}'
-      fullPath: '/hotel/login/{-$sub}'
-      preLoaderRoute: typeof HotelLoginChar123SubChar125RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/resort/login/{-$sub}': {
-      id: '/resort/login/{-$sub}'
-      path: '/resort/login/{-$sub}'
-      fullPath: '/resort/login/{-$sub}'
-      preLoaderRoute: typeof ResortLoginChar123SubChar125RouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/restaurant/login/{-$sub}': {
       id: '/restaurant/login/{-$sub}'
       path: '/restaurant/login/{-$sub}'
       fullPath: '/restaurant/login/{-$sub}'
       preLoaderRoute: typeof RestaurantLoginChar123SubChar125RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/stays/bookings/{-$sub}': {
-      id: '/stays/bookings/{-$sub}'
-      path: '/stays/bookings/{-$sub}'
-      fullPath: '/stays/bookings/{-$sub}'
-      preLoaderRoute: typeof StaysBookingsChar123SubChar125RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/stays/property/{-$sub}': {
-      id: '/stays/property/{-$sub}'
-      path: '/stays/property/{-$sub}'
-      fullPath: '/stays/property/{-$sub}'
-      preLoaderRoute: typeof StaysPropertyChar123SubChar125RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/stays/rates/{-$sub}': {
-      id: '/stays/rates/{-$sub}'
-      path: '/stays/rates/{-$sub}'
-      fullPath: '/stays/rates/{-$sub}'
-      preLoaderRoute: typeof StaysRatesChar123SubChar125RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/stays/reports/{-$sub}': {
-      id: '/stays/reports/{-$sub}'
-      path: '/stays/reports/{-$sub}'
-      fullPath: '/stays/reports/{-$sub}'
-      preLoaderRoute: typeof StaysReportsChar123SubChar125RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/tourism/login/{-$sub}': {
-      id: '/tourism/login/{-$sub}'
-      path: '/tourism/login/{-$sub}'
-      fullPath: '/tourism/login/{-$sub}'
-      preLoaderRoute: typeof TourismLoginChar123SubChar125RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_bistro/tab-bistro/gift-cards/{-$sub}': {
@@ -1142,13 +840,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/tab-bistro/visit/{-$sub}'
       preLoaderRoute: typeof BistroTabBistroVisitChar123SubChar125RouteImport
       parentRoute: typeof BistroRoute
-    }
-    '/api/sandbox/v1/$': {
-      id: '/api/sandbox/v1/$'
-      path: '/api/sandbox/v1/$'
-      fullPath: '/api/sandbox/v1/$'
-      preLoaderRoute: typeof ApiSandboxV1SplatRouteImport
-      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -1178,17 +869,13 @@ const rootRouteChildren: RootRouteChildren = {
   BistroRoute: BistroRouteWithChildren,
   HomepageRoute: HomepageRoute,
   HostelPosRoute: HostelPosRoute,
-  HostelposRoute: HostelposRoute,
   HotelPosRoute: HotelPosRoute,
-  HotelposRoute: HotelposRoute,
   ResortPosRoute: ResortPosRoute,
-  ResortposRoute: ResortposRoute,
   RestaurantPosRoute: RestaurantPosRoute,
   RestaurantposRoute: RestaurantposRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TourismPosRoute: TourismPosRoute,
-  TourismposRoute: TourismposRoute,
   AccountsChar123SubChar125Route: AccountsChar123SubChar125Route,
   AuthChar123SubChar125Route: AuthChar123SubChar125Route,
   BookSlugRoute: BookSlugRoute,
@@ -1196,7 +883,6 @@ const rootRouteChildren: RootRouteChildren = {
   ConsoleChar123SubChar125Route: ConsoleChar123SubChar125Route,
   CustomersChar123SubChar125Route: CustomersChar123SubChar125Route,
   DashboardChar123SubChar125Route: DashboardChar123SubChar125Route,
-  FrontDeskChar123SubChar125Route: FrontDeskChar123SubChar125Route,
   KitchenChar123SubChar125Route: KitchenChar123SubChar125Route,
   LoginChar123SubChar125Route: LoginChar123SubChar125Route,
   ManagerChar123SubChar125Route: ManagerChar123SubChar125Route,
@@ -1208,23 +894,13 @@ const rootRouteChildren: RootRouteChildren = {
   ReportsChar123SubChar125Route: ReportsChar123SubChar125Route,
   SettingsChar123SubChar125Route: SettingsChar123SubChar125Route,
   SetupChar123SubChar125Route: SetupChar123SubChar125Route,
-  StaysChar123SubChar125Route: StaysChar123SubChar125Route,
   StockChar123SubChar125Route: StockChar123SubChar125Route,
   SupportChar123SubChar125Route: SupportChar123SubChar125Route,
   TablesChar123SubChar125Route: TablesChar123SubChar125Route,
   TermsChar123SubChar125Route: TermsChar123SubChar125Route,
   WaiterChar123SubChar125Route: WaiterChar123SubChar125Route,
   XtsyPosChar123SubChar125Route: XtsyPosChar123SubChar125Route,
-  HostelLoginChar123SubChar125Route: HostelLoginChar123SubChar125Route,
-  HotelLoginChar123SubChar125Route: HotelLoginChar123SubChar125Route,
-  ResortLoginChar123SubChar125Route: ResortLoginChar123SubChar125Route,
   RestaurantLoginChar123SubChar125Route: RestaurantLoginChar123SubChar125Route,
-  StaysBookingsChar123SubChar125Route: StaysBookingsChar123SubChar125Route,
-  StaysPropertyChar123SubChar125Route: StaysPropertyChar123SubChar125Route,
-  StaysRatesChar123SubChar125Route: StaysRatesChar123SubChar125Route,
-  StaysReportsChar123SubChar125Route: StaysReportsChar123SubChar125Route,
-  TourismLoginChar123SubChar125Route: TourismLoginChar123SubChar125Route,
-  ApiSandboxV1SplatRoute: ApiSandboxV1SplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

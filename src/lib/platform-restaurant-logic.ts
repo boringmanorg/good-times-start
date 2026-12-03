@@ -6,15 +6,14 @@
  * and so model-specific features can key off it later.
  */
 
-export type BusinessModel = "restaurant" | "fine_dine" | "cafe" | "cloud_kitchen" | "hotel" | "hostel";
+export type BusinessModel = "restaurant" | "fine_dine" | "cafe" | "cloud_kitchen" | "hotel";
 
 export const BUSINESS_MODELS: { v: BusinessModel; l: string }[] = [
   { v: "restaurant", l: "Restaurant" },
   { v: "fine_dine", l: "Fine Dine" },
   { v: "cafe", l: "Café" },
   { v: "cloud_kitchen", l: "Cloud Kitchen" },
-  { v: "hotel", l: "Hotel & Resort" },
-  { v: "hostel", l: "Hostel" },
+  { v: "hotel", l: "Hotel or resort restaurant" },
 ];
 
 export const isBusinessModel = (v: string): v is BusinessModel => BUSINESS_MODELS.some((m) => m.v === v);
@@ -25,31 +24,9 @@ export const ONBOARDING_PLANS = ["basic", "pro"] as const;
 export type OnboardingPlan = (typeof ONBOARDING_PLANS)[number];
 export const isOnboardingPlan = (v: string): v is OnboardingPlan => (ONBOARDING_PLANS as readonly string[]).includes(v);
 
-/**
- * Hotel / Hostel / Resort POS have their own plans. Until stay prices are set (owner's decision,
- * 27 Nov 2026), they are onboarded only on the complimentary pilot plan: front desk, channel
- * manager and the café's billing. Never on the restaurant price list.
- */
-export const STAY_PILOT_PLAN = "stay_pilot";
-const STAY_PRODUCT_IDS = ["hotel_pos", "resort_pos", "hostel_pos"];
-export const isStayProduct = (product: string | undefined) => !!product && STAY_PRODUCT_IDS.includes(product);
-/** Retired Hostel POS price plans (no longer sold since 3 Dec 2026). */
-export const HOSTEL_PLAN_IDS = ["hostel_essential", "hostel_connect", "hostel_group"] as const;
-
-export function onboardingPlansFor(product: string | undefined): readonly string[] {
-  return isStayProduct(product) ? [STAY_PILOT_PLAN] : ONBOARDING_PLANS;
-}
-
-/**
- * May an outlet of this product be onboarded on this plan? Restaurants: Basic or Pro.
- * Stay products: the pilot plan (Hostel POS) or any plan of the product's own (hostel_*, hotel_*,
- * resort_*), so new prices set in the console can be used straight away.
- */
-export function planFitsProduct(planId: string, product: string | undefined): boolean {
-  if (!isStayProduct(product)) return isOnboardingPlan(planId);
-  const prefix = product === "hotel_pos" ? "hotel_" : product === "resort_pos" ? "resort_" : "hostel_";
-  return (product === "hostel_pos" && planId === STAY_PILOT_PLAN) || planId.startsWith(prefix);
-}
+/** Only Restaurant POS is onboarded (3 Dec 2026): Basic or Pro. Hostel POS is a website-only pilot. */
+export const onboardingPlansFor = (_product?: string): readonly string[] => ONBOARDING_PLANS;
+export const planFitsProduct = (planId: string, _product?: string): boolean => isOnboardingPlan(planId);
 
 /** The QR address as stored: trimmed, lower case; empty means none yet. */
 export const cleanSlug = (text: string) => text.trim().toLowerCase();
