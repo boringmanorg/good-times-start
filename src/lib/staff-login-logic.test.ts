@@ -173,7 +173,7 @@ describe("internal logins", () => {
   it("checks new passwords and hides phone numbers", () => {
     expect(passwordProblem("short1")).toMatch(/8 characters/);
     expect(passwordProblem("onlyletters")).toMatch(/Mix/);
-    expect(passwordProblem("Xtsy123$$")).toBeNull();
+    expect(passwordProblem("Sample-Pass9!")).toBeNull();
     expect(maskPhone("918837317070")).toBe("+91 ••••• •7070");
     expect(maskPhone("")).toBe("");
   });

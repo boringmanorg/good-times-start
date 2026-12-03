@@ -13,7 +13,7 @@ const admin = () => supabaseAdmin as unknown as { from: (t: string) => any; stor
 
 const BUCKET = "guest-payments";
 /** A signed link lives just long enough for staff to open it, never long enough to pass around. */
-const LINK_SECONDS = 600;
+const LINK_SECONDS = 60;
 
 export interface SendProof { orderId: string; token: string; mime: string; dataBase64: string; upiRef: string }
 

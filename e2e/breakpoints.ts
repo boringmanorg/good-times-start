@@ -26,9 +26,9 @@ export function contextFor(bp: Breakpoint) {
 }
 
 export const LOGINS = {
-  admin: { email: "admin@xtsy.pos", password: process.env["XTSY_ADMIN_PASSWORD"] || "Xtsy123$$", entry: "/manager", device: "desktop" as const },
-  billdesk: { email: "billdesk@xtsy.pos", password: process.env["XTSY_BILLDESK_PASSWORD"] || "Xtsy123$$", entry: "/?app=pos", device: "desktop" as const },
-  waiter: { email: "waiter@xtsy.pos", password: process.env["XTSY_WAITER_PASSWORD"] || "Xtsy123$$", entry: "/waiter?app=waiter", device: "android" as const },
+  admin: { email: "admin@xtsy.pos", password: process.env["XTSY_ADMIN_PASSWORD"] ?? "", entry: "/manager", device: "desktop" as const },
+  billdesk: { email: "billdesk@xtsy.pos", password: process.env["XTSY_BILLDESK_PASSWORD"] ?? "", entry: "/?app=pos", device: "desktop" as const },
+  waiter: { email: "waiter@xtsy.pos", password: process.env["XTSY_WAITER_PASSWORD"] ?? "", entry: "/waiter?app=waiter", device: "android" as const },
 };
 export type LoginName = keyof typeof LOGINS;
 export const authFile = (login: LoginName) => `e2e/.auth/${login}.json`;
