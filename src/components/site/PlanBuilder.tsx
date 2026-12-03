@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Check, Minus, Plus } from "lucide-react";
-import { featureName, type PublicPlan } from "@/lib/plans";
+import { featureName, type PublicPlan, yearlyText } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
 /**
@@ -47,7 +47,7 @@ export function PlanBuilder({ plans }: { plans: PublicPlan[] }) {
             </div>
           </div>
         ) : <p className="text-sm opacity-80">One outlet</p>}
-        <p className="text-right"><span className="font-brand block text-4xl leading-none tabular-nums">{total == null ? "On quote" : `₹${total.toLocaleString("en-IN")}`}</span><span className="text-xs opacity-75">{total == null ? "the team prices it with you" : "a month, before GST"}</span></p>
+        <p className="text-right"><span className="font-brand block text-4xl leading-none tabular-nums">{total == null ? "On quote" : `₹${total.toLocaleString("en-IN")}`}</span><span className="text-xs opacity-75">{total == null ? "the team prices it with you" : <>a month, before GST<span className="block">{yearlyText(total)}</span></>}</span></p>
       </div>
       <p className="mt-4 text-xs opacity-70">No payment or sign-up on this website: the XTSY team sets up each outlet.</p>
     </div>

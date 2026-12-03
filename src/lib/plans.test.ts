@@ -69,3 +69,15 @@ describe("plans", () => {
     expect(whatsappLink("Hi & bye")).toBe("https://wa.me/918837317070?text=Hi%20%26%20bye");
   });
 });
+
+describe("yearly subscription: 2 months free (owner, 3 Dec 2026)", async () => {
+  const { renewalAmount, yearlyPrice, yearlyText } = await import("./plans");
+  it("a year costs 10 months", () => {
+    expect(yearlyPrice(199)).toBe(1990);
+    expect(yearlyPrice(499)).toBe(4990);
+    expect(renewalAmount(499, 12)).toBe(4990);
+    expect(renewalAmount(499, 6)).toBe(2994);
+    expect(renewalAmount(199, 1)).toBe(199);
+    expect(yearlyText(199)).toBe("or ₹1,990 a year (2 months free)");
+  });
+});

@@ -139,6 +139,14 @@ export const PUBLIC_PLANS: PublicPlan[] = [
     seats: { pos: null, waiter: null, manager: 4 }, features: PRO },
 ];
 
+/** Paying for a year at once: 12 months for the price of 10 (owner, 3 Dec 2026). */
+export const YEARLY_MONTHS_CHARGED = 10;
+export const yearlyPrice = (monthly: number): number => monthly * YEARLY_MONTHS_CHARGED;
+/** What a renewal of `months` costs at a monthly price: a full year gets 2 months free. */
+export const renewalAmount = (monthly: number, months: number): number => (months === 12 ? yearlyPrice(monthly) : monthly * months);
+/** "or ₹1,990 a year (2 months free)". */
+export const yearlyText = (monthly: number): string => `or ₹${yearlyPrice(monthly).toLocaleString("en-IN")} a year (2 months free)`;
+
 /** "₹199 / month", or "Call for quote". */
 export function priceText(price: number | null): string {
   return price === null ? "Call for quote" : `₹${price.toLocaleString("en-IN")} / month`;

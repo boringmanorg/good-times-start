@@ -4,7 +4,7 @@ import { Ban, Check, History, IndianRupee, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ago, loadAccountPrices, loadPayments, recordPayment, saveRestaurantInfo, setAccountPrice, setTerminal, updateAccount, type AccountPrice, type PlanRow, type RestaurantRow } from "@/lib/console-api";
-import { clientTerms, featureName, featuresFor, SEAT_APPS, seatAppsFor, seatUseText, stayPlanTotal, type Feature, type SeatApp } from "@/lib/plans";
+import { clientTerms, featureName, featuresFor, SEAT_APPS, seatAppsFor, seatUseText, stayPlanTotal, type Feature, type SeatApp, renewalAmount } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 import { field } from "./ConsoleBits";
 import { planProduct } from "@/lib/products";
@@ -70,7 +70,7 @@ function Renewal({ r, price, terms }: { r: RestaurantRow; price: number; terms: 
   const roomPriced = terms.includedRooms != null && !!terms.extraRoomPrice;
   const [rooms, setRooms] = useState(String(terms.includedRooms ?? ""));
   const monthly = roomPriced ? stayPlanTotal({ price, includedRooms: terms.includedRooms, extraRoomPrice: terms.extraRoomPrice }, Number(rooms || 0)) ?? price : price;
-  const [amount, setAmount] = useState(String(price));
+  const [amount, setAmount] = useState(String(monthly));
   const [months, setMonths] = useState(1);
   const [method, setMethod] = useState("upi");
   const [reference, setReference] = useState("");
@@ -99,7 +99,7 @@ function Renewal({ r, price, terms }: { r: RestaurantRow; price: number; terms: 
       <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {roomPriced ? (
           <label className="text-sm font-medium">Rooms at the property
-            <input value={rooms} inputMode="numeric" onChange={(e) => { const v = e.target.value.replace(/[^0-9]/g, "").slice(0, 4); setRooms(v); setAmount(String(stayPlanTotal({ price, includedRooms: terms.includedRooms, extraRoomPrice: terms.extraRoomPrice }, Number(v || 0)) ?? price)); }} className={cn(field, "tabular-nums")} />
+            <input value={rooms} inputMode="numeric" onChange={(e) => { const v = e.target.value.replace(/[^0-9]/g, "").slice(0, 4); setRooms(v); setAmount(String(renewalAmount(stayPlanTotal({ price, includedRooms: terms.includedRooms, extraRoomPrice: terms.extraRoomPrice }, Number(v || 0)) ?? price, months))); }} className={cn(field, "tabular-nums")} />
             <span className="mt-1 block text-xs font-normal text-muted-foreground">{terms.includedRooms} rooms included · ₹{terms.extraRoomPrice} per extra room · ₹{monthly.toLocaleString("en-IN")} a month</span>
           </label>
         ) : null}
@@ -107,8 +107,8 @@ function Renewal({ r, price, terms }: { r: RestaurantRow; price: number; terms: 
           <input value={amount} inputMode="decimal" onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, "").slice(0, 9))} className={cn(field, "tabular-nums")} />
         </label>
         <label className="text-sm font-medium">Renew for
-          <select value={months} onChange={(e) => setMonths(Number(e.target.value))} className={field}>
-            {[1, 3, 6, 12].map((m) => <option key={m} value={m}>{m} month{m === 1 ? "" : "s"}</option>)}
+          <select value={months} onChange={(e) => { const m = Number(e.target.value); setMonths(m); setAmount(String(renewalAmount(monthly, m))); }} className={field}>
+            {[1, 3, 6, 12].map((m) => <option key={m} value={m}>{m === 12 ? "12 months (2 free)" : `${m} month${m === 1 ? "" : "s"}`}</option>)}
           </select>
         </label>
         <label className="text-sm font-medium">Paid by
