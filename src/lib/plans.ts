@@ -123,9 +123,10 @@ export function roomPriceText(plan: Pick<PublicPlan, "includedRooms" | "extraRoo
   return "";
 }
 
-/* Two plans for every outlet (owner, 3 Dec 2026): Basic ₹199 for one outlet, Pro ₹499 with everything. */
-const BASIC: Feature[] = ["billing", "menu", "gst_reports", "manager_app", "insights", "waiter_app", "purchases", "vendors", "recipes", "loyalty", "bookings", "admin_approval"];
-const PRO: Feature[] = [...BASIC, "qr_ordering", "online_ordering", "marketing", "gift_cards", "feedback", "accounting", "audit_log", "multi_outlet"];
+/* Two plans for every outlet (owner, 3 Dec 2026): Basic ₹299 for one outlet, Pro ₹699 with everything
+   (prices and recipe costing moved to Pro the same evening). */
+const BASIC: Feature[] = ["billing", "menu", "gst_reports", "manager_app", "insights", "waiter_app", "purchases", "vendors", "loyalty", "bookings", "admin_approval"];
+const PRO: Feature[] = [...BASIC, "recipes", "qr_ordering", "online_ordering", "marketing", "gift_cards", "feedback", "accounting", "audit_log", "multi_outlet"];
 
 /**
  * Standby copy of the price list. The website and the in-app plan screen read the cloud
@@ -133,9 +134,9 @@ const PRO: Feature[] = [...BASIC, "qr_ordering", "online_ordering", "marketing",
  * so keep it in step with the plans table but never treat it as the published price.
  */
 export const PUBLIC_PLANS: PublicPlan[] = [
-  { id: "basic", name: "Basic", price: 199, tagline: "Billing, KOTs, Waiter Pro, purchases, recipes, loyalty and reservations for one outlet",
+  { id: "basic", name: "Basic", price: 299, tagline: "Billing, KOTs, Waiter Pro, purchases, loyalty and reservations for one outlet",
     seats: { pos: 2, waiter: 2, manager: 1 }, features: BASIC },
-  { id: "pro", name: "Pro", price: 499, tagline: "Every feature, unlimited counters and waiters, several outlets under one brand", highlight: true,
+  { id: "pro", name: "Pro", price: 699, tagline: "Every feature, unlimited counters and waiters, several outlets under one brand", highlight: true,
     seats: { pos: null, waiter: null, manager: 4 }, features: PRO },
 ];
 

@@ -9,7 +9,7 @@ describe("website content", () => {
     const plans = PUBLIC_PLANS.map((p) => ({ ...p, price: p.price === null ? null : p.price + 1 }));
     const answer = faqFor(plans).find((f) => f.q === "How much does a subscription cost?")!.a;
     for (const p of plans) if (p.price !== null) expect(answer).toContain(`${p.name} ₹${p.price}`);
-    expect(answer).not.toMatch(/₹149|₹299|₹499/);
+    expect(answer).not.toMatch(/₹149|₹199|₹499/);
   });
   it("every demo has its recorded video and poster, small enough for a phone", () => {
     for (const d of DEMOS) {

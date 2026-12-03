@@ -63,7 +63,7 @@ describe("Restaurant POS features", () => {
     expect(seatAppsFor().map(([a]) => a)).toEqual(["pos", "waiter", "manager"]);
   });
   it("approved prices: Basic and Pro only", () => {
-    expect(PUBLIC_PLANS.map((p) => p.price)).toEqual([199, 499]);
+    expect(PUBLIC_PLANS.map((p) => p.price)).toEqual([299, 699]);
     expect(DEFAULT_OFF).not.toContain("restaurant_link" as never);
   });
 });

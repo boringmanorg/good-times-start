@@ -10,7 +10,7 @@ describe("plans", () => {
   // Standby copy only: the site reads the cloud catalogue and falls back to this (public-plans.ts).
   it("keeps the standby price list in step with the catalogue", () => {
     expect(PUBLIC_PLANS.map((p) => [p.id, p.price, p.seats.pos, p.seats.waiter, p.seats.manager])).toEqual([
-      ["basic", 199, 2, 2, 1], ["pro", 499, null, null, 4],
+      ["basic", 299, 2, 2, 1], ["pro", 699, null, null, 4],
     ]);
   });
 
@@ -32,11 +32,11 @@ describe("plans", () => {
 
   it("splits the features as XTSY sells them", () => {
     const f = (id: string) => PUBLIC_PLANS.find((p) => p.id === id)!.features;
-    // Owner, 3 Dec 2026: only Basic and Pro. Basic carries Waiter Pro and the extended features.
+    // Owner, 3 Dec 2026: only Basic and Pro. Basic carries Waiter Pro; recipe costing is Pro (same evening).
     expect(PUBLIC_PLANS.map((p) => p.id)).toEqual(["basic", "pro"]);
-    expect(f("basic")).toEqual(expect.arrayContaining(["billing", "menu", "gst_reports", "manager_app", "insights", "waiter_app", "purchases", "vendors", "recipes", "loyalty", "bookings", "admin_approval"]));
-    for (const x of ["qr_ordering", "marketing", "gift_cards", "feedback", "accounting", "audit_log", "multi_outlet"]) expect(f("basic")).not.toContain(x);
-    expect(f("pro")).toEqual(expect.arrayContaining(["qr_ordering", "online_ordering", "marketing", "gift_cards", "feedback", "accounting", "audit_log", "multi_outlet"]));
+    expect(f("basic")).toEqual(expect.arrayContaining(["billing", "menu", "gst_reports", "manager_app", "insights", "waiter_app", "purchases", "vendors", "loyalty", "bookings", "admin_approval"]));
+    for (const x of ["recipes", "qr_ordering", "marketing", "gift_cards", "feedback", "accounting", "audit_log", "multi_outlet"]) expect(f("basic")).not.toContain(x);
+    expect(f("pro")).toEqual(expect.arrayContaining(["recipes", "qr_ordering", "online_ordering", "marketing", "gift_cards", "feedback", "accounting", "audit_log", "multi_outlet"]));
     // The kitchen screen is switched on per restaurant by XTSY, so no plan carries it.
     for (const id of ["basic", "pro"]) expect(f(id)).not.toContain("kds");
     expect(PUBLIC_FEATURES).not.toContain("kds");

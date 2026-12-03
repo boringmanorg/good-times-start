@@ -726,3 +726,4 @@ turned solid (orange text on solid orange, solid red alerts). Fixed at build tim
 
 ## Yearly subscription: 2 months free (owner, 3 Dec 2026)
 - Paying for 12 months costs 10 months (`YEARLY_MONTHS_CHARGED`, `yearlyPrice`, `renewalAmount`, `yearlyText` in plans.ts, tested): Basic ₹1,990 and Pro ₹4,990 a year per outlet at today's prices. Derived from the monthly list price, so no cloud column. Website price cards, plan builder and FAQ show it; Console → Renewal and payment fills the amount from the months chosen ("12 months (2 free)"). Payments are still recorded by hand.
+- Same evening (owner): Basic ₹299 and Pro ₹699 a month per outlet (yearly ₹2,990 / ₹6,990); recipe costing (`recipes`) moved from Basic to Pro. Cloud catalogue updated to match; no client was on Basic or Pro, so nobody's price or features changed.
