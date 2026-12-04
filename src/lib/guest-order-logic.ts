@@ -357,10 +357,24 @@ export function pinCoords(url: string): { lat: number; lng: number } | null {
   const lat = Number(m[1]), lng = Number(m[2]);
   return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
 }
+/* Google's own country domains: google.com, google.co.in, google.com.au, google.de … */
+const GOOGLE_DOMAIN = /^(?:www\.|maps\.)?google\.(?:com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/;
+/** Is this a Google Maps address (and nothing that only looks like one, such as google.evil.com)? */
+export function isGoogleMapsUrl(url: string): boolean {
+  let u: URL;
+  try { u = new URL(url); } catch { return false; }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return false;
+  if (u.username || u.password || u.port) return false;
+  const host = u.hostname.toLowerCase();
+  if (host === "maps.app.goo.gl") return true;
+  if (host === "goo.gl") return u.pathname.startsWith("/maps/");
+  if (!GOOGLE_DOMAIN.test(host)) return false;
+  return host.startsWith("maps.") || u.pathname === "/maps" || u.pathname.startsWith("/maps/");
+}
 /** A Google Maps link the guest pasted or shared (maps.app.goo.gl, goo.gl/maps, google.com/maps, maps.google.com). */
 export function cleanMapLink(text: string): string | null {
-  const m = /https?:\/\/(?:maps\.app\.goo\.gl\/[\w-]+|goo\.gl\/maps\/[\w-]+|(?:www\.)?google\.[a-z.]+\/maps[^\s]*|maps\.google\.[a-z.]+\/[^\s]*)/i.exec(text.trim());
-  return m && m[0].length <= 160 ? m[0] : null;
+  const m = /https?:\/\/[^\s]+/i.exec(text.trim());
+  return m && m[0].length <= 160 && isGoogleMapsUrl(m[0]) ? m[0] : null;
 }
 /** The delivery address as stored: what the guest typed, then the map pin on its own line (fits the 240-character column). */
 export function withMapPin(address: string, pin: string): string {
@@ -372,7 +386,10 @@ export function splitMapPin(stored: string | null | undefined): { address: strin
   const text = stored ?? "";
   const at = text.lastIndexOf(MAP_LINE);
   if (at < 0) return { address: text, pin: null };
-  return { address: text.slice(0, at), pin: text.slice(at + MAP_LINE.length).trim() || null };
+  const pin = text.slice(at + MAP_LINE.length).trim();
+  // Only a real Google Maps address becomes a link for staff; anything else stays as plain text.
+  if (!pin || !isGoogleMapsUrl(pin)) return { address: pin ? text : text.slice(0, at), pin: null };
+  return { address: text.slice(0, at), pin };
 }
 
 /** The kitchen-ticket note for an accepted public order: pickup time, delivery address or seating. */

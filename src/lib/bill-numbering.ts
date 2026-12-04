@@ -2,7 +2,7 @@ import type { Order } from "./types";
 import { getDb, kotsForBill, markDirty } from "./db";
 import { allocateRestaurantNumber, allocatedNumberRequestId } from "./restaurant-numbering";
 import type { RecordKind } from "./sync-core";
-import { clearPrintApproval, currentPrintApproval } from "./pin-gate";
+import { approvalStamp, clearPrintApproval, currentPrintApproval } from "./pin-gate";
 
 /**
  * Official POS numbers are given when a bill is settled or first printed, not
@@ -55,7 +55,7 @@ export async function numberBillForPrint(order: Order): Promise<Order> {
   if (hasBillNumber(order) || order.status !== "held") return order;
   const approval = currentPrintApproval();
   clearPrintApproval();
-  const numbered = await withBillNumber({ ...order, synced: false, ...(approval ? { printApproval: approval } : {}) });
+  const numbered = await withBillNumber({ ...order, ...approvalStamp(), synced: false, ...(approval ? { printApproval: approval } : {}) });
   const db = getDb();
   if (numbered.id !== undefined) await db.orders.put(numbered);
   await markDirty(["order", numbered.uid ?? ""], ...await stampKotsWithBillNo(numbered));

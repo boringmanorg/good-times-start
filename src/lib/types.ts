@@ -73,6 +73,10 @@ export interface Order {
   settleApproval?: string | undefined;
   /** Cloud approval for printing this running bill with the admin code (needed for its first number). */
   printApproval?: string | undefined;
+  /** Cloud approval for a discount given with the admin code (cashier/captain set to "On with admin code"). */
+  discountApproval?: string | undefined;
+  /** Cloud approval for cancelling items the kitchen already has, with the admin code. */
+  kotEditApproval?: string | undefined;
   /** The number on an earlier printed copy, kept when the cloud had to give the bill a new one. */
   printedBillNo?: string | undefined;
   orderType: OrderType;

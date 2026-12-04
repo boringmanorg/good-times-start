@@ -55,7 +55,15 @@ export async function allow(user: Who, action: Action, label: string): Promise<b
   }
   const { supabase } = await import("./supabase-app");
   if (action === "bill.print") clearPrintApproval();
+  const purpose = approvalPurposeOf(action);
   return askPin(label, async (code) => {
+    if (purpose) {
+      const { data, error } = await supabase.rpc("approve_admin_action" as never, { _restaurant: restaurantId, _code: code, _purpose: purpose } as never);
+      if (error) throw new Error((error as { message: string }).message);
+      if (typeof data !== "string" || !data) return false;
+      actionApprovals[purpose] = { id: data, at: Date.now() };
+      return true;
+    }
     if (action === "bill.print") {
       const { data, error } = await supabase.rpc("approve_bill_print", { _restaurant: restaurantId, _code: code });
       if (error) throw new Error(error.message);
@@ -67,6 +75,24 @@ export async function allow(user: Who, action: Action, label: string): Promise<b
     if (error) throw new Error(error.message);
     return data === true;
   });
+}
+
+/* Discounts and cancelling items the kitchen already has, "On with admin code": the cloud's
+   approval travels on the bill (discountApproval / kotEditApproval), and the cloud refuses a
+   cashier's or captain's discount change or kitchen cancellation without it. */
+type ApprovalPurpose = "discount" | "kot_edit";
+const actionApprovals: Partial<Record<ApprovalPurpose, { id: string; at: number }>> = {};
+function approvalPurposeOf(action: Action): ApprovalPurpose | null {
+  if (action === "bill.discount" || action === "bill.nc") return "discount";
+  if (action === "kot.edit") return "kot_edit";
+  return null;
+}
+/** The fresh approvals to stamp on a bill being saved (none when nothing was approved lately). */
+export function approvalStamp(now = Date.now()): { discountApproval?: string; kotEditApproval?: string } {
+  const fresh = (a: { id: string; at: number } | undefined) => (a && now - a.at < APPROVAL_TTL_MS ? a.id : undefined);
+  const discount = fresh(actionApprovals.discount);
+  const kotEdit = fresh(actionApprovals.kot_edit);
+  return { ...(discount ? { discountApproval: discount } : {}), ...(kotEdit ? { kotEditApproval: kotEdit } : {}) };
 }
 
 /* Settling with the admin code is checked by the cloud (a code typed on this device alone can't

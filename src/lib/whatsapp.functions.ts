@@ -15,6 +15,8 @@ async function roleIn(ctx: Ctx, restaurantId: string): Promise<string | null> {
   return (data as { role?: string } | null)?.role ?? null;
 }
 const isAdminRole = (role: string | null) => role === "owner" || role === "manager";
+/** Roles that handle guest orders (guestOrders.handle in permissions.ts). */
+const ORDER_HANDLERS = new Set(["owner", "manager", "cashier", "captain"]);
 
 /** Is automatic sending switched on for this deployment? */
 export const whatsappStatus = createServerFn({ method: "POST" })
@@ -107,9 +109,12 @@ export const sendOrderReadyMessage = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const ctx = context as unknown as Ctx;
     const { data: order } = await ctx.supabase.from("guest_orders")
-      .select("restaurant_id, code, customer_name, customer_phone, whatsapp_opt_in").eq("id", data.guestOrderId).maybeSingle();
-    const o = order as { restaurant_id: string; code: string; customer_name: string; customer_phone: string; whatsapp_opt_in: boolean } | null;
-    if (!o || !(await roleIn(ctx, o.restaurant_id))) throw new Error("Order not found.");
+      .select("restaurant_id, code, customer_name, customer_phone, whatsapp_opt_in, status").eq("id", data.guestOrderId).maybeSingle();
+    const o = order as { restaurant_id: string; code: string; customer_name: string; customer_phone: string; whatsapp_opt_in: boolean; status: string } | null;
+    // Only staff who handle guest orders, only to the phone the guest gave on this order, and only once it's ready.
+    const role = o ? await roleIn(ctx, o.restaurant_id) : null;
+    if (!o || !role || !ORDER_HANDLERS.has(role)) throw new Error("Order not found.");
+    if (o.status !== "ready") return { sent: false, reason: "Mark the order ready first." };
     if (!o.whatsapp_opt_in) return { sent: false, reason: "The guest didn't ask for WhatsApp updates." };
     const digits = o.customer_phone.replace(/\D/g, "");
     const to = digits.length === 10 ? `91${digits}` : digits;

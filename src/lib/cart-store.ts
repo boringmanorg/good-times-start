@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { clearSettleApproval, currentSettleApproval } from "./pin-gate";
+import { approvalStamp, clearSettleApproval, currentSettleApproval } from "./pin-gate";
 import { billLabel, hasBillNumber, stampKotsWithBillNo, withBillNumber } from "./bill-numbering";
 import { useLiveQuery } from "dexie-react-hooks";
 import { toast } from "sonner";
@@ -414,7 +414,7 @@ export function useCart(initialTableId?: string) {
     const allCancelled = merged.length === 0;
     ownSentRef.current = { orderUid, submitted: { ...nextSubmitted } };
     const saved: Order = {
-      ...order, kotSubmittedQty: nextSubmitted, synced: false,
+      ...order, ...approvalStamp(), kotSubmittedQty: nextSubmitted, synced: false,
       ...(allCancelled ? { status: "void" as const, cancelledAt: now, voidReason: "All items cancelled before billing" } : {}),
     };
 
@@ -550,6 +550,7 @@ export function useCart(initialTableId?: string) {
       customer, guestCount, reservationId: latest?.reservationId ?? reservationId,
       ...(closedBy ? { closedBy } : {}),
       ...(currentSettleApproval() ? { settleApproval: currentSettleApproval() } : {}),
+      ...approvalStamp(),
     });
     clearSettleApproval();
     const valueProblem = settledValueProblem(t);
@@ -619,6 +620,7 @@ export function useCart(initialTableId?: string) {
       ...(closedBy ? { closedBy } : {}),
       ...(latest.uid ? { splitOf: latest.uid } : {}),
       ...(currentSettleApproval() ? { settleApproval: currentSettleApproval() } : {}),
+      ...approvalStamp(),
     });
     part.id = Number(await db.orders.add(part));
     const changes: [RecordKind, string][] = [["order", part.uid ?? ""]];
@@ -638,7 +640,7 @@ export function useCart(initialTableId?: string) {
         if (stillSent > 0) sent[line.itemId] = stillSent;
         else delete sent[line.itemId];
       }
-      const updated: Order = { ...latest, lines: remaining, kotSubmittedQty: sent, kotSettledQty, subtotal: rest.subtotal, discountAmt: rest.discountAmt,
+      const updated: Order = { ...latest, ...approvalStamp(), lines: remaining, kotSubmittedQty: sent, kotSettledQty, subtotal: rest.subtotal, discountAmt: rest.discountAmt,
         serviceCharge: rest.serviceCharge, taxable: rest.taxable, cgst: rest.cgst, sgst: rest.sgst, roundOff: rest.roundOff, total: rest.total, synced: false };
       await db.orders.put(updated);
       setActiveOrder(updated);
