@@ -77,7 +77,7 @@ const RESTAURANT_FEATURES = [
   ["Purchases with approval", "Supplier bills recorded at the counter, checked and approved by the owner, with Pay later and returns."],
   ["Dashboard and summary", "Today live, sales by day, item and payment mode, cancellations and discounts that leak money."],
   ["Menu and recipes", "Categories, add-ons, kitchen stations and food cost per dish; import and export in Excel."],
-  ["Owner controls", "Roles, approved devices, a 60-second admin code and an audit log of every change."],
+  ["Owner controls", "Roles, approved devices, a 30-second admin code and an audit log of every change."],
 ] as const;
 
 const STEPS = [

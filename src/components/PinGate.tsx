@@ -62,7 +62,7 @@ export function PinGate() {
           <ShieldCheck className="mx-auto size-8 text-primary" />
           <DialogTitle className="mt-2">Admin code needed</DialogTitle>
           <p className="mt-1 text-sm text-muted-foreground">{request?.label}</p>
-          <p className="mt-1 text-xs text-muted-foreground">Ask the admin for the 6-digit code on their phone. It changes every minute.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Ask the admin for the 6-digit code on their phone. It changes every 30 seconds.</p>
           <input autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} aria-label="Admin code"
             onChange={(e) => { setCode(e.target.value.replace(/\D/g, "")); setError(""); }}
             className="mx-auto mt-4 block w-44 rounded-xl border border-input bg-card px-3 py-3 text-center font-mono text-2xl tracking-[0.35em]" />
@@ -117,7 +117,7 @@ export function AdminCodeButton() {
         <DialogContent className="max-w-xs text-center">
           <KeyRound className="mx-auto size-7 text-primary" />
           <DialogTitle className="mt-1">Admin code</DialogTitle>
-          <p className="text-sm text-muted-foreground">Tell staff this code when a terminal asks for it. It changes every 60 seconds and works once per terminal.</p>
+          <p className="text-sm text-muted-foreground">Tell staff this code when a terminal asks for it. It changes every 30 seconds and works once.</p>
           <div className="mt-3 flex justify-center">{open ? <LiveAdminCode codeKey={key} /> : null}</div>
         </DialogContent>
       </Dialog>

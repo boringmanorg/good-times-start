@@ -1,11 +1,11 @@
 /*
- * Admin code: a 6-digit code that changes every 60 seconds (time-based one-time code, HMAC-SHA256).
+ * Admin code: a 6-digit code that changes every 30 seconds (time-based one-time code, HMAC-SHA256).
  * The admin's device shows it; a staff terminal checks it on its own, with no internet and no cloud call.
  * Both sides only need the same secret (set up once in Settings → Roles, shared with the restaurant
  * settings) and roughly the right time. A code is accepted once per terminal.
  */
 
-export const ADMIN_CODE_STEP_MS = 60_000;
+export const ADMIN_CODE_STEP_MS = 30_000;
 export const ADMIN_CODE_DIGITS = 6;
 /** Codes from one step either side are accepted, for clocks a little out. */
 const DRIFT_STEPS = 1;
@@ -26,7 +26,7 @@ export function isAdminCodeKey(value: unknown): value is AdminCodeKey {
 
 export const stepAt = (now: number) => Math.floor(now / ADMIN_CODE_STEP_MS);
 
-/** The code for one 60-second step. */
+/** The code for one 30-second step. */
 export async function codeForStep(secret: string, step: number): Promise<string> {
   const key = await crypto.subtle.importKey("raw", fromHex(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const counter = new Uint8Array(8);

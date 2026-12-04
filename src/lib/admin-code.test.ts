@@ -4,15 +4,15 @@ import { checkAdminCode, codeForStep, currentAdminCode, isAdminCodeKey, newAdmin
 const key = { secret: "3132333435363738393031323334353637383930", createdAt: 0 }; // RFC 6238 test key "1234567890…"
 
 describe("admin code", () => {
-  it("gives 6 digits that change every 60 seconds and repeat for the same minute", async () => {
+  it("gives 6 digits that change every 30 seconds and repeat within the step", async () => {
     const a = await currentAdminCode(key.secret, 1_700_000_000_000);
-    const b = await currentAdminCode(key.secret, 1_700_000_000_000 + 20_000);
-    const c = await currentAdminCode(key.secret, 1_700_000_060_000);
+    const b = await currentAdminCode(key.secret, 1_700_000_000_000 + 10_000);
+    const c = await currentAdminCode(key.secret, 1_700_000_030_000);
     expect(a.code).toMatch(/^\d{6}$/);
-    expect(stepAt(1_700_000_000_000) === stepAt(1_700_000_020_000) ? a.code === b.code : true).toBe(true);
-    expect(c.code).not.toBe((await currentAdminCode(key.secret, 1_700_000_000_000 - 60_000)).code);
+    expect(stepAt(1_700_000_000_000) === stepAt(1_700_000_010_000) ? a.code === b.code : true).toBe(true);
+    expect(c.code).not.toBe((await currentAdminCode(key.secret, 1_700_000_000_000 - 30_000)).code);
     expect(a.secondsLeft).toBeGreaterThan(0);
-    expect(a.secondsLeft).toBeLessThanOrEqual(60);
+    expect(a.secondsLeft).toBeLessThanOrEqual(30);
   });
   it("matches an independent HMAC-SHA256 one-time-code calculation", async () => {
     const { createHmac } = await import("node:crypto");
@@ -29,8 +29,8 @@ describe("admin code", () => {
     const step = stepAt(now);
     const code = await codeForStep(key.secret, step);
     expect(await checkAdminCode(code, key, now)).toBe(step);
-    expect(await checkAdminCode(code, key, now + 60_000)).toBe(step);
-    expect(await checkAdminCode(code, key, now + 180_000)).toBeNull();
+    expect(await checkAdminCode(code, key, now + 30_000)).toBe(step);
+    expect(await checkAdminCode(code, key, now + 90_000)).toBeNull();
     expect(await checkAdminCode(code, key, now, step)).toBeNull();
     expect(await checkAdminCode("12345", key, now)).toBeNull();
     expect(await checkAdminCode(code, null, now)).toBeNull();

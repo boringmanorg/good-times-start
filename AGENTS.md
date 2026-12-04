@@ -747,3 +747,7 @@ turned solid (orange text on solid orange, solid red alerts). Fixed at build tim
 - `confirm_guest_order_payment`: owner/manager/cashier/captain only. `sendOrderReadyMessage`: order handlers only, order must be `ready`, only to the guest's own phone.
 - Delivery map pins: `isGoogleMapsUrl` (guest-order-logic.ts, tested in map-link.test.ts) — only real Google Maps hosts become links for staff (`splitMapPin`); look-alikes stay plain text.
 - Migration: `docs/migrations/2026-12-04-staff-action-guards.sql` (local Postgres 16: 21 cases). Apply BEFORE publishing the client (the client calls approve_admin_action).
+
+## Admin code every 30 seconds; cashier screens locked (owner, 4 Dec 2026)
+- The admin code now changes every **30 s** (`ADMIN_CODE_STEP_MS = 30_000` in admin-code.ts; cloud `admin_code_step` divides by 30000). Supersedes every "60-second" mention above. Still ±1 step and each step once per restaurant. App and cloud must always use the same step: change both together and publish right after the database change. Migration `docs/migrations/2026-12-04-admin-code-30s.sql`.
+- TAB Bistro: cashier Dashboard and Sales Summary set to On with admin code (settings rolePolicy, set directly in the cloud 4 Dec 2026 at the owner's request).

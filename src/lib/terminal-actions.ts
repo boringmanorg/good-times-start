@@ -94,7 +94,7 @@ export function rememberTerminalName(name: string): void {
   try { window.localStorage.setItem(NAME_KEY, name.trim().slice(0, 60)); } catch { /* storage unavailable */ }
 }
 
-/** The waiting device: the admin types the 60-second admin code here, and the terminal gets its name. */
+/** The waiting device: the admin types the 30-second admin code here, and the terminal gets its name. */
 export async function approveThisTerminal(restaurantId: string, name: string, code: string): Promise<Status> {
   const device = await getDeviceId();
   const { data, error } = await db().rpc("approve_this_terminal", { _restaurant: restaurantId, _device: device, _name: name, _code: code.replace(/\D/g, "") });

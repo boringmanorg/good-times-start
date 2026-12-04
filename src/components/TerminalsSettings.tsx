@@ -255,7 +255,7 @@ function PendingTerminals({
       <h3 className="text-sm font-bold text-warning">New terminals waiting for your approval</h3>
       <p className="mt-0.5 text-xs text-muted-foreground">
         Approve only devices you recognise. You can also approve on the device itself with the
-        60-second admin code.
+        30-second admin code.
       </p>
       <ul className="mt-3 grid gap-3 md:grid-cols-2">
         {terminals.map((t) => (

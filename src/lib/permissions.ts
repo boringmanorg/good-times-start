@@ -77,7 +77,7 @@ export function can(user: { role: Role } | null | undefined, action: Action): bo
   return RULES[action].includes(user.role);
 }
 
-/** Allowed, but only after the admin's current 60-second code is typed on this device. */
+/** Allowed, but only after the admin's current 30-second code is typed on this device. */
 export function needsPin(user: { role: Role } | null | undefined, action: Action): boolean {
   const configurable = CONFIGURABLE[action];
   if (!user || !configurable || (user.role !== "cashier" && user.role !== "captain")) return false;

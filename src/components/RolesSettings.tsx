@@ -124,7 +124,7 @@ export function RolesSettings() {
       <section className="grid gap-4 border-t border-border pt-8 lg:grid-cols-[15rem_1fr]">
         <div>
           <h2 className="flex items-center gap-2 text-base font-bold"><KeyRound className="size-4" />Admin code</h2>
-          <p className="mt-1 text-sm text-muted-foreground">A 6-digit code that changes every 60 seconds. Staff type it to allow an action set to On with admin code. It's checked online, so staff need the internet to use it, and each code works once.</p>
+          <p className="mt-1 text-sm text-muted-foreground">A 6-digit code that changes every 30 seconds. Staff type it to allow an action set to On with admin code. It's checked online, so staff need the internet to use it, and each code works once.</p>
         </div>
         <div className="max-w-md space-y-3">
           {codeKey ? <>

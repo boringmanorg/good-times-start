@@ -14,7 +14,7 @@ import { silent } from "@/lib/silent-route";
 
 /*
  * A device seen for the first time waits for the admin. Two ways through:
- *  - the admin is here: they name the terminal and type the 60-second admin code (POS Manager →
+ *  - the admin is here: they name the terminal and type the 30-second admin code (POS Manager →
  *    key button), checked in the cloud;
  *  - the admin is elsewhere: they approve it from POS Manager → Settings → Terminals, and this
  *    screen notices within a few seconds.
@@ -98,7 +98,7 @@ export function TerminalWaiting({
           <MonitorSmartphone className="mt-0.5 size-4 shrink-0 text-primary" />
           {admin
             ? "Name this terminal so you can tell your devices apart in Settings, alerts and the audit log. As the admin you approve it yourself."
-            : "This device is new, so the admin approves it before it can be used. Name it, then ask the admin for the 60-second admin code (POS Manager → key button at the top)."}
+            : "This device is new, so the admin approves it before it can be used. Name it, then ask the admin for the 30-second admin code (POS Manager → key button at the top)."}
         </p>
         <label className="mt-5 block text-sm font-medium">
           Terminal name

@@ -241,7 +241,7 @@ export interface RestaurantSettings {
   rolePolicy?: import("./role-policy").SavedRolePolicy;
   /** Retired fixed admin PIN (kept so old settings still read); "On with admin code" uses adminCode. */
   adminPin?: import("./role-policy").PinHash;
-  /** Secret for the 60-second admin code (Settings → Roles). Codes are made and checked on each device, offline. */
+  /** Secret for the 30-second admin code (Settings → Roles). Codes are made and checked on each device, offline. */
   adminCode?: import("./admin-code").AdminCodeKey;
   /** Terminals (device ids) the admin has enabled for Marketing; no other terminal may open it. */
   marketingDevices?: string[];

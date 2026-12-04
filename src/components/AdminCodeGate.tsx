@@ -15,7 +15,7 @@ export function AdminCodeGate({ user, action, label, children }: { user: { role:
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-3 p-8 text-center">
       <KeyRound className="size-8 text-primary" aria-hidden />
-      <p className="text-sm text-muted-foreground">{label} needs the admin&apos;s 60-second code on this login.</p>
+      <p className="text-sm text-muted-foreground">{label} needs the admin&apos;s 30-second code on this login.</p>
       <Button onClick={() => void allowScreen(user, action, label, user?.restaurantId).then((ok) => { if (ok) setPassed(true); })}>Enter admin code</Button>
     </div>
   );

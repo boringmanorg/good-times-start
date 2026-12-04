@@ -856,7 +856,7 @@ const CARDS: SettingCard[] = [
   {
     v: "roles",
     l: "Roles",
-    d: "What Reception and Waiter may do: Off, On or On with admin code, and the 60-second admin code",
+    d: "What Reception and Waiter may do: Off, On or On with admin code, and the 30-second admin code",
     group: "Staff and access",
   },
   {

@@ -5,7 +5,7 @@ import { can, needsPin, type Action } from "./permissions";
 /*
  * One admin-code prompt for the whole app. allow() is called before any action the
  * admin can switch per role: it says no (Off), goes ahead (On), or asks for
- * the admin's current 60-second code, checked online (On with admin code).
+ * the admin's current 30-second code, checked online (On with admin code).
  */
 
 /** verify: check the code somewhere else (the cloud) instead of on this device. */
