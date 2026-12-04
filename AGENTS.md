@@ -746,7 +746,7 @@ turned solid (orange text on solid orange, solid red alerts). Fixed at build tim
 - Record writes (INSERT/UPDATE policies on restaurant_records) need `restaurant_id IN readable_restaurant_ids()`: staff of a lapsed outlet can't write; owner/manager still can.
 - `confirm_guest_order_payment`: owner/manager/cashier/captain only. `sendOrderReadyMessage`: order handlers only, order must be `ready`, only to the guest's own phone.
 - Delivery map pins: `isGoogleMapsUrl` (guest-order-logic.ts, tested in map-link.test.ts) — only real Google Maps hosts become links for staff (`splitMapPin`); look-alikes stay plain text.
-- Migration: `docs/migrations/2026-12-04-staff-action-guards.sql` (local Postgres 16: 21 cases). Apply BEFORE publishing the client (the client calls approve_admin_action).
+- Migration: `docs/migrations/2026-12-04-staff-action-guards.sql` (local Postgres 16: 21 cases). **Applied 4 Dec 2026, 1 pm** directly through the database connection (owner approved; quiet period), published straight after; checked on production in a rolled-back block as the cashier (25% refused, 10% allowed, kitchen cancel without code refused).
 
 ## Admin code every 30 seconds; cashier screens locked (owner, 4 Dec 2026)
 - The admin code now changes every **30 s** (`ADMIN_CODE_STEP_MS = 30_000` in admin-code.ts; cloud `admin_code_step` divides by 30000). Supersedes every "60-second" mention above. Still ±1 step and each step once per restaurant. App and cloud must always use the same step: change both together and publish right after the database change. Migration `docs/migrations/2026-12-04-admin-code-30s.sql`.
