@@ -1592,6 +1592,10 @@ export type Database = {
         Args: { _id: string; _table: string }
         Returns: undefined
       }
+      approve_admin_action: {
+        Args: { _code: string; _purpose: string; _restaurant: string }
+        Returns: string
+      }
       approve_bill_print: {
         Args: { _code: string; _restaurant: string }
         Returns: string
@@ -1664,6 +1668,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      guard_num: { Args: { _v: string }; Returns: number }
       guest_order_marketing: {
         Args: {
           _id: string
@@ -1887,7 +1892,10 @@ export type Database = {
         Args: { _arrival: string; _hours?: number; _slug: string }
         Returns: Json
       }
-      public_storefront: { Args: { _slug: string; _table?: string }; Returns: Json }
+      public_storefront: {
+        Args: { _slug: string; _table?: string }
+        Returns: Json
+      }
       push_menu: { Args: { _from: string; _to: string[] }; Returns: number }
       push_restaurant_records: {
         Args: { _restaurant_id: string; _units: Json }
@@ -2019,6 +2027,16 @@ export type Database = {
           _phone: string
         }
         Returns: undefined
+      }
+      use_staff_approval: {
+        Args: {
+          _bill: string
+          _id: string
+          _purpose: string
+          _restaurant: string
+          _user: string
+        }
+        Returns: boolean
       }
       verify_admin_code: {
         Args: { _code: string; _restaurant: string }
