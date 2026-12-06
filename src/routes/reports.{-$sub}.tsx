@@ -257,9 +257,9 @@ function ReportsPage() {
   // Reception sees what Settings → Roles allows: the daily summary and/or the Sales Summary.
   const staffTabs: { v: Tab; l: string }[] = [
     ...(can(user, "reports.summary") ? [{ v: "overview" as const, l: "Overview" }, { v: "summary" as const, l: "Sales Summary" }] : []),
-    // Counter (POS) logins get a read-only view of bills, items and settlement — no exports, no voids.
-    ...(pos && !can(user, "reports.summary") ? [{ v: "overview" as const, l: "Overview" }] : []),
-    ...(pos ? [{ v: "items" as const, l: "Items" }, { v: "bills" as const, l: "Bills" }] : []),
+    // Operational receipts stay available; aggregate item sales need report authority.
+    ...(pos && can(user, "reports.summary") ? [{ v: "items" as const, l: "Items" }] : []),
+    ...(pos ? [{ v: "bills" as const, l: "Bills" }] : []),
   ];
   const [preset, setPreset] = useState<Preset>("today");
   const [custom, setCustom] = useState<Range>(() => presetRange("7d"));
@@ -298,6 +298,7 @@ function ReportsPage() {
 
   return (
     <AppShell>
+      <AdminCodeGate user={user} action="reports.summary" label="Opening sales reports">
       <div className="mx-auto max-w-7xl space-y-5 p-4 lg:p-6">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -310,7 +311,7 @@ function ReportsPage() {
           </div>
         </header>
 
-        {full || pos || can(user, "reports.summary") ? <LiveTotals /> : null}
+        {full || can(user, "reports.summary") ? <LiveTotals /> : null}
 
         <section aria-label="Reports" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
@@ -328,11 +329,9 @@ function ReportsPage() {
               ) : null}
           </div>
 
-        {tab === "overview" && (full || pos || !can(user, "reports.summary")) ? <Overview orders={orders} range={range} /> : null}
-        {!full && (tab === "summary" || (tab === "overview" && !pos && can(user, "reports.summary"))) ? (
-          <AdminCodeGate user={user} action="reports.summary" label="Opening the Sales Summary">
-            {tab === "overview" ? <Overview orders={orders} range={range} /> : <SalesSummary orders={orders} range={range} restaurant={restaurant} canExport={can(user, "reports.export")} />}
-          </AdminCodeGate>
+        {tab === "overview" && full ? <Overview orders={orders} range={range} /> : null}
+        {!full && (tab === "summary" || (tab === "overview" && can(user, "reports.summary"))) ? (
+          tab === "overview" ? <Overview orders={orders} range={range} /> : <SalesSummary orders={orders} range={range} restaurant={restaurant} canExport={can(user, "reports.export")} />
         ) : null}
         {tab === "insights" && full && insightsOn ? <SummaryInsights orders={orders} range={range} /> : null}
         {tab === "summary" && full ? <SalesSummary orders={orders} range={range} restaurant={restaurant} canExport={can(user, "reports.export")} /> : null}
@@ -343,6 +342,7 @@ function ReportsPage() {
         {!full && !staffTabs.length ? <p className="py-10 text-center text-sm text-muted-foreground">Reports aren't switched on for this login. Ask the admin.</p> : null}
         </section>
       </div>
+      </AdminCodeGate>
     </AppShell>
   );
 }

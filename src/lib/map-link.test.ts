@@ -16,6 +16,7 @@ describe("delivery map links are Google Maps only", () => {
   it("refuses look-alikes and other sites", () => {
     for (const url of [
       "https://google.evil.com/maps/x",
+      "https://google.attacker.com/maps",
       "https://maps.google.com.evil.io/?q=1,2",
       "https://evil.com/maps.app.goo.gl/x",
       "https://goo.gl/xyz",
@@ -37,6 +38,8 @@ describe("delivery map links are Google Maps only", () => {
     expect(splitMapPin(good)).toEqual({ address: "House 4, Mawdiangdiang", pin: mapPinUrl(25.6, 91.9) });
     const bad = "House 4\nMap: https://phish.example/login";
     expect(splitMapPin(bad)).toEqual({ address: bad, pin: null });
+    const reportedAttack = "House 4\nMap: https://google.attacker.com/maps";
+    expect(splitMapPin(reportedAttack)).toEqual({ address: reportedAttack, pin: null });
     expect(splitMapPin("No pin here")).toEqual({ address: "No pin here", pin: null });
   });
 });

@@ -1,5 +1,11 @@
 # POS expansion
 
+## Selected security fixes — 6 Dec 2026
+- [ ] Harden discount and kitchen-item guards against direct bill-payload changes; preserve legitimate splits and approved actions.
+- [ ] Verify paused-outlet writes, guest-payment roles, delivery-map links and order-alert recipients against deployed safeguards.
+- [ ] Close sales-figure download bypass after the owner chooses shared-receipt access; preserve offline service and existing records.
+- [ ] Run isolated regression checks, verify deployed safeguards and update only the eight selected findings.
+
 ## TAB Bistro public website
 - [ ] Build public restaurant home, live menu, visit/opening-hours and gift-card enquiry pages; link from XTSY website.
 - [ ] Verify public navigation, real menu/logo and mobile/desktop layouts without business-record writes.
