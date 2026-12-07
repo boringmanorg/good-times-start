@@ -2,7 +2,7 @@ import { existsSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DEMOS, STATUS, faqFor } from "./site-content";
 import { PUBLIC_FEATURES, PUBLIC_PLANS } from "./plans";
-import { marketingPath } from "./site-config";
+import { homeToWebsite, marketingPath } from "./site-config";
 
 describe("website content", () => {
   it("quotes prices from the plan list it is given, never a stale copy", () => {
@@ -28,6 +28,20 @@ describe("website content", () => {
   it("a website-only domain still serves the policy pages and the videos", () => {
     for (const p of ["/privacy", "/terms", "/refunds", "/videos/billing.mp4"]) expect(marketingPath(p)).toBeNull();
     expect(marketingPath("/login")).toBe("/homepage");
+  });
+});
+
+describe("the home address", () => {
+  it("shows the website for shared links, whatever tracking they carry", () => {
+    for (const q of ["", "?", "?fbclid=PAZXh0bgNhZW0", "?igshid=abc123", "?utm_source=instagram&utm_medium=story", "?gclid=x&ref=ig"]) {
+      expect(homeToWebsite("/", q), q).toBe("/homepage");
+    }
+  });
+  it("keeps bill-screen and installed-screen links in the software", () => {
+    for (const q of ["?table=t1", "?bill=abc", "?type=takeaway", "?app=manager", "?fbclid=x&table=t1"]) {
+      expect(homeToWebsite("/", q), q).toBeNull();
+    }
+    expect(homeToWebsite("/tables", "")).toBeNull();
   });
 });
 

@@ -21,12 +21,23 @@ export const SITE_PATH = "/homepage";
 /** Restaurant POS sign-in. Every model has its own door (login-doors.ts); /login still opens Restaurant POS. */
 export const STAFF_LOGIN_PATH = "/restaurantpos";
 
+/** Query names that mean "/" is the bill screen (or an installed screen's entry), not the website. */
+const BILL_SCREEN_PARAMS = ["table", "bill", "type", "app"];
+
+/** True when "/" with this query belongs to the bill screen. */
+export function isBillScreenSearch(search: string): boolean {
+  const params = new URLSearchParams(search);
+  return BILL_SCREEN_PARAMS.some((name) => params.has(name));
+}
+
 /**
- * On the app's own address the bare home page ("/", no query) is the website; "/?table=…" etc. stay
- * the bill screen. Returns the internal path to show, or null to leave the address alone.
+ * On the app's own address the home page "/" is the website, whatever tracking a link carries
+ * (Instagram, Facebook and ad links add ?fbclid=…, ?igshid=…, ?utm_…): only "/?table=…", "?bill=…",
+ * "?type=…" and "?app=…" stay the bill screen. Returns the internal path to show, or null to leave
+ * the address alone. Why: a shared link with ?fbclid= once fell through to staff sign-in (7 Dec 2026).
  */
 export function homeToWebsite(pathname: string, search: string): string | null {
-  return pathname === "/" && (search === "" || search === "?") ? SITE_PATH : null;
+  return pathname === "/" && !isBillScreenSearch(search) ? SITE_PATH : null;
 }
 
 /** The app's own public address (staff apps, guest QR pages, the console). */

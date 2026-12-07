@@ -1,7 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
-import { SITE_PATH, homeToWebsite, isMarketingHost, marketingPath } from "./lib/site-config";
+import { SITE_PATH, homeToWebsite, isBillScreenSearch, isMarketingHost, marketingPath } from "./lib/site-config";
 import { setUrlModel, toInternal, toPublic } from "./lib/public-urls";
 
 export const getRouter = () => {
@@ -38,7 +38,7 @@ export const getRouter = () => {
             url.pathname = app.pathname;
             return url;
           }
-          // The app's bare home page is the website too ("/?table=…" stays the bill screen).
+          // The home page is the website, tracking queries included ("/?table=…" stays the bill screen).
           const home = homeToWebsite(url.pathname, url.search);
           if (home === null) return undefined;
           url.pathname = home;
@@ -56,7 +56,8 @@ export const getRouter = () => {
         }
         if (!url.pathname.startsWith(SITE_PATH)) return undefined;
         if (!isMarketingHost(url.hostname)) {
-          if ((url.pathname !== SITE_PATH && url.pathname !== `${SITE_PATH}/`) || url.search) return undefined;
+          // Tracking queries stay on the address ("/?utm_source=…"); a bill-screen query never maps back to "/".
+          if ((url.pathname !== SITE_PATH && url.pathname !== `${SITE_PATH}/`) || isBillScreenSearch(url.search)) return undefined;
           url.pathname = "/";
           return url;
         }

@@ -2,9 +2,9 @@ import { PUBLIC_PLANS, type PublicPlan } from "./plans";
 
 /** Words for the XTSY POS website, kept apart from the layout so structured data reuses them. */
 
-export const SITE_TITLE = "XTSY POS: POS for restaurants, hostels, hotels and tours";
+export const SITE_TITLE = "XTSY POS: Restaurant billing software for India";
 export const SITE_DESCRIPTION =
-  "One XTSY subscription for the counter, front desk and bookings. Restaurant POS is live, Hostel POS is in its pilot, and Hotel, Resort and Tourism POS come next.";
+  "Restaurant POS by XTSY: table billing, KOTs, GST invoices, UPI, purchases and sales reports for restaurants, cafés and cloud kitchens. Keeps billing offline.";
 
 /** The demo videos on the website: real XTSY POS screens, recorded with TAB Bistro's menu. */
 export interface Demo { id: string; title: string; text: string; app: string; device: "computer" | "phone"; sample?: boolean }
@@ -54,11 +54,11 @@ export const STATUS: { live: string[]; testing: { name: string; note: string }[]
 export function faqFor(plans: PublicPlan[]): { q: string; a: string }[] {
   const priced = plans.filter((p) => p.price !== null).map((p) => `${p.name} ₹${p.price}`).join(", ");
   return [
-    { q: "What is XTSY POS?", a: "XTSY POS (also called POS by XTSY) is a family of subscription software for hospitality, one model per kind of business: Restaurant POS (live), Hostel POS (in its pilot), and Hotel, Resort and Tourism POS (coming next). Each has its own apps and sign-in; XTSY runs them all from one console." },
-    { q: "How much does a subscription cost?", a: `Restaurant POS has two plans, per outlet per month: ${priced}. Pay for a year at once and you get 2 months free (12 months for the price of 10). Basic covers one outlet; Pro has every feature and covers several outlets. Hostel POS is in its pilot and Hotel, Resort and Tourism POS are coming soon, so they have no subscription plans yet.` },
-    { q: "How do I subscribe and pay?", a: "The XTSY team sets up each outlet and its logins and shares the payment details; there's no sign-up, enquiry form or online payment on this website. Plans renew monthly, or yearly with 2 months free, and you can move between Basic and Pro by asking." },
-    { q: "Can I change my plan later?", a: "Yes. Ask the XTSY team to move you to another plan; it applies to every device at once and your data stays as it is." },
-    { q: "Does it work without internet?", a: "Restaurant POS bills offline and syncs when the connection is back. Hostel POS keeps the desk working offline too." },
+    { q: "What is XTSY POS?", a: "XTSY POS (also called POS by XTSY) is cloud-based installable software for restaurants: table and counter billing, kitchen order tickets, GST invoices, payments, supplier purchases and sales reports. Restaurant POS is live and in daily service. Hostel POS is in a pilot, and Hotel, Resort and Tourism POS have not launched yet." },
+    { q: "How much does a subscription cost?", a: `Restaurant POS has two plans, priced per outlet per month: ${priced}. Pay for a year in advance and two months are free (12 months for the price of 10). Basic covers everyday billing and service; Pro includes every feature. The other models have not launched, so they have no plans yet.` },
+    { q: "How do I subscribe and pay?", a: "The XTSY team sets up each outlet and its logins and shares the payment details. There is no sign-up, enquiry form or online payment on this website. Plans renew monthly, or yearly with two months free, and you can move between Basic and Pro on request." },
+    { q: "Can I change my plan later?", a: "Yes. Ask the XTSY team to move your outlet to the other plan. The change reaches every device at once and your records stay as they are." },
+    { q: "Does it work without internet?", a: "Yes. Restaurant POS keeps billing and printing KOTs without internet, and syncs every device once the connection returns." },
     { q: "Who builds XTSY POS?", a: "XTSY Ventures Private Limited, a DPIIT-recognised startup from Coimbatore, Tamil Nadu. It runs every day at TAB Bistro by XTSY." },
     { q: "When can I get support?", a: "Every day of the week, Saturday and Sunday included, except national holidays. Reach the XTSY team on WhatsApp and a person answers." },
   ];

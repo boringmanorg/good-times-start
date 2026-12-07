@@ -4,3 +4,4 @@
 - Report access gates aggregate sales separately from the operational Bills list via report-access.ts, so permitted cashiers retain receipt lookup without sales-summary access.
 - Waiter bill print commands carry their cloud approval durably; the designated counter must receive the cloud-accepted bill number from claim_counter_print before printing, so paper and saved bills never diverge.
 - use-reservations.ts runs one shared bookings poller per restaurant per window (joinFeed); hooks subscribe to it and never start their own timer. Why: seven per-component timers made bookings the busiest database request (7 Dec 2026).
+- site-config.ts homeToWebsite: "/" is the website for any query except table/bill/type/app (isBillScreenSearch), and the router keeps the query on "/". Why: shared links with tracking tags (?fbclid=, ?igshid=, ?utm_) fell through to staff sign-in (7 Dec 2026).
