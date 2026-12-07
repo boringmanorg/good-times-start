@@ -3,3 +3,4 @@
 - Website media (demo videos, posters, stay screenshots) lives in src/assets/media and is referenced via src/lib/site-media.ts so Vite hashes it under /assets/ (edge caches long-term; no manual version bumps). Root files (og image, icons, favicon) stay in public/ because they need stable URLs.
 - Report access gates aggregate sales separately from the operational Bills list via report-access.ts, so permitted cashiers retain receipt lookup without sales-summary access.
 - Waiter bill print commands carry their cloud approval durably; the designated counter must receive the cloud-accepted bill number from claim_counter_print before printing, so paper and saved bills never diverge.
+- use-reservations.ts runs one shared bookings poller per restaurant per window (joinFeed); hooks subscribe to it and never start their own timer. Why: seven per-component timers made bookings the busiest database request (7 Dec 2026).
