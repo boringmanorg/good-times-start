@@ -64,6 +64,8 @@ export const recordTerminalNetwork = createServerFn({ method: "POST" })
       .update({ last_ip: ip || null, last_location: location || null, network_seen_at: new Date().toISOString() })
       .eq("restaurant_id", data.restaurantId).eq("device_id", data.deviceId)
       // Only the device the caller itself checked in with (touch_terminal records user_id).
-      .eq("user_id", context.userId);
+      .eq("user_id", context.userId)
+      // Only approved devices: a device just taken over by another login waits for the admin first.
+      .eq("status", "active");
     return { ok: true };
   });
