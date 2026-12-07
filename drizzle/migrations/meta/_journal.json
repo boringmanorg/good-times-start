@@ -365,6 +365,13 @@
       "when": 1796621332343,
       "tag": "0051_monitoring_feature_access_and_counter_print",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796625363386,
+      "tag": "0052_sales_giftcard_kot_guards",
+      "breakpoints": true
     }
   ]
 }

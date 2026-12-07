@@ -348,6 +348,8 @@ export type Database = {
           id: string
           kind: string
           order_uid: string | null
+          pay_mode: string | null
+          pay_ref: string | null
           restaurant_id: string
         }
         ComputedFields: never
@@ -361,6 +363,8 @@ export type Database = {
           id?: string
           kind: string
           order_uid?: string | null
+          pay_mode?: string | null
+          pay_ref?: string | null
           restaurant_id: string
         }
         Update: {
@@ -373,6 +377,8 @@ export type Database = {
           id?: string
           kind?: string
           order_uid?: string | null
+          pay_mode?: string | null
+          pay_ref?: string | null
           restaurant_id?: string
         }
         Relationships: [
@@ -1722,6 +1728,37 @@ export type Database = {
           _expires_on?: string
           _guest_name?: string
           _guest_phone?: string
+          _restaurant: string
+        }
+        Returns: {
+          account_id: string
+          balance: number
+          code: string
+          created_at: string
+          created_by: string | null
+          expires_on: string | null
+          guest_name: string | null
+          guest_phone: string | null
+          id: string
+          initial_amount: number
+          issued_restaurant_id: string
+          status: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "gift_cards"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      issue_gift_card_paid: {
+        Args: {
+          _amount: number
+          _expires_on?: string
+          _guest_name: string
+          _guest_phone: string
+          _pay_mode: string
+          _pay_ref?: string
           _restaurant: string
         }
         Returns: {

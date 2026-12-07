@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/lib/supabase-app";
 import { Button } from "@/components/ui/button";
 import { formatINR } from "@/lib/billing";
-import { cardState, giftCardTotals, issueProblem, normaliseCode, redeemProblem, type GiftCard, type GiftCardEvent } from "@/lib/gift-card-logic";
+import { cardState, giftCardTotals, issueProblem, issuePaymentProblem, type GiftPayMode, normaliseCode, redeemProblem, type GiftCard, type GiftCardEvent } from "@/lib/gift-card-logic";
 import { waLink } from "@/lib/marketing-logic";
 import { cn } from "@/lib/utils";
 import type { Outlet } from "@/lib/brand-logic";
@@ -35,14 +35,14 @@ export function GiftCards({ accountId, outlets, mine, admin, enabled }: { accoun
   });
   const refresh = () => void qc.invalidateQueries({ queryKey: ["gift-cards", accountId] });
 
-  const [amount, setAmount] = useState(""); const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [expires, setExpires] = useState("");
+  const [amount, setAmount] = useState(""); const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [expires, setExpires] = useState(""); const [payMode, setPayMode] = useState<GiftPayMode | "">(""); const [payRef, setPayRef] = useState("");
   const issue = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.rpc("issue_gift_card", { _restaurant: mine!, _amount: Number(amount), _guest_name: name, _guest_phone: phone, ...(expires ? { _expires_on: expires } : {}) });
+      const { data, error } = await supabase.rpc("issue_gift_card_paid", { _restaurant: mine!, _amount: Number(amount), _guest_name: name, _guest_phone: phone, _pay_mode: payMode, ...(payRef ? { _pay_ref: payRef } : {}), ...(expires ? { _expires_on: expires } : {}) });
       if (error) throw error;
       return data as unknown as GiftCard;
     },
-    onSuccess: (c) => { toast.success(`Gift card ${c.code} issued for ${formatINR(c.initial_amount)}`); setAmount(""); setName(""); setPhone(""); setExpires(""); refresh(); },
+    onSuccess: (c) => { toast.success(`Gift card ${c.code} issued for ${formatINR(c.initial_amount)}`); setAmount(""); setName(""); setPhone(""); setExpires(""); setPayMode(""); setPayRef(""); refresh(); },
     onError: (e) => toast.error(errText(e)),
   });
 
@@ -77,7 +77,7 @@ export function GiftCards({ accountId, outlets, mine, admin, enabled }: { accoun
 
   const list = cards.data?.cards ?? [];
   const t = giftCardTotals(list, today);
-  const issueErr = issueProblem(amount, expires, today);
+  const issueErr = issueProblem(amount, expires, today) ?? issuePaymentProblem(name, phone, payMode, payRef);
   const redeemErr = redeemProblem(found, take, today);
 
   return (
@@ -102,6 +102,8 @@ export function GiftCards({ accountId, outlets, mine, admin, enabled }: { accoun
               <label className="text-xs font-medium">Valid until (optional)<input type="date" min={today} value={expires} onChange={(e) => setExpires(e.target.value)} className={field} /></label>
               <label className="text-xs font-medium">Guest name<input maxLength={60} value={name} onChange={(e) => setName(e.target.value)} className={field} /></label>
               <label className="text-xs font-medium">Guest mobile<input inputMode="tel" maxLength={15} value={phone} onChange={(e) => setPhone(e.target.value)} className={field} /></label>
+              <label className="text-xs font-medium">Paid by<select value={payMode} onChange={(e) => setPayMode(e.target.value as GiftPayMode | "")} className={field}><option value="">Choose…</option><option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option><option value="bank">Bank transfer</option></select></label>
+              <label className="text-xs font-medium">Payment reference{payMode === "cash" ? " (optional)" : ""}<input maxLength={60} value={payRef} onChange={(e) => setPayRef(e.target.value)} className={field} /></label>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button type="submit" disabled={!!issueErr || issue.isPending || !mine}><Ticket />{issue.isPending ? "Issuing…" : "Issue card"}</Button>

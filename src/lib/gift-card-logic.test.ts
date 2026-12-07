@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardState, giftCardTotals, issueProblem, redeemProblem, type GiftCard } from "./gift-card-logic";
+import { cardState, giftCardTotals, issuePaymentProblem, issueProblem, redeemProblem, type GiftCard } from "./gift-card-logic";
 
 const today = "2026-11-17";
 const card = (p: Partial<GiftCard>): GiftCard => ({ id: "1", code: "GCABCDEFGH", initial_amount: 1000, balance: 1000, issued_restaurant_id: "r1", guest_name: null, guest_phone: null, expires_on: null, status: "active", created_at: "", ...p });
@@ -22,5 +22,11 @@ describe("gift cards", () => {
   it("totals leave out cancelled cards", () => {
     const t = giftCardTotals([card({ balance: 400 }), card({ id: "2", status: "void" })], today);
     expect(t).toEqual({ issued: 1000, outstanding: 400, redeemed: 600, active: 1 });
+  });
+  it("needs the buyer and how they paid before issuing", () => {
+    expect(issuePaymentProblem("Asha", "98765 43210", "", "")).toBe("Choose how the guest paid");
+    expect(issuePaymentProblem("Asha", "98765", "cash", "")).toBe("Enter the buyer's mobile number");
+    expect(issuePaymentProblem("Asha", "9876543210", "upi", "")).toBe("Enter the payment reference");
+    expect(issuePaymentProblem("Asha", "9876543210", "cash", "")).toBeNull();
   });
 });

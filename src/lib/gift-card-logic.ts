@@ -7,6 +7,16 @@ export interface GiftCardEvent { id: string; card_id: string; restaurant_id: str
 
 export const MAX_GIFT_CARD = 100000;
 
+export type GiftPayMode = "cash" | "upi" | "card" | "bank";
+/** Issuing needs the buyer and how they paid (the cloud refuses an unpaid card). */
+export function issuePaymentProblem(name: string, phone: string, mode: GiftPayMode | "", ref: string): string | null {
+  if (name.trim().length < 2) return "Enter the buyer's name";
+  if (phone.replace(/\D/g, "").length < 10) return "Enter the buyer's mobile number";
+  if (!mode) return "Choose how the guest paid";
+  if (mode !== "cash" && ref.trim().length < 4) return "Enter the payment reference";
+  return null;
+}
+
 export function issueProblem(amount: string, expiresOn: string, today: string): string | null {
   const n = Number(amount);
   if (!amount.trim() || !Number.isFinite(n) || n <= 0) return "Enter the amount to load";
