@@ -10,7 +10,7 @@ import { downloadXlsx, readXlsx } from "@/lib/xlsx";
 import { dayKey } from "@/lib/report-logic";
 
 /** Download the menu as Excel, upload an edited copy, or load the TAB Bistro menu. */
-export function MenuExcel({ restaurant, menuCount }: { restaurant: string; menuCount: number }) {
+export function MenuExcel({ restaurant, menuCount, recipesOn }: { restaurant: string; menuCount: number; recipesOn: boolean }) {
   const file = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<MenuImport | null>(null);
   const [fileName, setFileName] = useState("");
@@ -22,7 +22,7 @@ export function MenuExcel({ restaurant, menuCount }: { restaurant: string; menuC
     const [menu, materials] = await Promise.all([getDb().menu.toArray(), getDb().materials.toArray()]);
     const { getSettings } = await import("@/lib/db");
     const order = (await getSettings()).categoryOrder ?? [];
-    downloadXlsx(`${restaurant || "menu"}-menu-${dayKey(Date.now())}`, menuWorkbook(menu, materials, restaurant || "Menu", order), { title: `${restaurant} menu` });
+    downloadXlsx(`${restaurant || "menu"}-menu-${dayKey(Date.now())}`, menuWorkbook(menu, recipesOn ? materials : [], restaurant || "Menu", order, recipesOn), { title: `${restaurant} menu` });
   };
 
   const pick = async (f: File | undefined) => {

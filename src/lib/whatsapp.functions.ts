@@ -128,6 +128,12 @@ export const sendOrderReadyMessage = createServerFn({ method: "POST" })
     const m = (planned ? ((rest as { marketing?: Record<string, unknown> } | null)?.marketing ?? {}) : {}) as { auto?: boolean; readyTemplate?: string; language?: string };
     const keys = whatsappKeys();
     if (!keys || !m.auto || !m.readyTemplate) return { sent: false, reason: "Automatic order updates are off." };
+    // A number placed on several orders can't be used to message a stranger repeatedly:
+    // at most 3 "order ready" messages per phone per restaurant in 24 hours.
+    const since = new Date(Date.now() - 24 * 3600_000).toISOString();
+    const { count: recent } = await supabaseAdmin.from("guest_orders").select("id", { count: "exact", head: true })
+      .eq("restaurant_id", o.restaurant_id).eq("customer_phone", o.customer_phone).gte("ready_notified_at", since);
+    if ((recent ?? 0) >= 3) return { sent: false, reason: "This number already got several updates today." };
     // One "order ready" message per order: claim it first. The database lets ready_notified_at be
     // set once and never cleared (guard_guest_order_origin), so repeats and races can't resend.
     const { data: claimed } = await ctx.supabase.from("guest_orders").update({ ready_notified_at: new Date().toISOString() })

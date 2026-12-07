@@ -283,7 +283,7 @@ function MenuPage() {
           </div>
           {canEdit ? (
             <div className="flex flex-wrap gap-2">
-              <MenuExcel restaurant={settings.name} menuCount={menu.length} />
+              <MenuExcel restaurant={settings.name} menuCount={menu.length} recipesOn={recipesOn} />
               <Button variant={selecting ? "secondary" : "outline"} onClick={() => (selecting ? endSelect() : setSelecting(true))}>{selecting ? "Done selecting" : "Bulk edit"}</Button>
               {isAdmin(user) ? <Button onClick={() => setEditing("new")}><Plus />Add dish</Button> : null}
             </div>

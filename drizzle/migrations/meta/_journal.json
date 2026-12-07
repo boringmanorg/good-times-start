@@ -372,6 +372,13 @@
       "when": 1796625363386,
       "tag": "0052_sales_giftcard_kot_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796629210079,
+      "tag": "0053_remaining_security_findings",
+      "breakpoints": true
     }
   ]
 }

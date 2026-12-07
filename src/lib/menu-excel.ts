@@ -33,7 +33,7 @@ const optionText = (opts: MenuOption[] | undefined, withMark: boolean) =>
 
 /* ---------------- export ---------------- */
 
-export function menuWorkbook(menu: MenuItem[], materials: Material[], restaurant = "Menu", categoryOrder: string[] = []): SheetSpec[] {
+export function menuWorkbook(menu: MenuItem[], materials: Material[], restaurant = "Menu", categoryOrder: string[] = [], withCosting = true): SheetSpec[] {
   // Sections in the restaurant's printed order (others A–Z after), dishes in menu order within a section.
   const rank = (c: string) => { const i = categoryOrder.indexOf(c); return i < 0 ? categoryOrder.length : i; };
   const sorted = menu.map((m, i) => ({ m, i }))
@@ -104,7 +104,8 @@ export function menuWorkbook(menu: MenuItem[], materials: Material[], restaurant
     rows: costRows,
   };
 
-  return [menuSheet, recipeSheet, ingredientSheet, costSheet];
+  // Recipes, ingredient costs and margins are part of recipe costing; plans without it get the menu only.
+  return withCosting ? [menuSheet, recipeSheet, ingredientSheet, costSheet] : [menuSheet];
 }
 
 /* ---------------- import ---------------- */
