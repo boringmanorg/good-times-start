@@ -358,6 +358,13 @@
       "when": 1796328651063,
       "tag": "0050_admin_code_key_private_and_print_approval",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796621332343,
+      "tag": "0051_monitoring_feature_access_and_counter_print",
+      "breakpoints": true
     }
   ]
 }

@@ -1753,6 +1753,10 @@ export type Database = {
         Args: { _id: string; _status: string }
         Returns: undefined
       }
+      member_account_feature: {
+        Args: { _account: string; _feature: string }
+        Returns: boolean
+      }
       outlet_purchases: {
         Args: { _from: string; _outlets: string[]; _to: string }
         Returns: {

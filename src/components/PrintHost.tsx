@@ -97,7 +97,16 @@ export function CounterPrintWatcher() {
         if (error || !data || stopped) return;
         const job = data as unknown as { id: string; kind: 'bill' | 'kot'; payload: Order | Kot[] };
         if (job.kind === 'kot' && Array.isArray(job.payload)) await printKots(job.payload, 'reprint');
-        else if (job.kind === 'bill' && !Array.isArray(job.payload)) await printBill(job.payload);
+        else if (job.kind === 'bill' && !Array.isArray(job.payload)) {
+          // New servers accept numbering atomically before claiming; never number
+          // an unapproved legacy queued request locally and send it to paper.
+          if (!job.payload.billNo?.trim()) throw new Error('The counter print request has no cloud-accepted bill number.');
+          if (job.payload.uid) {
+            const { fetchBillFromCloud } = await import('@/lib/cloud-sync');
+            await fetchBillFromCloud(job.payload.uid);
+          }
+          await printBill(job.payload);
+        }
         await supabase.rpc('finish_counter_print', { _id: job.id, _device: device });
       } catch { /* queue remains durable; dispatch is not physical print confirmation */ }
       finally { busy = false; }
