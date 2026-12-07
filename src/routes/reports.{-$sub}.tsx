@@ -37,6 +37,7 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { cn } from "@/lib/utils";
 import { can } from "@/lib/permissions";
 import { reportOrders } from "@/lib/report-orders";
+import { reportAction } from "@/lib/report-access";
 import { SummaryInsights } from "@/components/SummaryInsights";
 import { useEntitlements } from "@/lib/use-entitlements";
 import { featureOn } from "@/lib/plans";
@@ -298,7 +299,6 @@ function ReportsPage() {
 
   return (
     <AppShell>
-      <AdminCodeGate user={user} action="reports.summary" label="Opening sales reports">
       <div className="mx-auto max-w-7xl space-y-5 p-4 lg:p-6">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -310,8 +310,6 @@ function ReportsPage() {
             {full && can(user, "reports.export") ? <Button variant="outline" disabled={!orders.length} onClick={() => void exportAll()}><Download />Excel (all reports)</Button> : null}
           </div>
         </header>
-
-        {full || can(user, "reports.summary") ? <LiveTotals /> : null}
 
         <section aria-label="Reports" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
@@ -329,6 +327,8 @@ function ReportsPage() {
               ) : null}
           </div>
 
+        <AdminCodeGate user={user} action={reportAction(tab)} label="Opening sales reports">
+        {tab !== "bills" && (full || can(user, "reports.summary")) ? <LiveTotals /> : null}
         {tab === "overview" && full ? <Overview orders={orders} range={range} /> : null}
         {!full && (tab === "summary" || (tab === "overview" && can(user, "reports.summary"))) ? (
           tab === "overview" ? <Overview orders={orders} range={range} /> : <SalesSummary orders={orders} range={range} restaurant={restaurant} canExport={can(user, "reports.export")} />
@@ -340,9 +340,9 @@ function ReportsPage() {
         {tab === "staff" ? <Staff orders={orders} /> : null}
         {tab === "bills" ? <BillsList orders={orders} /> : null}
         {!full && !staffTabs.length ? <p className="py-10 text-center text-sm text-muted-foreground">Reports aren't switched on for this login. Ask the admin.</p> : null}
+        </AdminCodeGate>
         </section>
       </div>
-      </AdminCodeGate>
     </AppShell>
   );
 }
