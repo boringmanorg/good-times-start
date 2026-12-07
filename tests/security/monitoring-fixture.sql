@@ -1,7 +1,9 @@
 CREATE SCHEMA auth;
-CREATE ROLE anon;
-CREATE ROLE authenticated;
-CREATE ROLE service_role;
+DO $$BEGIN
+ IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon; END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated; END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN CREATE ROLE service_role; END IF;
+END$$;
 CREATE TYPE public.restaurant_role AS ENUM ('owner','manager','cashier','captain','kitchen');
 CREATE TABLE accounts(id uuid PRIMARY KEY, live boolean, features jsonb);
 CREATE TABLE restaurants(id uuid PRIMARY KEY,account_id uuid);

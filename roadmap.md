@@ -2,8 +2,8 @@
 
 ## Monitoring fixes — 7 Dec 2026
 - [x] Restore operational Bills access without exposing gated aggregate sales; 20 regression tests and isolated cashier receipt/readback checks pass with sales Off and On with admin code. No production writes; not published.
-- [ ] Verify feature-policy permission failure against Cloud; blocked while Cloud database is inaccessible.
-- [ ] Apply coordinated waiter-to-counter print approval fix after plan approval and Cloud recovery; preserve printed identities and bill-bound authorization.
+- [x] Restore plan-gated gift-card, audit and marketing reads through a member-only feature helper. Deployed policies/function privileges verified; isolated database checks cover eligible, off-plan, other-account and anonymous callers.
+- [x] Carry waiter print approvals to the designated counter and persist the official number before printing. Deployed queue guards verified; isolated database handoff, refusal, retry/no-replay checks and simulated waiter→counter browser print pass. Physical printer unverified; not published.
 
 ## Selected security fixes — 6 Dec 2026
 - [ ] Harden discount and kitchen-item guards against direct bill-payload changes; preserve legitimate splits and approved actions.
