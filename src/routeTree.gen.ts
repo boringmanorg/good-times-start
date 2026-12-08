@@ -36,6 +36,7 @@ import { Route as OrderSlugRouteImport } from './routes/order.$slug'
 import { Route as PrivacyChar123SubChar125RouteImport } from './routes/privacy.{-$sub}'
 import { Route as RefundsChar123SubChar125RouteImport } from './routes/refunds.{-$sub}'
 import { Route as ReportsChar123SubChar125RouteImport } from './routes/reports.{-$sub}'
+import { Route as SetPasswordChar123SubChar125RouteImport } from './routes/set-password.{-$sub}'
 import { Route as SettingsChar123SubChar125RouteImport } from './routes/settings.{-$sub}'
 import { Route as SetupChar123SubChar125RouteImport } from './routes/setup.{-$sub}'
 import { Route as StockChar123SubChar125RouteImport } from './routes/stock.{-$sub}'
@@ -194,6 +195,12 @@ const ReportsChar123SubChar125Route =
     path: '/reports/{-$sub}',
     getParentRoute: () => rootRouteImport,
   } as any)
+const SetPasswordChar123SubChar125Route =
+  SetPasswordChar123SubChar125RouteImport.update({
+    id: '/set-password/{-$sub}',
+    path: '/set-password/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const SettingsChar123SubChar125Route =
   SettingsChar123SubChar125RouteImport.update({
     id: '/settings/{-$sub}',
@@ -295,6 +302,7 @@ export interface FileRoutesByFullPath {
   '/privacy/{-$sub}': typeof PrivacyChar123SubChar125Route
   '/refunds/{-$sub}': typeof RefundsChar123SubChar125Route
   '/reports/{-$sub}': typeof ReportsChar123SubChar125Route
+  '/set-password/{-$sub}': typeof SetPasswordChar123SubChar125Route
   '/settings/{-$sub}': typeof SettingsChar123SubChar125Route
   '/setup/{-$sub}': typeof SetupChar123SubChar125Route
   '/stock/{-$sub}': typeof StockChar123SubChar125Route
@@ -336,6 +344,7 @@ export interface FileRoutesByTo {
   '/privacy/{-$sub}': typeof PrivacyChar123SubChar125Route
   '/refunds/{-$sub}': typeof RefundsChar123SubChar125Route
   '/reports/{-$sub}': typeof ReportsChar123SubChar125Route
+  '/set-password/{-$sub}': typeof SetPasswordChar123SubChar125Route
   '/settings/{-$sub}': typeof SettingsChar123SubChar125Route
   '/setup/{-$sub}': typeof SetupChar123SubChar125Route
   '/stock/{-$sub}': typeof StockChar123SubChar125Route
@@ -379,6 +388,7 @@ export interface FileRoutesById {
   '/privacy/{-$sub}': typeof PrivacyChar123SubChar125Route
   '/refunds/{-$sub}': typeof RefundsChar123SubChar125Route
   '/reports/{-$sub}': typeof ReportsChar123SubChar125Route
+  '/set-password/{-$sub}': typeof SetPasswordChar123SubChar125Route
   '/settings/{-$sub}': typeof SettingsChar123SubChar125Route
   '/setup/{-$sub}': typeof SetupChar123SubChar125Route
   '/stock/{-$sub}': typeof StockChar123SubChar125Route
@@ -422,6 +432,7 @@ export interface FileRouteTypes {
     | '/privacy/{-$sub}'
     | '/refunds/{-$sub}'
     | '/reports/{-$sub}'
+    | '/set-password/{-$sub}'
     | '/settings/{-$sub}'
     | '/setup/{-$sub}'
     | '/stock/{-$sub}'
@@ -463,6 +474,7 @@ export interface FileRouteTypes {
     | '/privacy/{-$sub}'
     | '/refunds/{-$sub}'
     | '/reports/{-$sub}'
+    | '/set-password/{-$sub}'
     | '/settings/{-$sub}'
     | '/setup/{-$sub}'
     | '/stock/{-$sub}'
@@ -505,6 +517,7 @@ export interface FileRouteTypes {
     | '/privacy/{-$sub}'
     | '/refunds/{-$sub}'
     | '/reports/{-$sub}'
+    | '/set-password/{-$sub}'
     | '/settings/{-$sub}'
     | '/setup/{-$sub}'
     | '/stock/{-$sub}'
@@ -548,6 +561,7 @@ export interface RootRouteChildren {
   PrivacyChar123SubChar125Route: typeof PrivacyChar123SubChar125Route
   RefundsChar123SubChar125Route: typeof RefundsChar123SubChar125Route
   ReportsChar123SubChar125Route: typeof ReportsChar123SubChar125Route
+  SetPasswordChar123SubChar125Route: typeof SetPasswordChar123SubChar125Route
   SettingsChar123SubChar125Route: typeof SettingsChar123SubChar125Route
   SetupChar123SubChar125Route: typeof SetupChar123SubChar125Route
   StockChar123SubChar125Route: typeof StockChar123SubChar125Route
@@ -750,6 +764,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReportsChar123SubChar125RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/set-password/{-$sub}': {
+      id: '/set-password/{-$sub}'
+      path: '/set-password/{-$sub}'
+      fullPath: '/set-password/{-$sub}'
+      preLoaderRoute: typeof SetPasswordChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings/{-$sub}': {
       id: '/settings/{-$sub}'
       path: '/settings/{-$sub}'
@@ -892,6 +913,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyChar123SubChar125Route: PrivacyChar123SubChar125Route,
   RefundsChar123SubChar125Route: RefundsChar123SubChar125Route,
   ReportsChar123SubChar125Route: ReportsChar123SubChar125Route,
+  SetPasswordChar123SubChar125Route: SetPasswordChar123SubChar125Route,
   SettingsChar123SubChar125Route: SettingsChar123SubChar125Route,
   SetupChar123SubChar125Route: SetupChar123SubChar125Route,
   StockChar123SubChar125Route: StockChar123SubChar125Route,

@@ -22,7 +22,6 @@ export interface OnboardRestaurant {
   billingEmail: string;
   ownerEmail: string;
   ownerName: string;
-  ownerPassword: string;
   /** XTSY product (products.ts); none means Restaurant POS. */
   product?: string | undefined;
 }
@@ -81,7 +80,6 @@ export async function onboardRestaurant(by: string, input: OnboardRestaurant): P
     owner = await createLogin(by, {
       restaurantId,
       email: input.ownerEmail,
-      password: input.ownerPassword,
       role: "owner",
       displayName: input.ownerName,
     });

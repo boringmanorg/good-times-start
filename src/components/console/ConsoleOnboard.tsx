@@ -7,7 +7,6 @@ import { consoleToken } from "@/lib/console-client";
 import { onboardPlatformRestaurant } from "@/lib/platform-restaurants.functions";
 import type { ProductId } from "@/lib/products";
 import { emailProblem } from "@/lib/platform-login-logic";
-import { passwordProblem } from "@/lib/staff-login-logic";
 import { BUSINESS_MODELS, cleanSlug, onboardingPlansFor, nameProblem, slugProblem, type BusinessModel } from "@/lib/platform-restaurant-logic";
 import type { PlanRow } from "@/lib/console-api";
 import { cn } from "@/lib/utils";
@@ -36,17 +35,16 @@ export function ConsoleOnboard({ plans, product = "restaurant_pos" }: { plans: P
   const [ownerEmail, setOwnerEmail] = useState("");
   const [ownerEmailTouched, setOwnerEmailTouched] = useState(false);
   const [ownerName, setOwnerName] = useState("");
-  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
 
   const effectiveSlug = slugTouched ? cleanSlug(slug) : slugFrom(name);
   const effectiveOwner = ownerEmailTouched ? ownerEmail : (name ? `admin@${domainFrom(effectiveSlug)}` : "");
-  const problem = nameProblem(name) ?? slugProblem(effectiveSlug) ?? emailProblem(effectiveOwner) ?? passwordProblem(password);
+  const problem = nameProblem(name) ?? slugProblem(effectiveSlug) ?? emailProblem(effectiveOwner);
 
   const reset = () => {
     setName(""); setModel("restaurant"); setSlug(""); setSlugTouched(false); setCity("");
     setPlan("basic"); setPhone(""); setBillingEmail(""); setOwnerEmail(""); setOwnerEmailTouched(false);
-    setOwnerName(""); setPassword("");
+    setOwnerName("");
   };
 
   const submit = async () => {
@@ -56,9 +54,9 @@ export function ConsoleOnboard({ plans, product = "restaurant_pos" }: { plans: P
       const r = await onboardPlatformRestaurant({ data: {
         token: await consoleToken(), product, name: name.trim(), model, slug: effectiveSlug, city, plan,
         billingPhone: phone, billingEmail, ownerEmail: effectiveOwner,
-        ownerName: ownerName.trim() || "Admin", ownerPassword: password,
+        ownerName: ownerName.trim() || "Admin",
       } });
-      toast.success(`${name.trim()} onboarded — owner login ${r.ownerEmail}`);
+      toast.success(`${name.trim()} onboarded. Open its Users section and create a password link for ${r.ownerEmail}.`, { duration: 15_000 });
       reset();
       setOpen(false);
       await queryClient.invalidateQueries({ queryKey: ["console"] });
@@ -132,10 +130,7 @@ export function ConsoleOnboard({ plans, product = "restaurant_pos" }: { plans: P
           <label className="text-sm font-medium">Name shown
             <input value={ownerName} maxLength={60} onChange={(e) => setOwnerName(e.target.value)} placeholder="Admin" className={field} />
           </label>
-          <label className="text-sm font-medium">First password
-            <input value={password} maxLength={72} autoComplete="new-password" onChange={(e) => setPassword(e.target.value)} className={field} />
-            <span className="mt-1 block text-xs font-normal text-muted-foreground">Share it with the owner; only XTSY can reset it later.</span>
-          </label>
+          <p className="self-end text-xs text-muted-foreground">No password is typed here. After onboarding, open the outlet's Users section and create a one-time password link for the owner.</p>
         </div>
       </div>
 
@@ -143,7 +138,7 @@ export function ConsoleOnboard({ plans, product = "restaurant_pos" }: { plans: P
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Button onClick={submit} disabled={busy || !!problem}>{busy ? "Onboarding…" : "Onboard outlet"}</Button>
         <Button variant="outline" onClick={() => { reset(); setOpen(false); }} disabled={busy}>Cancel</Button>
-        {problem && (name || password) ? <span className="text-xs text-warning">{problem}</span> : null}
+        {problem && name ? <span className="text-xs text-warning">{problem}</span> : null}
       </div>
     </div>
   );

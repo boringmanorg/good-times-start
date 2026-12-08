@@ -1,1 +1,2 @@
 - The console shows no Swiggy & Zomato section (sectionsFor in src/lib/products.ts); old aggregator bills keep their order types. Why: owner positioned Restaurant POS as in-house software (2 Dec 2026).
+- Passwords are never typed in the console (add login, edit login, onboarding): Users → "Password link" makes a one-time link (password-link-logic.ts, 60 min, hash kept in the account's app_metadata.pw_link, opened at /set-password). Why: owner's rule, only the super admin changes passwords, through a secured link he shares (9 Dec 2026).

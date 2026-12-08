@@ -131,7 +131,7 @@ export function describeActivity(e: ActivityEvent, plans: Record<string, string>
       const details: string[] = [];
       if (d["from"]) details.push(`Was ${str(d["from"])}`);
       if (d["role"]) details.push(`Role: ${ROLE[str(d["role"])] ?? str(d["role"])}`);
-      if (d["password"]) details.push("Password reset");
+      if (d["password"]) details.push(d["password"] === "link_created" ? "One-time password link created" : d["password"] === "set_by_link" ? "Password set through the one-time link" : "Password reset");
       if (d["signIn"]) details.push(d["signIn"] === "on" ? "Sign-in switched on" : "Sign-in switched off");
       return { area: "users", tone: d["signIn"] === "off" ? "warn" : "normal", title: `Login changed: ${email}`, details };
     }

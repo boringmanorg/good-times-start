@@ -19,7 +19,6 @@ export const onboardPlatformRestaurant = createServerFn({ method: "POST" })
     billingEmail: z.string().max(120),
     ownerEmail: z.string().min(3).max(120),
     ownerName: z.string().max(60),
-    ownerPassword: z.string().min(8).max(72),
     product: z.string().max(20).optional(),
   }).parse(input))
   .handler(async ({ data }) => {

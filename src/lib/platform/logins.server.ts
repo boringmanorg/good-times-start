@@ -1,10 +1,9 @@
 /**
  * Server only. Super admin control of restaurant logins: create, rename (email), role,
- * password, sign-in on/off and removal. Uses the service role, so every call first checks
+ * sign-in on/off and removal. Passwords are never typed here: password-link.server.ts. Uses the service role, so every call first checks
  * that the caller is a super admin (is_platform_admin, with the caller's own session).
  */
 import { supabaseAdmin } from "@/lib/cloud-admin.server";
-import { passwordProblem } from "@/lib/staff-login-logic";
 import { cleanEmail, emailProblem, isStaffRole, wouldLeaveNoOwner } from "@/lib/platform-login-logic";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -48,22 +47,38 @@ async function isPlatformAccount(userId: string, email: string): Promise<boolean
   return Boolean(byId || byEmail);
 }
 
-async function log(restaurantId: string, by: string, detail: Record<string, unknown>) {
+export async function logLoginChange(restaurantId: string, by: string, detail: Record<string, unknown>) {
   const { data } = await admin().from("restaurants").select("account_id").eq("id", restaurantId).maybeSingle();
   const account = (data as { account_id?: string } | null)?.account_id;
   if (account) await admin().from("account_events").insert({ account_id: account, kind: "login_changed", detail: { restaurant: restaurantId, ...detail }, by_user: by });
 }
 
-export interface CreateLogin { restaurantId: string; email: string; password: string; role: string; displayName: string }
+/** A restaurant login a password link may be made for: a member of that restaurant, never a super admin. */
+export async function loginForLink(restaurantId: string, userId: string): Promise<string> {
+  const { data: member } = await admin().from("restaurant_members").select("user_id").eq("restaurant_id", restaurantId).eq("user_id", userId).maybeSingle();
+  if (!member) throw new Error("That login isn't part of this restaurant.");
+  const { data: u } = await admin().auth.admin.getUserById(userId);
+  const email = cleanEmail(u?.user?.email ?? "");
+  if (await isPlatformAccount(userId, email)) throw new Error("This is a super admin account. Use Forgot password? on the console sign-in.");
+  return email;
+}
+
+/** Nobody knows a new login's first password: the person sets their own through a one-time link. */
+function unknowablePassword(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(36));
+  return `Xt1-${btoa(String.fromCharCode(...bytes))}`;
+}
+
+export interface CreateLogin { restaurantId: string; email: string; role: string; displayName: string }
 
 export async function createLogin(by: string, input: CreateLogin): Promise<{ userId: string; email: string }> {
   const email = cleanEmail(input.email);
-  const problem = emailProblem(email) ?? passwordProblem(input.password) ?? (isStaffRole(input.role) ? null : "Choose a role.");
+  const problem = emailProblem(email) ?? (isStaffRole(input.role) ? null : "Choose a role.");
   if (problem) throw new Error(problem);
   const { data: rest } = await admin().from("restaurants").select("id").eq("id", input.restaurantId).maybeSingle();
   if (!rest) throw new Error("That restaurant doesn't exist.");
   const name = input.displayName.trim().slice(0, 60) || email.split("@")[0]!;
-  const { data, error } = await admin().auth.admin.createUser({ email, password: input.password, email_confirm: true, user_metadata: { display_name: name } });
+  const { data, error } = await admin().auth.admin.createUser({ email, password: unknowablePassword(), email_confirm: true, user_metadata: { display_name: name } });
   if (error || !data?.user) {
     throw new Error(/already|registered|exists/i.test(error?.message ?? "") ? `${email} is already used by another login.` : `Couldn't create the login: ${error?.message ?? "unknown error"}`);
   }
@@ -74,11 +89,11 @@ export async function createLogin(by: string, input: CreateLogin): Promise<{ use
     await admin().auth.admin.deleteUser(userId); // don't leave an orphan sign-in behind
     throw new Error("Couldn't add the login to the restaurant.");
   }
-  await log(input.restaurantId, by, { action: "created", email, role: input.role });
+  await logLoginChange(input.restaurantId, by, { action: "created", email, role: input.role });
   return { userId, email };
 }
 
-export interface UpdateLogin { restaurantId: string; userId: string; email?: string | undefined; displayName?: string | undefined; role?: string | undefined; password?: string | undefined; signIn?: boolean | undefined; remove?: boolean | undefined }
+export interface UpdateLogin { restaurantId: string; userId: string; email?: string | undefined; displayName?: string | undefined; role?: string | undefined; signIn?: boolean | undefined; remove?: boolean | undefined }
 
 export async function updateLogin(by: string, input: UpdateLogin): Promise<{ email: string }> {
   const staff = await members(input.restaurantId);
@@ -101,7 +116,7 @@ export async function updateLogin(by: string, input: UpdateLogin): Promise<{ ema
     if (internalLogin) await admin().from("staff_logins").update({ active: false }).eq("login", internalLogin);
     else await admin().from("restaurant_members").delete().eq("restaurant_id", input.restaurantId).eq("user_id", input.userId);
     await admin().auth.admin.updateUserById(input.userId, { ban_duration: BANNED_FOREVER });
-    await log(input.restaurantId, by, { action: "removed", email: currentEmail });
+    await logLoginChange(input.restaurantId, by, { action: "removed", email: currentEmail });
     return { email: currentEmail };
   }
 
@@ -113,11 +128,6 @@ export async function updateLogin(by: string, input: UpdateLogin): Promise<{ ema
     email = cleanEmail(input.email);
     authChanges["email"] = email;
     authChanges["email_confirm"] = true;
-  }
-  if (input.password) {
-    const problem = passwordProblem(input.password);
-    if (problem) throw new Error(problem);
-    authChanges["password"] = input.password;
   }
   if (input.signIn !== undefined) authChanges["ban_duration"] = input.signIn ? "none" : BANNED_FOREVER;
   if (input.displayName !== undefined) authChanges["user_metadata"] = { display_name: input.displayName.trim().slice(0, 60) };
@@ -136,11 +146,10 @@ export async function updateLogin(by: string, input: UpdateLogin): Promise<{ ema
     await admin().from("restaurant_members").update(row).eq("restaurant_id", input.restaurantId).eq("user_id", input.userId);
     if (row["display_name"] !== undefined) await admin().from("profiles").upsert({ id: input.userId, display_name: row["display_name"] }, { onConflict: "id" });
   }
-  await log(input.restaurantId, by, {
+  await logLoginChange(input.restaurantId, by, {
     action: "changed", email,
     ...(email !== currentEmail ? { from: currentEmail } : {}),
     ...(input.role !== undefined ? { role: input.role } : {}),
-    ...(input.password ? { password: "reset" } : {}),
     ...(input.signIn !== undefined ? { signIn: input.signIn ? "on" : "off" } : {}),
   });
   return { email };

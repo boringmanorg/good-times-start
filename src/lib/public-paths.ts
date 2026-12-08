@@ -11,6 +11,7 @@ const MODEL_PAGE = /^\/(restaurant|hostel|hotel|resort|tourism)-pos\/?$/;
 export function isPublicPath(pathname: string): boolean {
   return pathname === SITE_PATH || pathname.startsWith(`${SITE_PATH}/`)
     || MODEL_PAGE.test(pathname)
+    || pathname === "/set-password"
     || pathname === "/privacy" || pathname === "/terms" || pathname === "/refunds"
     || pathname.startsWith("/order/") || pathname.startsWith("/book/")
     || pathname === "/tab-bistro" || pathname.startsWith("/tab-bistro/");
