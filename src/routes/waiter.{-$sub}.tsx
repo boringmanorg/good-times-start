@@ -18,6 +18,7 @@ import { useStaff } from "@/lib/staff";
 import { allow } from "@/lib/pin-gate";
 import { useCart } from "@/lib/cart-store";
 import { getDb, markDirty } from "@/lib/db";
+import { safeToSignOut } from "@/lib/unsent";
 import { placeName, withOpenBills } from "@/lib/table-logic";
 import { SyncChip } from "@/components/AppShell";
 import { formatINR } from "@/lib/billing";
@@ -91,6 +92,7 @@ function WaiterApp() {
   const sections = useMemo(() => { const used = [...new Set(tables.map((t) => t.section))]; return [...["Rooms", "Dine-in"].filter((s) => used.includes(s)), ...used.filter((s) => s !== "Rooms" && s !== "Dine-in").sort()]; }, [tables]);
 
   const signOut = async () => {
+    if (!(await safeToSignOut(user?.restaurantId))) return;
     await queryClient.cancelQueries();
     queryClient.clear();
     await supabase.auth.signOut();

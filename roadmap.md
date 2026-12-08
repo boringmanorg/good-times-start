@@ -1,5 +1,14 @@
 # POS expansion
 
+## Roles reliability, guest order lookup, password links — 9 Dec 2026
+- [x] Roles: every switch is checked where its action happens (audited); a saved change is now sent at once and reports sent / waiting / refused; sign-out sends unsent changes first and warns. The saved Dashboard setting for Reception is "On" (admin, 8 Dec 11:22 pm); owner will set it himself.
+- [x] Console opens from the page picker's address (/console/{-$sub}).
+- [x] One-time password links in the console (typed passwords removed). Not tried with a real super admin sign-in.
+- [x] Guest "Find my order" by mobile number and date, 7 days, helpdesk admin@xtsy.one for older bills. Rule tested on a throwaway database; screen tested with sample answers.
+- [ ] The lookup rule reaches the owner's database when this save is pushed to GitHub (supabase/migrations/20261209010000_guest_orders_lookup.sql); until then the screen says lookup isn't switched on. Check it once after the push.
+- [ ] Not tried on the new database: placing a real QR order end to end (no test orders are written to the live restaurant).
+- [ ] Open question for the owner: the counter asks the cloud for print jobs every 2.5 s (claim_counter_print); at 8-10 outlets that alone could use most of the free plan's monthly transfer.
+
 ## Move the database to the owner's own Supabase project — 9 Dec 2026
 - [x] Structure file written from the live catalogue (36 tables, 136 functions, 39 triggers, 50 policies, privileges); rebuilt on a throwaway PostgreSQL 17 it matches the live database line for line.
 - [x] Data copy rehearsed on the throwaway database: every table, every row identical (1,782 records, 5,225 audit lines, numbering). Bookings check slowed from 3 s to 20 s.

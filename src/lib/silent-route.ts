@@ -17,9 +17,12 @@ export function silent<P extends string>(path: P): Silent<P> {
  * Only the bare address is a page: `/dashboard/anything` is not found, rather than quietly
  * rendering the dashboard. Every silent route passes this as its `params`.
  */
+const PATTERN_SEGMENT = "{-$sub}";
+
 export const SILENT_PARAMS = {
   parse: (raw: { sub?: string | undefined }): { sub?: string } => {
-    if (raw.sub !== undefined && raw.sub !== "") throw notFound();
+    // Lovable's page picker opens a silent route by its pattern ("/console/{-$sub}"): that is the bare page, not a 404.
+    if (raw.sub !== undefined && raw.sub !== "" && raw.sub !== PATTERN_SEGMENT) throw notFound();
     return {};
   },
   stringify: (): { sub?: string } => ({}),

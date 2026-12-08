@@ -27,13 +27,14 @@ import { activeOffers, brandPalette, guestTheme, cleanSource, waLink, LINK_LABEL
 import { logScan, recordGuestChoice } from "@/lib/marketing-actions";
 import type { CSSProperties } from "react";
 import { guestCanCancel } from "@/lib/guest-cancellation";
+import { FindOrders } from "@/components/guest/FindOrders";
 
-interface OrderSearch { table?: string; o?: string; k?: string; s?: string; for?: string; mode?: string }
+interface OrderSearch { table?: string; o?: string; k?: string; s?: string; for?: string; mode?: string; find?: string }
 
 export const Route = createFileRoute("/order/$slug")({
   validateSearch: (search: Record<string, unknown>): OrderSearch => {
     const out: OrderSearch = {};
-    for (const key of ["table", "o", "k", "s", "for", "mode"] as const) if (typeof search[key] === "string" && search[key]) out[key] = search[key] as string;
+    for (const key of ["table", "o", "k", "s", "for", "mode", "find"] as const) if (typeof search[key] === "string" && search[key]) out[key] = search[key] as string;
     return out;
   },
   head: () => ({
@@ -92,6 +93,9 @@ function GuestOrderPage() {
   const s = store.data;
   if (!s) return <Frame><Notice icon={Store} title="Restaurant not found" body="This link may be mistyped or out of date. Please ask the staff." /></Frame>;
 
+  // "Find my order": works whether or not ordering is open right now.
+  if (search.find) return <Frame store={s}><FindOrders slug={s.slug} onBack={() => void navigate({ search: placeSearch(search) })} /></Frame>;
+
   if (search.o && search.k) return <Frame><OrderStatus store={s} id={search.o} token={search.k} table={search.table}
     back={search.for === "stay" ? { for: "stay" } : search.mode ? { mode: search.mode } : {}} /></Frame>;
 
@@ -121,7 +125,13 @@ function GuestOrderPage() {
 
 /* ---------------- layout ---------------- */
 
+/** Where the guest is ordering from (table, in-house or public type), without any order or lookup in the address. */
+function placeSearch(search: OrderSearch): OrderSearch {
+  return { ...(search.table ? { table: search.table } : {}), ...(search.for ? { for: search.for } : {}), ...(search.mode ? { mode: search.mode } : {}) };
+}
+
 function Frame({ store, children }: { store?: Storefront; children: ReactNode }) {
+  const here = Route.useSearch();
   const brand = store?.branding ?? {};
   const xtsy = guestTheme(brand) === "xtsy";
   // The xtsy.one palette is on <html> for every page (RootShell).
@@ -160,6 +170,7 @@ function Frame({ store, children }: { store?: Storefront; children: ReactNode })
         ) : null}
         {children}
         <footer className="px-5 pt-10 text-center text-[11px] text-muted-foreground">
+          {store && !here.find ? <p className="mb-3"><Link to="/order/$slug" params={{ slug: store.slug }} search={{ ...placeSearch(here), find: "1" }} className="text-xs font-bold text-primary underline">Already ordered? Find my order</Link></p> : null}
           {store?.fssai ? <p>FSSAI {store.fssai}</p> : null}
           {xtsy ? <p className="xt-eyebrow mt-2 text-xs text-foreground">XTSY<sup>®</sup> · New Shillong</p> : null}
           {xtsy && (brand.links?.stays || brand.links?.voyage) ? (

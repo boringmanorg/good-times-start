@@ -61,6 +61,7 @@ import {
 import { diagnoseCloudSync } from "@/lib/sync-diagnosis.functions";
 import logo from "@/assets/logo.png";
 import { getDb } from "@/lib/db";
+import { safeToSignOut } from "@/lib/unsent";
 import { useRestaurantSettings } from "@/lib/use-settings";
 import { InstallButton } from "@/components/AppInstall";
 import { AdminCodeButton, PinGate, PolicySync } from "@/components/PinGate";
@@ -314,6 +315,7 @@ export function SyncChip({ statusOnly = false }: { statusOnly?: boolean } = {}) 
     }
   };
   const signOut = async () => {
+    if (!(await safeToSignOut(staff?.restaurantId))) return;
     await queryClient.cancelQueries();
     queryClient.clear();
     await supabase.auth.signOut();
@@ -527,6 +529,7 @@ function AccessBlocked({ problem, own }: { problem: string; own: AppKind | null 
   const { user } = useStaff();
   const ownInfo = own ? appInfo(own) : null;
   const signOut = async () => {
+    if (!(await safeToSignOut(user?.restaurantId))) return;
     await queryClient.cancelQueries();
     queryClient.clear();
     await supabase.auth.signOut();

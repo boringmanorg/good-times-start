@@ -11,6 +11,7 @@ import { changeAdminCodeKey, useAdminCodeKey } from "@/lib/admin-code-key";
 import { Switch } from "@/components/ui/switch";
 import { Segmented } from "@/components/Segmented";
 import { getSettings, saveSettings } from "@/lib/db";
+import { sendPending } from "@/lib/unsent";
 import { isAdmin, useStaff } from "@/lib/staff";
 import { can } from "@/lib/permissions";
 import { useRestaurantSettings } from "@/lib/use-settings";
@@ -48,7 +49,12 @@ export function RolesSettings() {
     try {
       const current = await getSettings();
       await saveSettings({ ...current, rolePolicy: policy });
-      toast.success("Roles saved. Every device follows them once it syncs.");
+      // Say what really happened: sent, still waiting, or refused and put back by the cloud.
+      const unsent = await sendPending(user?.restaurantId);
+      const kept = JSON.stringify(resolvePolicy((await getSettings()).rolePolicy)) === JSON.stringify(policy);
+      if (!kept) toast.error("The cloud refused this change and put the old roles back. Sign in as the owner or a manager and save again.", { duration: 15_000 });
+      else if (unsent > 0) toast.warning("Roles saved on this device, but not sent to the cloud yet. Stay signed in until the top bar shows Live; other devices follow after that.", { duration: 15_000 });
+      else toast.success("Roles saved and sent. Other devices follow within a few seconds.");
     } finally { setBusy(false); }
   };
   const setUpCode = async () => {
@@ -74,7 +80,7 @@ export function RolesSettings() {
       <section className="grid gap-4 lg:grid-cols-[15rem_1fr]">
         <div>
           <h2 className="text-base font-bold">Roles</h2>
-          <p className="mt-1 text-sm text-muted-foreground">What Reception and Waiter may do. <strong className="text-foreground">On with PIN</strong> asks for the admin PIN on the device each time. The admin can always do everything.</p>
+          <p className="mt-1 text-sm text-muted-foreground">What Reception and Waiter may do. <strong className="text-foreground">On with admin code</strong> asks for the admin&apos;s 30-second code on the device each time. Changes apply after you tap Save roles. The admin can always do everything.</p>
         </div>
         <div className="space-y-5">
           <Segmented ariaLabel="Role" value={role} onChange={setRole} options={(Object.keys(ROLE_NAMES) as PolicyRole[]).map((r) => ({ value: r, label: ROLE_NAMES[r] }))} />
