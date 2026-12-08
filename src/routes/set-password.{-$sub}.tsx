@@ -23,7 +23,7 @@ const inputClass = "mt-1 h-11 w-full rounded-lg border border-input bg-backgroun
 
 function SetPasswordPage() {
   const info = useServerFn(passwordLinkInfoFn);
-  const use = useServerFn(usePasswordLinkFn);
+  const save = useServerFn(usePasswordLinkFn);
   const [link, setLink] = useState<{ userId: string; secret: string } | null>(null);
   const [state, setState] = useState<"checking" | "ready" | "dead" | "done">("checking");
   const [email, setEmail] = useState("");
@@ -46,7 +46,7 @@ function SetPasswordPage() {
     if (problem) { setMessage(problem); return; }
     setBusy(true); setMessage("");
     try {
-      await use({ data: { ...link, password } });
+      await save({ data: { ...link, password } });
       window.history.replaceState(null, "", window.location.pathname); // the spent link leaves the address bar
       setState("done");
     } catch (err) {
