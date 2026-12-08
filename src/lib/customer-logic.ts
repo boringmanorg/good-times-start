@@ -48,7 +48,7 @@ export function customerStats(customer: Pick<Customer, "id" | "pointsAdjustment"
   const mine = orders.filter((o) => o.status === "settled" && normalisePhone(o.customer?.phone) === customer.id);
   // Points are earned only on real settled bills carrying an official bill number. A bill settled
   // offline without its number yet earns its points once it syncs and receives one.
-  const numbered = (o: Order) => Boolean(o.billNo?.trim()) && linesMatchSubtotal(o);
+  const numbered = (o: Order) => Boolean(o.billNo?.trim()) && linesMatchSubtotal(o) && o.loyaltyEligible !== false;
   const chronological = [...mine].sort((a, b) => a.createdAt - b.createdAt);
   const pointsEarned = chronological.reduce((s, o, index) => s + (numbered(o) ? earnedPoints(o, loyaltyPct, index >= 5) : 0), 0);
   const pointsRedeemed = mine.reduce((s, o) => s + o.payments.filter((p) => p.mode === "points").reduce((t, p) => t + p.amount, 0), 0);

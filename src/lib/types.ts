@@ -86,6 +86,8 @@ export interface Order {
   tableSection?: string | undefined;
   settledAt?: number;
   settledDeviceId?: string;
+  /** Cloud-stamped at settlement: manager-entered sales count as visits but never mint loyalty points. */
+  loyaltyEligible?: boolean;
   /** First settlement time, kept when an admin corrects the bill; the 48-hour window runs from it. */
   originalSettledAt?: number | undefined;
   /** Admin corrections after settlement: who, when, why, and the payments/totals before and after. */

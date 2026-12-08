@@ -400,6 +400,13 @@
       "when": 1796753501782,
       "tag": "0056_menu_price_floor_and_gift_card_check",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1796755624609,
+      "tag": "0057_loyalty_manager_redemption_guard",
+      "breakpoints": true
     }
   ]
 }

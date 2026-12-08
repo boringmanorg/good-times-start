@@ -1821,6 +1821,11 @@ export type Database = {
         Args: { _slug: string; _source?: string }
         Returns: undefined
       }
+      loyalty_balance: {
+        Args: { _exclude_order: string; _guest: string; _restaurant: string }
+        Returns: number
+      }
+      loyalty_phone: { Args: { raw: string }; Returns: string }
       manage_guest_reservation: {
         Args: { _id: string; _status: string }
         Returns: undefined

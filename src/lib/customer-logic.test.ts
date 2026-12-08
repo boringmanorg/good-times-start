@@ -57,6 +57,16 @@ describe("customers", () => {
     orders[5] = { ...orders[5]!, billNo: "POS/0099" };
     expect(customerStats({ id: "9876543210" }, orders, 1).pointsEarned).toBe(10);
   });
+
+  it("counts a manager-entered sale as a visit but never mints its points", () => {
+    const orders = Array.from({ length: 7 }, (_, i) => bill("9876543210", 1000, [{ mode: "cash", amount: 1000 }], {
+      createdAt: i,
+      loyaltyEligible: i === 5 ? false : true,
+    }));
+    const stats = customerStats({ id: "9876543210" }, orders, 1);
+    expect(stats.visits).toBe(7);
+    expect(stats.pointsEarned).toBe(10);
+  });
 });
 
 import { linesMatchSubtotal as lms } from "./customer-logic";

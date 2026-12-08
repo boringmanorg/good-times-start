@@ -1,6 +1,7 @@
 # POS expansion
 
 ## Selected security fixes — 8 Dec 2026
+- [x] Loyalty value: Cloud stamps manager-settled bills as ineligible for earning, preserves that stamp, and checks every points tender against the guest's eligible unspent balance with guest-level redemption locking. Existing 230 settled bills were not rewritten. Disposable SQL checks, 26 focused tests, typecheck and automatic build pass; no production test writes.
 - [x] Enforce live booking entitlement on staff status/table changes, covering management and allotment RPCs. Applied guard verified in Cloud; saved-migration tests pass in disposable PostgreSQL with no production guest writes. Sales access unchanged.
 - [x] Below-menu cashier bills: the cloud refuses a cashier/captain settlement with an item below the menu price (prices from the last 7 days still pass; owners/managers unchecked). 16 cases pass on a throwaway database; no bill from the last 10 days and no running bill would be refused. Not tried from a counter.
 - [x] Gift-card funding: a new card stays unusable until another owner/manager already on the team, or XTSY in the console, confirms the payment. 9 cases pass on a throwaway database; screens not tried in the browser; needs publishing.
