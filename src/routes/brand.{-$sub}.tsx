@@ -18,6 +18,11 @@ import { GiftCards } from "@/components/brand/GiftCards";
 import { featureOn } from "@/lib/plans";
 import { SILENT_PARAMS } from "@/lib/silent-route";
 
+import { monthPeriod, type MonthPick } from "@/lib/periods";
+
+type BrandPeriod = number | MonthPick;
+const BRAND_PERIODS: BrandPeriod[] = [7, 30, 90, "this", "last"];
+
 export const Route = createFileRoute("/brand/{-$sub}")({
   params: SILENT_PARAMS,
   head: () => ({ meta: [{ title: "Brand — XTSY POS" }, { name: "description", content: "Every outlet under one brand: sales together, add an outlet, push the menu." }, { name: "robots", content: "noindex" }] }),
@@ -54,8 +59,9 @@ function BrandPage() {
   const outlets = useMemo(() => brand.data?.outlets ?? [], [brand.data]);
   const ids = useMemo(() => outlets.map((o) => o.id), [outlets]);
 
-  const [days, setDays] = useState(7);
+  const [days, setDays] = useState<BrandPeriod>(7);
   const range = useMemo(() => {
+    if (typeof days !== "number") { const m = monthPeriod(days); return { from: new Date(m.from), to: new Date(Math.min(m.to - 1, Date.now())) }; }
     const to = new Date();
     const from = new Date(to);
     from.setDate(from.getDate() - (days - 1));
@@ -104,11 +110,11 @@ function BrandPage() {
         <section className="rounded-2xl border border-border bg-card p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-semibold">Sales together</h2>
-            <div className="flex gap-1 rounded-full bg-secondary p-1">
-              {[7, 30, 90].map((d) => (
-                <button key={d} type="button" onClick={() => setDays(d)}
-                  className={cn("rounded-full px-3 py-1 text-xs font-semibold", days === d ? "bg-raised text-foreground" : "text-muted-foreground")}>
-                  {d} days
+            <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-full bg-secondary p-1">
+              {BRAND_PERIODS.map((d) => (
+                <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d)}
+                  className={cn("shrink-0 rounded-full px-3 py-1 text-xs font-semibold", days === d ? "bg-raised text-foreground" : "text-muted-foreground")}>
+                  {typeof d === "number" ? `${d} days` : d === "this" ? "This month" : "Last month"}
                 </button>
               ))}
             </div>

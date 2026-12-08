@@ -39,6 +39,7 @@ import { can } from "@/lib/permissions";
 import { reportOrders } from "@/lib/report-orders";
 import { reportAction } from "@/lib/report-access";
 import { SummaryInsights } from "@/components/SummaryInsights";
+import { LossWatch } from "@/components/LossWatch";
 import { useEntitlements } from "@/lib/use-entitlements";
 import { featureOn } from "@/lib/plans";
 import { SILENT_PARAMS } from "@/lib/silent-route";
@@ -54,8 +55,8 @@ export const Route = createFileRoute("/reports/{-$sub}")({
 });
 
 const PIE = ["var(--color-primary)", "var(--color-gold)", "var(--color-success)", "var(--color-destructive)", "var(--color-muted-foreground)", "var(--color-ring)"];
-type Preset = "today" | "yesterday" | "7d" | "month" | "custom";
-type Tab = "overview" | "insights" | "summary" | "items" | "gst" | "staff" | "bills";
+type Preset = "today" | "yesterday" | "7d" | "month" | "lastMonth" | "custom";
+type Tab = "overview" | "insights" | "loss" | "summary" | "items" | "gst" | "staff" | "bills";
 const ORDER_TYPE_LABEL: Record<string, string> = { "dine-in": "Dine-in", takeaway: "Takeaway", delivery: "Delivery", swiggy: "Swiggy", zomato: "Zomato" };
 
 function download(name: string, csv: string) {
@@ -282,10 +283,10 @@ function ReportsPage() {
   };
   const file = `xtsy-pos-${businessDayKey(range.from)}${businessDayKey(range.from) === businessDayKey(range.to) ? "" : `-to-${businessDayKey(range.to)}`}`;
   const presets: { v: Preset; l: string }[] = full || can(user, "reports.summary") ? [
-    { v: "today", l: "Today" }, { v: "yesterday", l: "Yesterday" }, { v: "7d", l: "Last 7 days" }, { v: "month", l: "This month" }, { v: "custom", l: "Pick dates" },
+    { v: "today", l: "Today" }, { v: "yesterday", l: "Yesterday" }, { v: "7d", l: "Last 7 days" }, { v: "month", l: "This month" }, { v: "lastMonth", l: "Last month" }, { v: "custom", l: "Pick dates" },
   ] : [{ v: "today", l: "Today" }, { v: "yesterday", l: "Yesterday" }];
   const tabs: { v: Tab; l: string }[] = full ? [
-    { v: "overview", l: "Overview" }, ...(insightsOn ? [{ v: "insights" as const, l: "Insights" }] : []), { v: "summary", l: "Sales Summary" }, { v: "items", l: "Items" }, { v: "gst", l: "GST" }, { v: "staff", l: "Staff" }, { v: "bills", l: "Bills" },
+    { v: "overview", l: "Overview" }, ...(insightsOn ? [{ v: "insights" as const, l: "Insights" }] : []), { v: "summary", l: "Sales Summary" }, { v: "items", l: "Items" }, { v: "gst", l: "GST" }, { v: "staff", l: "Staff" }, { v: "loss", l: "Loss watch" }, { v: "bills", l: "Bills" },
   ] : staffTabs;
 
   const dateChips = (
@@ -338,6 +339,7 @@ function ReportsPage() {
         {tab === "items" ? <Items orders={orders} file={file} canExport={full ? can(user, "reports.export") : false} /> : null}
         {tab === "gst" ? <Gst orders={orders} file={file} /> : null}
         {tab === "staff" ? <Staff orders={orders} /> : null}
+        {tab === "loss" && full ? <LossWatch orders={orders} range={range} file={file} /> : null}
         {tab === "bills" ? <BillsList orders={orders} /> : null}
         {!full && !staffTabs.length ? <p className="py-10 text-center text-sm text-muted-foreground">Reports aren't switched on for this login. Ask the admin.</p> : null}
         </AdminCodeGate>

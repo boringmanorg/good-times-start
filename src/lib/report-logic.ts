@@ -24,13 +24,17 @@ export function dayKey(at: number): string {
 }
 
 /** Sales ranges follow the business day (6 am to 6 am, business-day.ts): a 12:02 am bill is yesterday's sale. */
-export function presetRange(preset: "today" | "yesterday" | "7d" | "month", now = Date.now()): Range {
+export function presetRange(preset: "today" | "yesterday" | "7d" | "month" | "lastMonth", now = Date.now()): Range {
   const today = businessDayStart(now);
   const end = nextBusinessDay(today) - 1;
   const day = 24 * 60 * 60 * 1000;
   if (preset === "yesterday") return { from: businessDayStart(today - 3_600_000), to: today - 1 };
   if (preset === "7d") return { from: businessDayStart(today - 6 * day + 3_600_000), to: end };
   if (preset === "month") return { from: businessMonthStart(now), to: end };
+  if (preset === "lastMonth") {
+    const month = businessMonthStart(now);
+    return { from: businessMonthStart(month - 3_600_000), to: month - 1 };
+  }
   return { from: today, to: end };
 }
 

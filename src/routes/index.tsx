@@ -45,6 +45,8 @@ import { billLabel, hasBillNumber } from "@/lib/bill-numbering";
 import { useEntitlements } from '@/lib/use-entitlements';
 import { featureOn } from '@/lib/plans';
 
+import { BillBrain } from "@/components/BillBrain";
+
 export const Route = createFileRoute("/")({
   // Staff screens read this device's saved data, so skip server rendering and open straight from the device.
   ssr: false,
@@ -407,6 +409,7 @@ function PosPage() {
 
       <div className="border-t border-border bg-card p-3">
         <div className="md:hidden">{billTools}</div>
+        <BillBrain lines={cart.lines} menu={menu} discountPct={cart.discountPct} guestDiscount={standing} discountLimit={settings.staffDiscountLimit ?? 10} removedQty={cancelCount} onPick={pick} />
         <dl className="grid grid-cols-3 gap-2 rounded-xl bg-secondary/70 px-3 py-2 text-center max-md:mt-2">
           <div><dt className="text-[11px] text-muted-foreground">Tax</dt><dd className="text-sm font-semibold tabular-nums">{formatINR(tax)}</dd></div>
           <div><dt className="text-[11px] text-muted-foreground">Items</dt><dd className="text-sm font-semibold tabular-nums">{count}</dd></div>

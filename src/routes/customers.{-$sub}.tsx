@@ -32,6 +32,8 @@ import { featureOn } from "@/lib/plans";
 import { useEntitlements } from "@/lib/use-entitlements";
 import { SILENT_PARAMS } from "@/lib/silent-route";
 
+import { inPeriod, monthPeriod } from "@/lib/periods";
+
 export const Route = createFileRoute("/customers/{-$sub}")({
   params: SILENT_PARAMS,
   head: () => ({
@@ -42,7 +44,7 @@ export const Route = createFileRoute("/customers/{-$sub}")({
   component: CustomersPage,
 });
 
-type Filter = "all" | "priority" | "due" | "points" | "feedback" | "whatsapp";
+type Filter = "all" | "priority" | "due" | "points" | "feedback" | "whatsapp" | "thisMonth" | "lastMonth";
 type Sort = "recent" | "visits" | "spent" | "name";
 const inputClass = "mt-1 w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm";
 
@@ -287,11 +289,22 @@ function CustomersPage() {
     const byGuest = ordersByCustomer(orders);
     return customers.map((c) => ({ customer: c, stats: customerStats(c, byGuest.get(c.id) ?? [], loyaltyPct) }));
   }, [customers, orders, loyaltyPct]);
+  // Guests with a bill in this month / last month (a regular counts in both).
+  const visited = useMemo(() => {
+    const periods = { thisMonth: monthPeriod("this"), lastMonth: monthPeriod("last") };
+    const out = { thisMonth: new Set<string>(), lastMonth: new Set<string>() };
+    for (const o of orders) {
+      if (!o.customerId) continue;
+      if (inPeriod(o.createdAt, periods.thisMonth)) out.thisMonth.add(o.customerId);
+      else if (inPeriod(o.createdAt, periods.lastMonth)) out.lastMonth.add(o.customerId);
+    }
+    return out;
+  }, [orders]);
   const term = q.trim().toLowerCase();
   const digits = term.replace(/\D/g, "");
   const shown = rows
     .filter(({ customer }) => !term || (customer.name ?? "").toLowerCase().includes(term) || (digits.length >= 3 && customer.id.includes(digits)))
-    .filter(({ customer, stats }) => filter === "all" || (filter === "priority" && !!customer.priority) || (filter === "due" && stats.due > 0) || (filter === "points" && stats.points > 0) || (filter === "feedback" && stats.averageRating !== null) || (filter === "whatsapp" && !!customer.whatsapp?.optIn))
+    .filter(({ customer, stats }) => filter === "all" || (filter === "priority" && !!customer.priority) || (filter === "due" && stats.due > 0) || (filter === "points" && stats.points > 0) || (filter === "feedback" && stats.averageRating !== null) || (filter === "whatsapp" && !!customer.whatsapp?.optIn) || ((filter === "thisMonth" || filter === "lastMonth") && visited[filter].has(customer.id)))
     .sort((a, b) => sort === "visits" ? b.stats.visits - a.stats.visits : sort === "spent" ? b.stats.spent - a.stats.spent
       : sort === "name" ? (a.customer.name ?? "").localeCompare(b.customer.name ?? "") : (b.stats.lastVisit ?? 0) - (a.stats.lastVisit ?? 0));
   const priorityCount = rows.filter((r) => r.customer.priority).length;
@@ -302,6 +315,8 @@ function CustomersPage() {
 
   const filters: { v: Filter; l: string }[] = [
     { v: "all", l: "All" },
+    { v: "thisMonth", l: `Came this month · ${visited.thisMonth.size}` },
+    { v: "lastMonth", l: `Came last month · ${visited.lastMonth.size}` },
     { v: "priority", l: "Priority" },
     { v: "due", l: "Owe money" },
     ...(loyaltyPct > 0 ? [{ v: "points" as const, l: "Have points" }] : []),

@@ -8,6 +8,7 @@ import { loadTerminals } from "@/lib/terminal-actions";
 import { AUDIT_KINDS, AUDIT_PAGE, loadAuditLog } from "@/lib/audit-log";
 import { storyOf, type StoryTone } from "@/lib/audit-story";
 import { cn } from "@/lib/utils";
+import { monthPeriod, type MonthPick } from "@/lib/periods";
 
 const TONE: Record<StoryTone, string> = {
   add: "bg-primary", change: "bg-muted-foreground", remove: "bg-destructive", money: "bg-success", warn: "bg-gold",
@@ -23,10 +24,14 @@ export function AuditLogSettings() {
   const restaurantId = user?.restaurantId ?? "";
   const allowed = !!restaurantId && can(user, "terminals.manage");
   const [day, setDay] = useState(() => dayInput(new Date()));
+  const [span, setSpan] = useState<"day" | MonthPick>("day");
   const [device, setDevice] = useState("");
   const [kind, setKind] = useState("");
   const [routine, setRoutine] = useState(false);
-  const range = useMemo(() => { const from = new Date(`${day}T00:00:00`); return { from, to: new Date(from.getTime() + 86_400_000) }; }, [day]);
+  const range = useMemo(() => {
+    if (span !== "day") { const m = monthPeriod(span); return { from: new Date(m.from), to: new Date(m.to) }; }
+    const from = new Date(`${day}T00:00:00`); return { from, to: new Date(from.getTime() + 86_400_000) };
+  }, [day, span]);
   const terminals = useQuery({ queryKey: ["terminals", restaurantId], queryFn: () => loadTerminals(restaurantId), enabled: allowed, staleTime: 60_000 });
   const deviceName = (id: string | null) => {
     if (!id) return "Not recorded";
@@ -35,7 +40,7 @@ export function AuditLogSettings() {
     return t ? (t.description || t.series || "Terminal") + (t.series && t.description ? ` · ${t.series}` : "") : `Device ${id.slice(0, 8)}`;
   };
   const log = useInfiniteQuery({
-    queryKey: ["audit-log", restaurantId, day, device, kind],
+    queryKey: ["audit-log", restaurantId, span, span === "day" ? day : "", device, kind],
     queryFn: ({ pageParam }) => loadAuditLog(restaurantId, { ...range, ...(device ? { device } : {}), ...(kind ? { kind } : {}) }, pageParam || undefined),
     initialPageParam: 0,
     getNextPageParam: (last) => (last.length === AUDIT_PAGE ? last[last.length - 1]?.id : undefined),
@@ -48,7 +53,10 @@ export function AuditLogSettings() {
   const select = "h-10 rounded-lg border border-input bg-card px-3 text-sm";
   return <div className="space-y-4">
     <div className="flex flex-wrap items-end gap-3">
-      <label className="text-xs font-medium text-muted-foreground">Day<input type="date" value={day} max={dayInput(new Date())} onChange={(e) => e.target.value && setDay(e.target.value)} className={cn(select, "mt-1 block")} /></label>
+      <label className="text-xs font-medium text-muted-foreground">Period<select value={span} onChange={(e) => setSpan(e.target.value as "day" | MonthPick)} className={cn(select, "mt-1 block")}>
+        <option value="day">One day</option><option value="this">This month</option><option value="last">Last month</option>
+      </select></label>
+      {span !== "day" ? null : <label className="text-xs font-medium text-muted-foreground">Day<input type="date" value={day} max={dayInput(new Date())} onChange={(e) => e.target.value && setDay(e.target.value)} className={cn(select, "mt-1 block")} /></label>}
       <label className="text-xs font-medium text-muted-foreground">Terminal<select value={device} onChange={(e) => setDevice(e.target.value)} className={cn(select, "mt-1 block min-w-44")}>
         <option value="">All terminals</option>
         {(terminals.data ?? []).map((t) => <option key={t.device_id} value={t.device_id}>{deviceName(t.device_id)}</option>)}
@@ -65,7 +73,7 @@ export function AuditLogSettings() {
     <ol className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
       {rows.map(({ e, story }) => (
         <li key={e.id} className={cn("grid gap-1 px-4 py-3 sm:grid-cols-[5.5rem_1fr]", story.routine && "opacity-70")}>
-          <time className="pt-0.5 text-sm font-semibold tabular-nums text-muted-foreground" dateTime={e.at}>{new Date(e.at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</time>
+          <time className="pt-0.5 text-sm font-semibold tabular-nums text-muted-foreground" dateTime={e.at}>{span === "day" ? null : <span className="block text-xs font-medium">{new Date(e.at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span>}{new Date(e.at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</time>
           <div className="flex min-w-0 gap-2.5">
             <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", TONE[story.tone])} aria-hidden="true" />
             <div className="min-w-0">
@@ -76,7 +84,7 @@ export function AuditLogSettings() {
           </div>
         </li>
       ))}
-      {!rows.length && !log.isLoading ? <li className="p-8 text-center text-sm text-muted-foreground">No changes recorded on this day{device || kind ? " for this filter" : ""}.</li> : null}
+      {!rows.length && !log.isLoading ? <li className="p-8 text-center text-sm text-muted-foreground">No changes recorded {span === "day" ? "on this day" : span === "this" ? "this month" : "last month"}{device || kind ? " for this filter" : ""}.</li> : null}
       {log.isLoading ? <li className="p-8 text-center text-sm text-muted-foreground">Loading…</li> : null}
     </ol>
     {log.hasNextPage ? <Button variant="outline" onClick={() => void log.fetchNextPage()} disabled={log.isFetchingNextPage}>{log.isFetchingNextPage ? "Loading…" : "Load older changes"}</Button> : null}

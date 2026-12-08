@@ -5,8 +5,15 @@ import { formatINR } from "@/lib/billing";
 import { inRange, type Range } from "@/lib/report-logic";
 import { reportOrders } from "@/lib/report-orders";
 import { previousRange, summaryInsights } from "@/lib/summary-insights";
+import { ownerAdvice, type AdviceKind } from "@/lib/billing-brain";
 import type { Order } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+const ADVICE_LABEL: Record<AdviceKind, string> = { push: "Push", drop: "Review", price: "Price", hours: "Hours", combo: "Combo", discount: "Discounts", average: "Bill size" };
+const ADVICE_TONE: Record<AdviceKind, string> = {
+  push: "bg-success/15 text-success", drop: "bg-destructive/10 text-destructive", price: "bg-primary-tint text-primary", hours: "bg-secondary text-muted-foreground",
+  combo: "bg-primary-tint text-primary", discount: "bg-gold/15 text-warning", average: "bg-gold/15 text-warning",
+};
 
 const pct = (n: number) => `${Math.abs(Math.round(n * 100))}%`;
 const hourLabel = (h: number) => `${((h + 11) % 12) + 1} ${h < 12 ? "am" : "pm"}`;
@@ -27,8 +34,23 @@ export function SummaryInsights({ orders, range }: { orders: Order[]; range: Ran
   if (!before || !history) return <p className="py-10 text-center text-sm text-muted-foreground">Working it out…</p>;
   const i = summaryInsights(orders, inRange(before, prev), menu, range, { entries, history });
   const card = "card-elevated p-4";
+  const advice = ownerAdvice({ orders, before: inRange(before, prev), menu, days: Math.max(1, Math.round((range.to - range.from) / 86_400_000)) });
   return (
     <div className="space-y-4">
+      <section className={card} aria-label="Advice">
+        <h2 className="text-sm font-semibold">What to try next</h2>
+        <p className="mb-2 text-xs text-muted-foreground">Worked out from the bills in this period. Nothing changes until you change it.{range.to - range.from < 13 * 86_400_000 ? " Pick This month or Last month for fuller advice." : ""}</p>
+        {advice.length ? (
+          <ul className="divide-y divide-border">
+            {advice.map((a) => (
+              <li key={a.title} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 py-2.5">
+                <span className={cn("mt-0.5 h-fit rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide", ADVICE_TONE[a.kind])}>{ADVICE_LABEL[a.kind]}</span>
+                <span className="min-w-0"><span className="block text-sm font-semibold">{a.title}</span><span className="block text-xs text-muted-foreground">{a.detail}</span></span>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="py-3 text-sm text-muted-foreground">Not enough bills in this period to advise on yet.</p>}
+      </section>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {([["Net sales", formatINR(i.net, 0), i.netChange, formatINR(i.netBefore, 0)], ["Bills", String(i.bills), i.billsChange, String(i.billsBefore)], ["Average bill", formatINR(i.average, 0), i.averageChange, formatINR(i.averageBefore, 0)]] as const).map(([label, value, c, was]) => (
           <div key={label} className={card}>

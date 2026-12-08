@@ -24,6 +24,7 @@ import { dayKey } from "@/lib/report-logic";
 import type { Material, StockEntry, StockUnit, Supplier } from "@/lib/types";
 import { Dropdown } from "@/components/Dropdown";
 import { Segmented } from "@/components/Segmented";
+import { inPeriod, monthPeriod, type MonthPick } from "@/lib/periods";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { cn } from "@/lib/utils";
 import { PurchaseSpendDashboard } from "@/components/PurchaseSpendDashboard";
@@ -344,6 +345,7 @@ function StockPage() {
   const [openDay, setOpenDay] = useState<string | null>(null);
   const [billSearch, setBillSearch] = useState("");
   const [billFilter, setBillFilter] = useState<BillFilter>("all");
+  const [billMonth, setBillMonth] = useState<MonthPick | "all">("all");
   const close = () => setSheet(null);
   const material = (id: string) => materials.find((m) => m.id === id);
   const lineName = (i: StockEntry["items"][number]) => i.name ?? material(i.materialId)?.name ?? "Deleted item";
@@ -395,6 +397,7 @@ function StockPage() {
   const listFor = tab === "purchases" ? purchases : history;
   const shownBills = listFor
     .filter((e) => billMatches(e, billSearch, vendorOf(e), lineName))
+    .filter((e) => billMonth === "all" || inPeriod(e.at, monthPeriod(billMonth)))
     .filter((e) => billFilter === "all" ? true
       : billFilter === "credit" ? !!e.payments?.some((x) => x.mode === "credit")
       : billFilter === "pending" ? approvalStatus(e) === "pending"
@@ -437,6 +440,7 @@ function StockPage() {
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <input aria-label="Find a bill" placeholder="Vendor, invoice no. or item" value={billSearch} onChange={(e) => setBillSearch(e.target.value)} className="w-full rounded-lg border border-input bg-card py-2 pl-9 pr-3 text-sm" />
         </label>
+        <Segmented ariaLabel="Bill dates" size="sm" value={billMonth} onChange={setBillMonth} options={[{ value: "all", label: "All dates" }, { value: "this", label: "This month" }, { value: "last", label: "Last month" }]} />
         <div className="flex max-w-full gap-1.5 overflow-x-auto">
           {billFilters.map((f) => <Button key={f.v} size="sm" variant={billFilter === f.v ? "default" : "secondary"} className="shrink-0" onClick={() => setBillFilter(f.v)}>{f.l}</Button>)}
         </div>

@@ -1,5 +1,11 @@
 # POS expansion
 
+## Loss watch, billing brain, month filters — 9 Dec 2026
+- [x] Loss watch (Summary → Loss watch, owner/manager): paid or printed bills cancelled later, orders cancelled after the kitchen had them, bill numbers with no bill, kitchen made more than billed, items removed after KOT, payment corrections, discounts above the staff limit, NC bills, hand round-offs, pay-later bills, old table bills, and logins that stand out; Excel export. 16 rule tests; tried on the restaurant's past bills in a test browser (read only).
+- [x] This month / Last month: Summary (all tabs), Purchase → Purchases and History, Guests (came this month / last month), Audit log, Brand.
+- [x] Billing brain: notes before settling (discount above the limit, NC, items taken off after the kitchen had them, ₹0 dishes, very large quantities), "Goes with" dish suggestions on the bill (last 60 days of bills), and "What to try next" advice on Summary → Insights. 12 rule tests; suggestions and advice seen in a test browser.
+- [ ] Not tried: the settle notes on a real counter bill, and Audit log / Brand month filters against the live database (they need a real sign-in).
+
 ## Roles reliability, guest order lookup, password links — 9 Dec 2026
 - [x] Roles: every switch is checked where its action happens (audited); a saved change is now sent at once and reports sent / waiting / refused; sign-out sends unsent changes first and warns. The saved Dashboard setting for Reception is "On" (admin, 8 Dec 11:22 pm); owner will set it himself.
 - [x] Console opens from the page picker's address (/console/{-$sub}).
