@@ -8,6 +8,8 @@ Nothing is written to the repository and no row is printed.
   python3 scripts/copy-to-own-supabase.py --check     # is the structure there? how many rows each side?
   python3 scripts/copy-to-own-supabase.py --copy      # copy tables (safe to repeat: existing rows are kept)
   python3 scripts/copy-to-own-supabase.py --verify    # compare every row on both sides
+  python3 scripts/copy-to-own-supabase.py --reset --copy --verify   # start again when the source changed since the copy
+  python3 scripts/copy-to-own-supabase.py --finish    # after the switch: add the sign-up trigger, remove the helpers
   python3 scripts/copy-to-own-supabase.py --local-disposable --copy --verify   # test against 127.0.0.1:55440
 
 Source: the managed PG* connection. Target: EXTERNAL_SUPABASE_URL and EXTERNAL_SUPABASE_SERVICE_ROLE_KEY.
@@ -95,6 +97,8 @@ def main():
     if "--check" in sys.argv:
         for t in order:
             print(f"{t}: here {len(source_rows(t))}, there {target_count(t)}")
+    if "--reset" in sys.argv:
+        print(local("select public._migration_reset()") if LOCAL else api("POST", "/rest/v1/rpc/_migration_reset", "{}")[:2])
     if "--copy" in sys.argv:
         for t in order:
             lines, done, batch, size = source_rows(t), 0, [], 0

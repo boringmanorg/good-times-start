@@ -5,7 +5,7 @@ vi.mock("./db", () => ({ getDb: () => ({ transaction: async (_mode: string, _tab
   get: async (key: string) => mocks.entries.get(key), put: async (entry: { key: string; value: string }) => mocks.entries.set(entry.key, entry), delete: async (key: string) => mocks.entries.delete(key),
   where: () => ({ startsWith: (prefix: string) => ({ toArray: async () => [...mocks.entries.values()].filter((e) => e.key.startsWith(prefix)) }) }),
 } }) }));
-vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: mocks.rpc, from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mocks.read }) }) }) } }));
+vi.mock("@/lib/supabase-app", () => ({ supabase: { rpc: mocks.rpc, from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mocks.read }) }) }) } }));
 import { applyBookingCancellations, flushBookingCancellations, queueBillBookingCancellation } from "./booking-cancellation";
 const rows = [{ id: "current", table_id: "r1", status: "confirmed" }, { id: "later", table_id: "r1", status: "confirmed" }] as Reservation[];
 beforeEach(() => { mocks.entries.clear(); vi.clearAllMocks(); mocks.entries.set("reservations:r", { key: "reservations:r", value: JSON.stringify({ rows, at: 1 }) }); });

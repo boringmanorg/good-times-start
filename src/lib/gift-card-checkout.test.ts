@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const card = { status: 'active', balance: '300', expires_on: null as string | null };
-vi.mock('@/integrations/supabase/client', () => {
+vi.mock('@/lib/supabase-app', () => {
   const chain = (table: string) => {
     const q = {
       select: () => q, eq: () => q,

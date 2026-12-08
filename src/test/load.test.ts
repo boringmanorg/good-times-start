@@ -25,7 +25,7 @@ beforeAll(async () => {
   fake = await import("./fakes/fake-dexie");
   server = await import("./fakes/fake-supabase");
   mockModule("dexie", () => ({ default: fake.default }));
-  mockModule("@/integrations/supabase/client", () => ({ supabase: server.supabase }));
+  mockModule("@/lib/supabase-app", () => ({ supabase: server.supabase }));
   try { Object.defineProperty(globalThis.navigator, "onLine", { value: true, configurable: true }); } catch { /* already online */ }
   db = await import("@/lib/db");
   sync = await import("@/lib/cloud-sync");

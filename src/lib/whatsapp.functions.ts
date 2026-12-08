@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireSupabaseAuth } from "@/lib/cloud-auth-middleware";
 import { sendTemplate, whatsappKeys } from "./whatsapp/cloud-api.server";
 import { rejectOversizedLists } from "./input-limits";
 
@@ -121,7 +121,7 @@ export const sendOrderReadyMessage = createServerFn({ method: "POST" })
     if (!/^[0-9]{11,15}$/.test(to)) return { sent: false, reason: "No WhatsApp number on this order." };
     // Marketing settings aren't readable by staff directly: read them here, after the role check,
     // and only when the outlet's plan includes marketing.
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { supabaseAdmin } = await import("@/lib/cloud-admin.server");
     const { data: rest } = await supabaseAdmin.from("restaurants").select("marketing, account_id").eq("id", o.restaurant_id).maybeSingle();
     const accountId = (rest as { account_id?: string | null } | null)?.account_id;
     const { data: planned } = accountId ? await supabaseAdmin.rpc("account_feature", { _account: accountId, _feature: "marketing" }) : { data: false };

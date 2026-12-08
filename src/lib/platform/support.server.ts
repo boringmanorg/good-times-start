@@ -4,7 +4,8 @@
  * in. Every use is logged in account_events (kind support_sign_in) with the reason.
  */
 import { createClient } from "@supabase/supabase-js";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { cloudSecretKey, supabaseAdmin } from "@/lib/cloud-admin.server";
+import { CLOUD_URL, cloudFetch } from "@/lib/cloud-config";
 import { supportReasonProblem } from "@/lib/support-logic";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -46,11 +47,10 @@ export async function supportSignIn(by: string, byEmail: string, input: SupportS
   const { data: link, error: linkError } = await admin().auth.admin.generateLink({ type: "magiclink", email });
   const hashed = (link as { properties?: { hashed_token?: string } } | null)?.properties?.hashed_token;
   if (linkError || !hashed) throw new Error(`Couldn't open a session for ${email}: ${linkError?.message ?? "no link"}`);
-  const url = process.env["SUPABASE_URL"];
-  const key = process.env["SUPABASE_SERVICE_ROLE_KEY"];
-  if (!url || !key) throw new Error("The cloud isn't configured for support sign-in.");
+  const url = CLOUD_URL;
+  const key = cloudSecretKey();
   // A throwaway client: verifying would otherwise put the user's session on the shared admin client.
-  const once = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, storage: undefined } });
+  const once = createClient(url, key, { global: { fetch: cloudFetch(key) }, auth: { persistSession: false, autoRefreshToken: false, storage: undefined } });
   const { data: verified, error: verifyError } = await once.auth.verifyOtp({ token_hash: hashed, type: "magiclink" });
   const session = verified?.session;
   if (verifyError || !session) throw new Error(`Couldn't open a session for ${email}: ${verifyError?.message ?? "no session"}`);

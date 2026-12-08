@@ -2,7 +2,7 @@
  * Server only. Creates and links the three internal logins, and resets their
  * passwords. Uses the service role, so every caller is checked before use.
  */
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { supabaseAdmin } from "@/lib/cloud-admin.server";
 import { sendAuthCode, whatsappKeys } from "@/lib/whatsapp/cloud-api.server";
 import { LOGINS, maskPhone, passwordProblem, type LoginId } from "@/lib/staff-login-logic";
 

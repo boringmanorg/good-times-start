@@ -2,10 +2,11 @@ import { createServerFn } from '@tanstack/react-start';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import type { Storefront } from './guest-order-logic';
+import { CLOUD_PUBLISHABLE_KEY, CLOUD_URL } from './cloud-config';
 
 export const getTabWebsite = createServerFn({ method: 'GET' }).handler(async () => {
-  const url = process.env['SUPABASE_URL'];
-  const key = process.env['SUPABASE_PUBLISHABLE_KEY'];
+  const url = CLOUD_URL;
+  const key = CLOUD_PUBLISHABLE_KEY;
   if (!url || !key) return null;
   const client = createClient<Database>(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },

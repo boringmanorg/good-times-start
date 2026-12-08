@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
+vi.mock("@/lib/supabase-app", () => ({ supabase: {} }));
 vi.mock("./cloud-sync", () => ({ syncCloudData: vi.fn() }));
 import { ownerCanReset, resetSequence, resetBillNumbers } from "./bill-number-reset";
 import { billNumber } from "./billing";

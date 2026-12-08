@@ -73,7 +73,7 @@ describe("the published price list", () => {
 describe("reading the catalogue", () => {
   it("maps what the cloud returns", async () => {
     vi.resetModules();
-    vi.doMock("@/integrations/supabase/client", () => ({
+    vi.doMock("@/lib/supabase-app", () => ({
       supabase: { from: () => ({ select: async () => ({ data: [row({ id: "basic", monthly_price: 199, sort: 10 }), row({ id: "pro", monthly_price: 599, quote: true, sort: 30 })], error: null }) }) },
     }));
     const { loadPublicPlans } = await import("./public-plans");
@@ -83,7 +83,7 @@ describe("reading the catalogue", () => {
 
   it("keeps the price list up when the cloud is unreachable", async () => {
     vi.resetModules();
-    vi.doMock("@/integrations/supabase/client", () => ({
+    vi.doMock("@/lib/supabase-app", () => ({
       supabase: { from: () => ({ select: async () => { throw new Error("Failed to fetch"); } }) },
     }));
     const { loadPublicPlans } = await import("./public-plans");
@@ -92,7 +92,7 @@ describe("reading the catalogue", () => {
 
   it("keeps the price list up when the cloud refuses the read", async () => {
     vi.resetModules();
-    vi.doMock("@/integrations/supabase/client", () => ({
+    vi.doMock("@/lib/supabase-app", () => ({
       supabase: { from: () => ({ select: async () => ({ data: null, error: { message: "permission denied" } }) }) },
     }));
     const { loadPublicPlans } = await import("./public-plans");

@@ -5,7 +5,7 @@
  * token as the proof of who they are, and staff get a short-lived signed link after a
  * membership check. So a screenshot is never reachable by guessing a URL.
  */
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { supabaseAdmin } from "@/lib/cloud-admin.server";
 import { canSendPayment, extFor, isPayState, MAX_PROOF_BYTES, proofPath, proofProblem } from "@/lib/guest-payment-logic";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

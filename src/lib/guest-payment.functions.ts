@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireSupabaseAuth } from "@/lib/cloud-auth-middleware";
 
 /* Payment screenshots for prepaid QR orders. Server code loads inside each handler so the
    service role never reaches the browser.

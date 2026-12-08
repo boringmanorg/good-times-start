@@ -414,6 +414,20 @@
       "when": 1796761567009,
       "tag": "0058_terminal_claims_and_points_approval",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1796764317280,
+      "tag": "0059_temporary_account_export_for_move",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1796764352895,
+      "tag": "0060_remove_temporary_account_export",
+      "breakpoints": true
     }
   ]
 }

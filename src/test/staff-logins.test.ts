@@ -79,7 +79,7 @@ let server: typeof import("@/lib/staff-logins/logins.server");
 const sent: { to: string; code: string }[] = [];
 
 beforeAll(async () => {
-  mockModule("@/integrations/supabase/client.server", () => ({ supabaseAdmin: fakeAdmin }));
+  mockModule("@/lib/cloud-admin.server", () => ({ supabaseAdmin: fakeAdmin }));
   mockModule("@/lib/whatsapp/cloud-api.server", () => ({
     whatsappKeys: () => (process.env["WHATSAPP_ACCESS_TOKEN"] ? { token: "t", phoneId: "p" } : null),
     sendAuthCode: async (_k: unknown, input: { to: string; code: string }) => { sent.push({ to: input.to, code: input.code }); return { ok: true, id: "m" }; },

@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireSupabaseAuth } from "@/lib/cloud-auth-middleware";
 
 /* The three internal logins. Server code is loaded inside each handler so the
    service role and crypto never reach the browser bundle. */

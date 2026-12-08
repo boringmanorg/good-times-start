@@ -3,9 +3,11 @@
 ## Move the database to the owner's own Supabase project — 9 Dec 2026
 - [x] Structure file written from the live catalogue (36 tables, 136 functions, 39 triggers, 50 policies, privileges); rebuilt on a throwaway PostgreSQL 17 it matches the live database line for line.
 - [x] Data copy rehearsed on the throwaway database: every table, every row identical (1,782 records, 5,225 audit lines, numbering). Bookings check slowed from 3 s to 20 s.
-- [ ] Structure applied to the new project: waits on GitHub delivering supabase/migrations/20261208203000_baseline.sql (or the owner running it in the SQL editor). `python3 scripts/copy-to-own-supabase.py --check` shows whether it is there.
-- [ ] Copy the sign-in accounts (same ids and passwords), then `--copy`, `--verify`, `--finish`.
-- [ ] Point the app and its server code at the new project (EXTERNAL_SUPABASE_* secrets), test sign-in, billing sync, bookings and admin code, publish, then counters reload.
+- [x] Structure applied to the new project (36 tables seen there); four sign-in accounts copied with their ids and passwords; all data copied and compared row by row: ALL TABLES MATCH (9 Dec, 02:45 IST, counters closed, last sale 23:22).
+- [x] App and server code read one switch (OWN_PROJECT_LIVE in src/lib/cloud-config.ts). With it on, the guest menu loaded from the new project and sign-in reached it; 768 tests pass. It is OFF again: the new project answers sign-in with "Email logins are disabled".
+- [ ] Owner: enable the Email provider in the new project (Authentication → Sign In / Providers → Email), keeping "Confirm email" off.
+- [ ] Then, with counters closed: `--verify` (if it differs: `--reset --copy --verify`, needs supabase/migrations/20261208220000_copy_refresh_helper.sql applied there), set OWN_PROJECT_LIVE = true, check a real staff sign-in, sync, bookings and admin code, `--finish`, publish at once. Staff sign in again once (same passwords).
+- [ ] After the switch: set Site URL to https://www.posbyxtsy.club in the new project's Authentication → URL Configuration (console "Forgot password?" emails); watch the usage page for a few days.
 
 ## Selected security fixes — 8 Dec 2026
 - [x] Loyalty value: Cloud stamps manager-settled bills as ineligible for earning, preserves that stamp, and checks every points tender against the guest's eligible unspent balance with guest-level redemption locking. Existing 230 settled bills were not rewritten. Disposable SQL checks, 26 focused tests, typecheck and automatic build pass; no production test writes.

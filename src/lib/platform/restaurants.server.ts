@@ -3,7 +3,7 @@
  * owner's login in one pass, with the service role. Every caller goes through
  * superAdminFromToken first (see platform-restaurants.functions.ts).
  */
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { supabaseAdmin } from "@/lib/cloud-admin.server";
 import { createLogin } from "./logins.server";
 import { cleanEmail } from "@/lib/platform-login-logic";
 import { isProductId, type ProductId } from "@/lib/products";

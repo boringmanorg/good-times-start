@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), put: vi.fn(), remove: vi.fn(), sync: vi.fn(), approval: undefined as string | undefined, clear: vi.fn(), rows: [] as { key: string; value: string }[] }));
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: mocks.rpc } }));
+vi.mock('@/lib/supabase-app', () => ({ supabase: { rpc: mocks.rpc } }));
 vi.mock('./db', () => ({ getDb: () => ({ meta: { put: mocks.put, delete: mocks.remove, where: () => ({ startsWith: () => ({ toArray: async () => mocks.rows }) }) } }) }));
 vi.mock('./terminal-actions', () => ({ getDeviceId: async () => 'counter-device', touchTerminal: vi.fn() }));
 vi.mock('./app-mode', () => ({ currentDevice: () => 'desktop' }));

@@ -1,0 +1,1 @@
+DROP FUNCTION IF EXISTS public._migration_export_accounts();

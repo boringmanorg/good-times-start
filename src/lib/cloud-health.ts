@@ -1,3 +1,4 @@
+import { CLOUD_PUBLISHABLE_KEY, CLOUD_URL } from "./cloud-config";
 /*
  * When a cloud call hangs although the internet works, the app's own cloud connection is
  * stuck (seen on the Reception counter, 26 Nov: no check-in for 1.5 h while the Wi-Fi was
@@ -28,7 +29,7 @@ export async function cloudReachable(url: string | undefined, key: string | unde
 /** Probe the cloud; when it answers, tell the shell the app's connection is stuck. */
 export async function reportIfStuck(): Promise<boolean> {
   if (typeof window === "undefined") return false;
-  const ok = await cloudReachable(import.meta.env["VITE_SUPABASE_URL"], import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"]);
+  const ok = await cloudReachable(CLOUD_URL, CLOUD_PUBLISHABLE_KEY);
   if (ok) window.dispatchEvent(new CustomEvent(CLOUD_STUCK_EVENT));
   return ok;
 }

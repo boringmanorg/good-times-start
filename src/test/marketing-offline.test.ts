@@ -13,7 +13,7 @@ const chain = (table: string, op: string, row: unknown) => {
   (c as { then: unknown }).then = (res: (v: unknown) => unknown) => Promise.resolve(result()).then(res);
   return c;
 };
-vi.mock("@/integrations/supabase/client", () => ({
+vi.mock("@/lib/supabase-app", () => ({
   supabase: { from: (table: string) => ({ update: (row: unknown) => chain(table, "update", row), upsert: (row: unknown) => chain(table, "upsert", row), insert: (row: unknown) => chain(table, "insert", row), select: () => chain(table, "select", null) }), rpc: async () => ({ data: null, error: null }) },
 }));
 

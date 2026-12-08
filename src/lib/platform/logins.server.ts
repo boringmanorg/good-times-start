@@ -3,7 +3,7 @@
  * password, sign-in on/off and removal. Uses the service role, so every call first checks
  * that the caller is a super admin (is_platform_admin, with the caller's own session).
  */
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { supabaseAdmin } from "@/lib/cloud-admin.server";
 import { passwordProblem } from "@/lib/staff-login-logic";
 import { cleanEmail, emailProblem, isStaffRole, wouldLeaveNoOwner } from "@/lib/platform-login-logic";
 

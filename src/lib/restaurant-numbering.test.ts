@@ -22,7 +22,7 @@ const mocks = vi.hoisted(() => {
   return { client, transport, meta, rows, transaction };
 });
 
-vi.mock("@/integrations/supabase/client", () => ({ supabase: mocks.client }));
+vi.mock("@/lib/supabase-app", () => ({ supabase: mocks.client }));
 vi.mock("./db", () => ({ getDb: () => ({ meta: mocks.meta, transaction: mocks.transaction }) }));
 
 import { allocateRestaurantNumber, allocatedNumberRequestId, freshRestaurantNumber, prepareOfflineNumbers } from "./restaurant-numbering";

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireSupabaseAuth } from "@/lib/cloud-auth-middleware";
 import { diagnoseSyncIssue } from "./ai-gateway/responses.server";
 
 const inputSchema = z.object({
