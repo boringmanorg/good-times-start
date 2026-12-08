@@ -198,7 +198,7 @@ function BrandPage() {
 
         <PushMenu outlets={outlets} mine={user?.restaurantId ?? null} />
 
-        <GiftCards accountId={brand.data?.accountId ?? null} outlets={outlets} mine={user?.restaurantId ?? null} admin={isAdmin(user)} enabled={featureOn(plan, "gift_cards")} />
+        <GiftCards accountId={brand.data?.accountId ?? null} outlets={outlets} mine={user?.restaurantId ?? null} me={user?.id ?? null} admin={isAdmin(user)} enabled={featureOn(plan, "gift_cards")} />
 
         {plan && !plan.features["multi_outlet"] ? (
           <p className="text-xs text-muted-foreground">Several outlets under one brand come with the Enterprise / Brand plan.</p>

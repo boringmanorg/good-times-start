@@ -396,6 +396,8 @@ export type Database = {
           account_id: string
           balance: number
           code: string
+          confirmed_at: string | null
+          confirmed_by: string | null
           created_at: string
           created_by: string | null
           expires_on: string | null
@@ -411,6 +413,8 @@ export type Database = {
           account_id: string
           balance: number
           code: string
+          confirmed_at?: string | null
+          confirmed_by?: string | null
           created_at?: string
           created_by?: string | null
           expires_on?: string | null
@@ -425,6 +429,8 @@ export type Database = {
           account_id?: string
           balance?: number
           code?: string
+          confirmed_at?: string | null
+          confirmed_by?: string | null
           created_at?: string
           created_by?: string | null
           expires_on?: string | null
@@ -1637,6 +1643,31 @@ export type Database = {
         Args: { _device: string; _restaurant: string }
         Returns: undefined
       }
+      confirm_gift_card_payment: {
+        Args: { _card: string }
+        Returns: {
+          account_id: string
+          balance: number
+          code: string
+          confirmed_at: string | null
+          confirmed_by: string | null
+          created_at: string
+          created_by: string | null
+          expires_on: string | null
+          guest_name: string | null
+          guest_phone: string | null
+          id: string
+          initial_amount: number
+          issued_restaurant_id: string
+          status: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "gift_cards"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       confirm_guest_order_payment: { Args: { _id: string }; Returns: string }
       create_outlet: {
         Args: {
@@ -1734,6 +1765,8 @@ export type Database = {
           account_id: string
           balance: number
           code: string
+          confirmed_at: string | null
+          confirmed_by: string | null
           created_at: string
           created_by: string | null
           expires_on: string | null
@@ -1765,6 +1798,8 @@ export type Database = {
           account_id: string
           balance: number
           code: string
+          confirmed_at: string | null
+          confirmed_by: string | null
           created_at: string
           created_by: string | null
           expires_on: string | null
@@ -1859,6 +1894,10 @@ export type Database = {
       }
       platform_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       platform_payments: { Args: { _account: string }; Returns: Json }
+      platform_pending_gift_cards: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       platform_record_payment: {
         Args: {
           _account: string
@@ -1961,6 +2000,8 @@ export type Database = {
           account_id: string
           balance: number
           code: string
+          confirmed_at: string | null
+          confirmed_by: string | null
           created_at: string
           created_by: string | null
           expires_on: string | null
@@ -2094,6 +2135,8 @@ export type Database = {
           account_id: string
           balance: number
           code: string
+          confirmed_at: string | null
+          confirmed_by: string | null
           created_at: string
           created_by: string | null
           expires_on: string | null

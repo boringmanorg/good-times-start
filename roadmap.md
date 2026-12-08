@@ -2,8 +2,8 @@
 
 ## Selected security fixes — 8 Dec 2026
 - [x] Enforce live booking entitlement on staff status/table changes, covering management and allotment RPCs. Applied guard verified in Cloud; saved-migration tests pass in disposable PostgreSQL with no production guest writes. Sales access unchanged.
-- [ ] Below-menu cashier bills: awaiting owner approval for manager review; a strict current-menu comparison could refuse legitimate offline bills after menu changes.
-- [ ] Gift-card funding: awaiting owner approval for independent XTSY funding review; manual cash/reference entries cannot prove payment, and adding a required reviewer changes issuance workflow. Existing balances untouched.
+- [x] Below-menu cashier bills: the cloud refuses a cashier/captain settlement with an item below the menu price (prices from the last 7 days still pass; owners/managers unchecked). 16 cases pass on a throwaway database; no bill from the last 10 days and no running bill would be refused. Not tried from a counter.
+- [x] Gift-card funding: a new card stays unusable until another owner/manager already on the team, or XTSY in the console, confirms the payment. 9 cases pass on a throwaway database; screens not tried in the browser; needs publishing.
 
 ## Monitoring fixes — 7 Dec 2026
 - [x] Restore operational Bills access without exposing gated aggregate sales; 20 regression tests and isolated cashier receipt/readback checks pass with sales Off and On with admin code. No production writes; not published.

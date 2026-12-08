@@ -1,5 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
-import { ago, loadOverview } from "@/lib/console-api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { ago, confirmGiftCardPayment, loadOverview, loadPendingGiftCards } from "@/lib/console-api";
 import { Bars, Failed, Loading, Panel, Stat } from "./ConsoleBits";
 import { CatalogueDriftBanner, ConsoleActivity } from "./ConsoleActivity";
 
@@ -21,6 +23,7 @@ export function ConsoleOverview() {
         <p className="text-sm text-muted-foreground">All restaurants on XTSY POS · updated {ago(o.at)}</p>
       </div>
       <CatalogueDriftBanner />
+      <GiftCardsToConfirm />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Restaurants" value={o.restaurants} note={`${o.liveAccounts} of ${o.accounts} subscriptions live`} />
         <Stat label="Monthly recurring" value={`₹${o.mrr.toLocaleString("en-IN")}`} note={`${o.complimentary} complimentary · no online payments`} />
@@ -49,3 +52,34 @@ export function ConsoleOverview() {
   );
 }
 
+
+const PAY_LABEL: Record<string, string> = { cash: "Cash", upi: "UPI", card: "Card", bank: "Bank transfer" };
+
+/** New gift cards wait here until someone other than the issuer confirms the money came in. */
+function GiftCardsToConfirm() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["console", "gift-cards-pending"], queryFn: loadPendingGiftCards, refetchInterval: 60_000 });
+  const confirm = useMutation({
+    mutationFn: confirmGiftCardPayment,
+    onSuccess: () => { toast.success("Payment confirmed. The card can be used now."); void qc.invalidateQueries({ queryKey: ["console", "gift-cards-pending"] }); },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Couldn't confirm. Try again."),
+  });
+  if (!q.data?.length) return null;
+  return (
+    <Panel title={`Gift cards waiting for a payment check (${q.data.length})`}>
+      <p className="mb-2 text-sm text-muted-foreground">Confirm only after checking the money reached the restaurant. Until then the card can't be spent.</p>
+      <ul className="divide-y divide-border text-sm">
+        {q.data.map((c) => (
+          <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <span className="min-w-0">
+              <span className="font-mono font-semibold">{c.code}</span> · ₹{Number(c.amount).toLocaleString("en-IN")} · {c.outlet}
+              <span className="block text-xs text-muted-foreground">{c.buyer ?? "Guest"}{c.phone ? ` · ${c.phone}` : ""} · {PAY_LABEL[c.payMode ?? ""] ?? "Payment not recorded"}{c.payRef ? ` · ref ${c.payRef}` : ""} · {ago(c.issuedAt)}</span>
+            </span>
+            <Button size="sm" disabled={confirm.isPending}
+              onClick={() => { if (window.confirm(`Confirm that ₹${Number(c.amount).toLocaleString("en-IN")} was received for ${c.code}?`)) confirm.mutate(c.id); }}>Confirm payment</Button>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}

@@ -1,23 +1,23 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ban, Gift, Search, Ticket } from "lucide-react";
+import { Ban, CheckCircle2, Gift, Search, Ticket } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase-app";
 import { Button } from "@/components/ui/button";
 import { formatINR } from "@/lib/billing";
-import { cardState, giftCardTotals, issueProblem, issuePaymentProblem, type GiftPayMode, normaliseCode, redeemProblem, type GiftCard, type GiftCardEvent } from "@/lib/gift-card-logic";
+import { canConfirmPayment, cardState, giftCardTotals, issueProblem, issuePaymentProblem, type GiftPayMode, normaliseCode, redeemProblem, type GiftCard, type GiftCardEvent } from "@/lib/gift-card-logic";
 import { waLink } from "@/lib/marketing-logic";
 import { cn } from "@/lib/utils";
 import type { Outlet } from "@/lib/brand-logic";
 
 const field = "mt-1 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm";
 const todayKey = () => new Date().toLocaleDateString("en-CA");
-const STATE_LABEL = { active: "Active", used: "Used up", expired: "Expired", void: "Cancelled" } as const;
-const STATE_CLASS = { active: "bg-success/15 text-success", used: "bg-secondary text-muted-foreground", expired: "bg-gold/15 text-warning", void: "bg-destructive/15 text-destructive" } as const;
+const STATE_LABEL = { pending: "Payment to confirm", active: "Active", used: "Used up", expired: "Expired", void: "Cancelled" } as const;
+const STATE_CLASS = { pending: "bg-gold/15 text-warning", active: "bg-success/15 text-success", used: "bg-secondary text-muted-foreground", expired: "bg-gold/15 text-warning", void: "bg-destructive/15 text-destructive" } as const;
 const errText = (e: unknown) => (e instanceof Error ? e.message : (e as { message?: string })?.message) ?? "Something went wrong. Try again.";
 
 /** Brand-wide gift cards: issue at any outlet, redeem at any outlet, one balance. */
-export function GiftCards({ accountId, outlets, mine, admin, enabled }: { accountId: string | null; outlets: Outlet[]; mine: string | null; admin: boolean; enabled: boolean }) {
+export function GiftCards({ accountId, outlets, mine, me, admin, enabled }: { accountId: string | null; outlets: Outlet[]; mine: string | null; me: string | null; admin: boolean; enabled: boolean }) {
   const qc = useQueryClient();
   const today = todayKey();
   const outletName = (id: string) => outlets.find((o) => o.id === id)?.name ?? "Outlet";
@@ -42,7 +42,7 @@ export function GiftCards({ accountId, outlets, mine, admin, enabled }: { accoun
       if (error) throw error;
       return data as unknown as GiftCard;
     },
-    onSuccess: (c) => { toast.success(`Gift card ${c.code} issued for ${formatINR(c.initial_amount)}`); setAmount(""); setName(""); setPhone(""); setExpires(""); setPayMode(""); setPayRef(""); refresh(); },
+    onSuccess: (c) => { toast.success(`Gift card ${c.code} saved for ${formatINR(c.initial_amount)}. It can be used once its payment is confirmed.`, { duration: 9000 }); setAmount(""); setName(""); setPhone(""); setExpires(""); setPayMode(""); setPayRef(""); refresh(); },
     onError: (e) => toast.error(errText(e)),
   });
 
@@ -59,6 +59,11 @@ export function GiftCards({ accountId, outlets, mine, admin, enabled }: { accoun
       return data as unknown as GiftCard;
     },
     onSuccess: (c) => { toast.success(`${formatINR(Number(take))} taken · ${formatINR(c.balance)} left`); setFound(c); setTake(""); setBillNo(""); refresh(); },
+    onError: (e) => toast.error(errText(e)),
+  });
+  const confirm = useMutation({
+    mutationFn: async (id: string) => { const { error } = await supabase.rpc("confirm_gift_card_payment", { _card: id }); if (error) throw error; },
+    onSuccess: () => { toast.success("Payment confirmed. The card can be used now."); refresh(); },
     onError: (e) => toast.error(errText(e)),
   });
   const cancel = useMutation({
@@ -109,6 +114,7 @@ export function GiftCards({ accountId, outlets, mine, admin, enabled }: { accoun
               <Button type="submit" disabled={!!issueErr || issue.isPending || !mine}><Ticket />{issue.isPending ? "Issuing…" : "Issue card"}</Button>
               {amount && issueErr ? <span className="text-xs text-muted-foreground">{issueErr}</span> : null}
             </div>
+            <p className="mt-2 text-xs text-muted-foreground">A new card can't be spent until a second person confirms the money came in: another owner or manager, or XTSY. Don't hand over the code before that.</p>
           </form>
         ) : null}
 
@@ -158,8 +164,11 @@ export function GiftCards({ accountId, outlets, mine, admin, enabled }: { accoun
                   <td className="p-2 text-right whitespace-nowrap">
                     {c.guest_phone && st === "active" ? <a className="mr-1 text-xs font-semibold text-primary" target="_blank" rel="noreferrer"
                       href={waLink(c.guest_phone, `Hi ${c.guest_name ?? ""}, your gift card ${c.code} has ${formatINR(c.balance)} to spend at any of our outlets.`)}>WhatsApp</a> : null}
-                    {admin && c.status === "active" ? <Button size="sm" variant="ghost" aria-label={`Cancel ${c.code}`} disabled={cancel.isPending}
-                      onClick={() => { if (window.confirm(`Cancel ${c.code}? ${formatINR(c.balance)} left on it will no longer be usable.`)) cancel.mutate(c.id); }}><Ban /></Button> : null}
+                    {canConfirmPayment(c, me, admin) ? <Button size="sm" variant="outline" className="mr-1" disabled={confirm.isPending}
+                      onClick={() => { if (window.confirm(`Confirm that ${formatINR(c.initial_amount)} was received for ${c.code}? The card can be spent straight away.`)) confirm.mutate(c.id); }}><CheckCircle2 />Confirm payment</Button> : null}
+                    {st === "pending" && !canConfirmPayment(c, me, admin) ? <span className="mr-1 text-xs text-muted-foreground">Waiting for another admin or XTSY</span> : null}
+                    {admin && c.status !== "void" ? <Button size="sm" variant="ghost" aria-label={`Cancel ${c.code}`} disabled={cancel.isPending}
+                      onClick={() => { if (window.confirm(`Cancel ${c.code}? ${formatINR(c.balance)} on it will no longer be usable.`)) cancel.mutate(c.id); }}><Ban /></Button> : null}
                   </td>
                 </tr>
               );
@@ -175,7 +184,7 @@ export function GiftCards({ accountId, outlets, mine, admin, enabled }: { accoun
           <ul className="mt-2 divide-y divide-border rounded-lg border border-border text-sm">
             {cards.data.events.slice(0, 20).map((e) => (
               <li key={e.id} className="flex flex-wrap justify-between gap-2 px-3 py-2">
-                <span>{e.kind === "issue" ? "Issued" : e.kind === "redeem" ? "Redeemed" : "Cancelled"} · {list.find((c) => c.id === e.card_id)?.code ?? "card"} · {outletName(e.restaurant_id)}{e.bill_no ? ` · ${e.bill_no}` : ""}</span>
+                <span>{e.kind === "issue" ? "Issued" : e.kind === "confirm" ? "Payment confirmed" : e.kind === "redeem" ? "Redeemed" : "Cancelled"} · {list.find((c) => c.id === e.card_id)?.code ?? "card"} · {outletName(e.restaurant_id)}{e.bill_no ? ` · ${e.bill_no}` : ""}</span>
                 <span className="tabular-nums text-muted-foreground">{formatINR(e.amount)} · {new Date(e.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
               </li>
             ))}

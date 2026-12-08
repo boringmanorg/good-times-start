@@ -393,6 +393,13 @@
       "when": 1796725889233,
       "tag": "0055_booking_transition_entitlement",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796753501782,
+      "tag": "0056_menu_price_floor_and_gift_card_check",
+      "breakpoints": true
     }
   ]
 }

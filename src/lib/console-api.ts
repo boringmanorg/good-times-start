@@ -104,3 +104,8 @@ export const ago = (iso: string | null, now = Date.now()) => {
 /* Activity log (activity-logic.ts): every confirmed console action, newest first. */
 export const loadActivity = (restaurant: string | null, before: number | null) =>
   rpc<ActivityEvent[]>("platform_activity", { _restaurant: restaurant, _before: before, _limit: 100 });
+
+/** A new gift card nobody at the restaurant could confirm (one owner, no manager): XTSY checks the payment. */
+export interface PendingGiftCard { id: string; code: string; amount: number; outlet: string; buyer: string | null; phone: string | null; issuedAt: string; payMode: string | null; payRef: string | null }
+export const loadPendingGiftCards = () => rpc<PendingGiftCard[]>("platform_pending_gift_cards");
+export const confirmGiftCardPayment = (id: string) => rpc<unknown>("confirm_gift_card_payment", { _card: id });
