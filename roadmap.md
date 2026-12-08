@@ -5,8 +5,9 @@
 - [x] Data copy rehearsed on the throwaway database: every table, every row identical (1,782 records, 5,225 audit lines, numbering). Bookings check slowed from 3 s to 20 s.
 - [x] Structure applied to the new project (36 tables seen there); four sign-in accounts copied with their ids and passwords; all data copied and compared row by row: ALL TABLES MATCH (9 Dec, 02:45 IST, counters closed, last sale 23:22).
 - [x] App and server code read one switch (OWN_PROJECT_LIVE in src/lib/cloud-config.ts). With it on, the guest menu loaded from the new project and sign-in reached it; 768 tests pass. It is OFF again: the new project answers sign-in with "Email logins are disabled".
-- [ ] Owner: enable the Email provider in the new project (Authentication → Sign In / Providers → Email), keeping "Confirm email" off.
-- [ ] Then, with counters closed: `--verify` (if it differs: `--reset --copy --verify`, needs supabase/migrations/20261208220000_copy_refresh_helper.sql applied there), set OWN_PROJECT_LIVE = true, check a real staff sign-in, sync, bookings and admin code, `--finish`, publish at once. Staff sign in again once (same passwords).
+- [x] Owner enabled the Email provider in the new project (checked: a wrong password now answers "Invalid login credentials").
+- [x] 9 Dec 03:00 IST, counters closed: source unchanged since the copy, `--verify` ALL TABLES MATCH, the four running room bills (10B, 10A, 8A, 6) and POS 225 / KOT 609 read back from the new project, OWN_PROJECT_LIVE = true, `--finish` run, guest menu and sign-in page load from the new project, 768 tests pass.
+- [ ] Owner: publish before opening, then sign in once on each device; a real staff sign-in, live sync, bookings and the admin code on the new project are not yet tried.
 - [ ] After the switch: set Site URL to https://www.posbyxtsy.club in the new project's Authentication → URL Configuration (console "Forgot password?" emails); watch the usage page for a few days.
 
 ## Selected security fixes — 8 Dec 2026

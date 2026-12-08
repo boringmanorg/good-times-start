@@ -10,7 +10,7 @@
  * ALL TABLES MATCH with the counters closed, and publish straight after: bills synced to the old
  * database after the copy are not in the new one.
  */
-export const OWN_PROJECT_LIVE = false;
+export const OWN_PROJECT_LIVE = true;
 
 const OWN_URL = "https://wxwqandzadyzpnfqrimv.supabase.co";
 const OWN_PUBLISHABLE_KEY = "sb_publishable_Cgqc_5Gl6TeI1EnRn0e6Hg_gUFBHdZ3";
