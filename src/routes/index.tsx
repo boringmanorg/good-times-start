@@ -37,7 +37,7 @@ import { GuestDetailsFields } from "@/components/GuestDetailsFields";
 import { moveTable } from "@/lib/table-actions";
 import { cn } from "@/lib/utils";
 import { can } from "@/lib/permissions";
-import { allow, allowSettle } from "@/lib/pin-gate";
+import { allow, allowPointsPayment, allowSettle, clearPointsApproval } from "@/lib/pin-gate";
 import { usePolicy } from "@/lib/use-policy";
 import { COUNTER_TYPES, isCounterType } from "@/lib/bill-entry";
 import { useFirstSyncDone } from "@/lib/use-first-sync";
@@ -231,10 +231,20 @@ function PosPage() {
     if (mode === "upi" && settings.upiVpa) { setUpiOpen(true); return; }
     done(await cart.settle(mode, closedBy, settleOptions));
   };
-  const payWith = async (payments: Payment[], roundTo?: { seen: number; pay: number }) => done(await cart.settle(payments, closedBy, roundTo ? { ...settleOptions, roundTo } : settleOptions));
+  /* A cashier's bill paid with loyalty points needs the admin code, checked online, each time. */
+  const pointsOk = async (payments: Payment[]) =>
+    !payments.some((p) => p.mode === "points" && p.amount > 0) || allowPointsPayment(user, user?.restaurantId);
+  const payWith = async (payments: Payment[], roundTo?: { seen: number; pay: number }) => {
+    if (!(await pointsOk(payments))) return;
+    try { done(await cart.settle(payments, closedBy, roundTo ? { ...settleOptions, roundTo } : settleOptions)); }
+    finally { clearPointsApproval(); }
+  };
   const payPart = async (quantities: Record<string, number>, payments: Payment[], roundTo?: { seen: number; pay: number }) => {
-    const o = await cart.settlePart(quantities, payments, closedBy, roundTo);
-    if (o) { setReceipt(o); setPayOpen(false); }
+    if (!(await pointsOk(payments))) return;
+    try {
+      const o = await cart.settlePart(quantities, payments, closedBy, roundTo);
+      if (o) { setReceipt(o); setPayOpen(false); }
+    } finally { clearPointsApproval(); }
   };
 
   const sendToKitchen = async () => {

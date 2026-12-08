@@ -38,3 +38,13 @@ describe("admin alerts", () => {
     expect(a[0]?.id).toBe(b[0]?.id);
   });
 });
+
+describe("a login asking for a device in use", () => {
+  it("alerts the admin and says the device keeps working", () => {
+    const a = adminAlerts({ ...base, terminalRequests: [{ device_id: "d1", name: "Counter 1", claim_email: "waiter@xtsy.pos" }] });
+    expect(a).toHaveLength(1);
+    expect(a[0]?.urgent).toBe(true);
+    expect(a[0]?.title).toBe("Another login wants Counter 1");
+    expect(a[0]?.detail).toContain("keeps working");
+  });
+});

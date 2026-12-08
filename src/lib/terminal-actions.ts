@@ -15,6 +15,8 @@ export interface Terminal {
   device_id: string; series: string; description: string; app: "" | AppKind; device_kind: "" | DeviceKind;
   login_email: string; status: "active" | "blocked" | "over_plan" | "pending"; first_seen: string; last_seen: string;
   last_ip?: string | null; last_location?: string | null;
+  /** Another login asked to use this device; it stays with its current login until the admin decides. */
+  claim_email?: string | null; claim_at?: string | null;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -68,7 +70,7 @@ export async function touchTerminal(restaurantId: string, app: AppKind, kind: De
 }
 
 export async function loadTerminals(restaurantId: string): Promise<Terminal[]> {
-  const { data, error } = await db().from("terminals").select("device_id, series, description, app, device_kind, login_email, status, first_seen, last_seen, last_ip, last_location")
+  const { data, error } = await db().from("terminals").select("device_id, series, description, app, device_kind, login_email, status, first_seen, last_seen, last_ip, last_location, claim_email, claim_at")
     .eq("restaurant_id", restaurantId).order("last_seen", { ascending: false });
   if (error) throw new Error(/does not exist|schema cache/i.test(error.message ?? "") ? "The database needs updating first (migration 0011)." : "Couldn't load terminals. Check the internet.");
   return (data ?? []) as Terminal[];
@@ -104,7 +106,10 @@ export async function approveThisTerminal(restaurantId: string, name: string, co
   return isStatus(data) ? data : "pending";
 }
 
-/** POS Manager: approve (with a name) or turn away a waiting terminal. */
+/** Is another login waiting to take this (approved) device over? */
+export const hasClaim = (t: Pick<Terminal, "claim_at" | "status">): boolean => !!t.claim_at && t.status !== "pending";
+
+/** POS Manager: approve (with a name) or turn away a waiting terminal, or a login asking for a device in use. */
 export async function decideTerminal(restaurantId: string, deviceId: string, name: string, approve: boolean): Promise<string> {
   const { data, error } = await db().rpc("decide_terminal", { _restaurant: restaurantId, _device: deviceId, _name: name, _approve: approve });
   if (error) throw new Error(error.message ?? "Couldn't save. Check the internet.");

@@ -9,7 +9,7 @@ import { ReservationsPanel } from "@/components/ReservationsPanel";
 import { useStaff, isAdmin } from "@/lib/staff";
 import { getDb } from "@/lib/db";
 import { useAppMode } from "@/lib/app-mode";
-import { loadTerminals } from "@/lib/terminal-actions";
+import { hasClaim, loadTerminals } from "@/lib/terminal-actions";
 import { loadGuestOrders } from "@/lib/guest-order-actions";
 import { useReservations } from "@/lib/use-reservations";
 import { useEntitlements } from "@/lib/use-entitlements";
@@ -58,6 +58,7 @@ export function AdminAlerts() {
     const due = plan?.paidUntil && !plan.complimentary ? Date.parse(plan.paidUntil) : null;
     return adminAlerts({
       pendingTerminals: list.filter((t) => t.status === "pending"),
+      terminalRequests: list.filter(hasClaim).map((t) => ({ device_id: t.device_id, name: t.description, claim_email: t.claim_email ?? "" })),
       waitingForSeat: list.filter((t) => t.status === "over_plan").length,
       pendingPurchases: (purchases ?? []).map((e) => ({ id: e.id, returns: !!e.purchaseId, amount: entryAmount(e) })),
       qrOrders: (guest.data ?? []).filter((o) => o.status === "new").length,

@@ -17,6 +17,8 @@ export interface AdminAlert {
 
 export interface AlertInput {
   pendingTerminals: { device_id: string; app: string; login_email: string }[];
+  /** Logins asking for a device another login is using. */
+  terminalRequests?: { device_id: string; name: string; claim_email: string }[];
   waitingForSeat: number;
   pendingPurchases: { id: string; returns: boolean; amount: number }[];
   qrOrders: number;
@@ -34,6 +36,10 @@ export function adminAlerts(i: AlertInput): AdminAlert[] {
   for (const t of i.pendingTerminals) {
     out.push({ id: `terminal:${t.device_id}`, urgent: true, title: `New ${APP_NAME[t.app] ?? "terminal"} wants to join`,
       detail: `${t.login_email || "A login"} signed in on a new device. Approve and name it, or turn it away.`, action: { to: "/settings", hash: "terminals" }, label: "Review" });
+  }
+  for (const t of i.terminalRequests ?? []) {
+    out.push({ id: `terminal-request:${t.device_id}:${t.claim_email}`, urgent: true, title: `Another login wants ${t.name || "a terminal"}`,
+      detail: `${t.claim_email || "A login"} signed in on a device another login is using. It keeps working for its current login until you decide.`, action: { to: "/settings", hash: "terminals" }, label: "Review" });
   }
   if (i.pendingPurchases.length) {
     const returns = i.pendingPurchases.filter((p) => p.returns).length;

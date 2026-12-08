@@ -77,6 +77,8 @@ export interface Order {
   discountApproval?: string | undefined;
   /** Cloud approval for cancelling items the kitchen already has, with the admin code. */
   kotEditApproval?: string | undefined;
+  /** Cloud approval for a cashier's or waiter's bill paid with loyalty points (always needs the admin code). */
+  pointsApproval?: string | undefined;
   /** The number on an earlier printed copy, kept when the cloud had to give the bill a new one. */
   printedBillNo?: string | undefined;
   orderType: OrderType;

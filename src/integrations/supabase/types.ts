@@ -1452,6 +1452,9 @@ export type Database = {
           approved_at: string | null
           approved_by: string | null
           approved_via: string | null
+          claim_at: string | null
+          claim_email: string | null
+          claim_user_id: string | null
           description: string
           device_id: string
           device_kind: string
@@ -1472,6 +1475,9 @@ export type Database = {
           approved_at?: string | null
           approved_by?: string | null
           approved_via?: string | null
+          claim_at?: string | null
+          claim_email?: string | null
+          claim_user_id?: string | null
           description?: string
           device_id: string
           device_kind?: string
@@ -1491,6 +1497,9 @@ export type Database = {
           approved_at?: string | null
           approved_by?: string | null
           approved_via?: string | null
+          claim_at?: string | null
+          claim_email?: string | null
+          claim_user_id?: string | null
           description?: string
           device_id?: string
           device_kind?: string

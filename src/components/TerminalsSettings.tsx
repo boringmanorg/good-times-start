@@ -11,6 +11,7 @@ import { useRestaurantSettings } from "@/lib/use-settings";
 import { appInfo, DEVICE_LABELS } from "@/lib/staff-login-logic";
 import {
   decideTerminal,
+  hasClaim,
   getDeviceId,
   loadTerminals,
   releaseTerminal,
@@ -252,7 +253,7 @@ function PendingTerminals({
       aria-label="New terminals waiting for approval"
       className="rounded-2xl border border-gold/50 bg-gold/10 p-4"
     >
-      <h3 className="text-sm font-bold text-warning">New terminals waiting for your approval</h3>
+      <h3 className="text-sm font-bold text-warning">Terminals waiting for your approval</h3>
       <p className="mt-0.5 text-xs text-muted-foreground">
         Approve only devices you recognise. You can also approve on the device itself with the
         30-second admin code.
@@ -276,8 +277,9 @@ function PendingCard({
   onChanged: () => void;
 }) {
   const { user } = useStaff();
+  const request = hasClaim(t);
   const [name, setName] = useState(
-    t.app === "pos"
+    request && t.description ? t.description : t.app === "pos"
       ? "Counter"
       : t.app === "waiter"
         ? "Waiter tablet"
@@ -289,7 +291,11 @@ function PendingCard({
     try {
       const result = await decideTerminal(restaurantId, t.device_id, name, approve);
       toast.success(
-        !approve
+        request
+          ? approve
+            ? `${name.trim()} now belongs to ${t.claim_email || "the new login"}`
+            : `Request turned away. ${t.description || "The terminal"} stays with ${t.login_email || "its login"}`
+          : !approve
           ? "Terminal turned away (blocked)"
           : result === "over_plan"
             ? `${name.trim()} approved, but the plan has no free place for this app yet`
@@ -308,6 +314,12 @@ function PendingCard({
         {t.app ? appInfo(t.app).name : "Terminal"} ·{" "}
         {t.device_kind ? DEVICE_LABELS[t.device_kind] : "device"}
       </p>
+      {request ? (
+        <p className="mt-1 text-xs font-medium text-warning">
+          {t.claim_email || "Another login"} signed in on this device{t.claim_at ? ` ${ago(t.claim_at)}` : ""}. It
+          keeps working for {t.login_email || "its current login"} until you approve.
+        </p>
+      ) : null}
       <p className="text-xs text-muted-foreground">
         {t.login_email || "—"} · first seen {ago(t.first_seen)}
         {t.last_location ? ` · ${t.last_location}` : ""}
@@ -329,7 +341,7 @@ function PendingCard({
           onClick={() => void decide(true)}
         >
           <Check />
-          Approve
+          {request ? "Hand over" : "Approve"}
         </Button>
         <Button size="sm" variant="outline" disabled={busy} onClick={() => void decide(false)}>
           <X />
@@ -386,10 +398,10 @@ export function TerminalsSettings() {
           Refresh
         </Button>
       </div>
-      {q.data?.some((t) => t.status === "pending") ? (
+      {q.data?.some((t) => t.status === "pending" || hasClaim(t)) ? (
         <PendingTerminals
           restaurantId={restaurantId}
-          terminals={q.data.filter((t) => t.status === "pending")}
+          terminals={q.data.filter((t) => t.status === "pending" || hasClaim(t))}
           onChanged={() =>
             void queryClient.invalidateQueries({ queryKey: ["terminals", restaurantId] })
           }

@@ -407,6 +407,13 @@
       "when": 1796755624609,
       "tag": "0057_loyalty_manager_redemption_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1796761567009,
+      "tag": "0058_terminal_claims_and_points_approval",
+      "breakpoints": true
     }
   ]
 }

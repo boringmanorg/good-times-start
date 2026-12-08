@@ -80,7 +80,7 @@ export async function allow(user: Who, action: Action, label: string): Promise<b
 /* Discounts and cancelling items the kitchen already has, "On with admin code": the cloud's
    approval travels on the bill (discountApproval / kotEditApproval), and the cloud refuses a
    cashier's or captain's discount change or kitchen cancellation without it. */
-type ApprovalPurpose = "discount" | "kot_edit";
+type ApprovalPurpose = "discount" | "kot_edit" | "points";
 const actionApprovals: Partial<Record<ApprovalPurpose, { id: string; at: number }>> = {};
 function approvalPurposeOf(action: Action): ApprovalPurpose | null {
   if (action === "bill.discount" || action === "bill.nc") return "discount";
@@ -88,12 +88,36 @@ function approvalPurposeOf(action: Action): ApprovalPurpose | null {
   return null;
 }
 /** The fresh approvals to stamp on a bill being saved (none when nothing was approved lately). */
-export function approvalStamp(now = Date.now()): { discountApproval?: string; kotEditApproval?: string } {
+export function approvalStamp(now = Date.now()): { discountApproval?: string; kotEditApproval?: string; pointsApproval?: string } {
   const fresh = (a: { id: string; at: number } | undefined) => (a && now - a.at < APPROVAL_TTL_MS ? a.id : undefined);
   const discount = fresh(actionApprovals.discount);
   const kotEdit = fresh(actionApprovals.kot_edit);
-  return { ...(discount ? { discountApproval: discount } : {}), ...(kotEdit ? { kotEditApproval: kotEdit } : {}) };
+  const points = fresh(actionApprovals.points);
+  return { ...(discount ? { discountApproval: discount } : {}), ...(kotEdit ? { kotEditApproval: kotEdit } : {}), ...(points ? { pointsApproval: points } : {}) };
 }
+
+/* Paying with loyalty points: a cashier's or waiter's bill always needs the owner's or a manager's
+   code, checked online and good for that one bill (pointsApproval). The cloud refuses the bill
+   without it, whatever Settings → Roles says. Owners and managers need no code. */
+export async function allowPointsPayment(user: Who, restaurantId: string | null | undefined): Promise<boolean> {
+  if (user?.role === "owner" || user?.role === "manager") return true;
+  delete actionApprovals.points;
+  if (!restaurantId) { toast.error("Sign in to the restaurant to take loyalty points."); return false; }
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    toast.error("Paying with loyalty points needs the admin code, which is checked online. Connect to the internet, or take another payment.");
+    return false;
+  }
+  const { supabase } = await import("./supabase-app");
+  return askPin("Pay with loyalty points", async (code) => {
+    const { data, error } = await supabase.rpc("approve_admin_action" as never, { _restaurant: restaurantId, _code: code, _purpose: "points" } as never);
+    if (error) throw new Error((error as { message: string }).message);
+    if (typeof data !== "string" || !data) return false;
+    actionApprovals.points = { id: data, at: Date.now() };
+    return true;
+  });
+}
+/** One approval pays one bill: forget it once the bill is saved (or the payment was dropped). */
+export function clearPointsApproval() { delete actionApprovals.points; }
 
 /* Settling with the admin code is checked by the cloud (a code typed on this device alone can't
    settle), so it needs the internet. The approval travels on the settled bill as settleApproval. */
