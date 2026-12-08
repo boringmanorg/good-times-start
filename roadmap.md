@@ -1,5 +1,10 @@
 # POS expansion
 
+## Selected security fixes — 8 Dec 2026
+- [x] Enforce live booking entitlement on staff status/table changes, covering management and allotment RPCs. Applied guard verified in Cloud; saved-migration tests pass in disposable PostgreSQL with no production guest writes. Sales access unchanged.
+- [ ] Below-menu cashier bills: awaiting owner approval for manager review; a strict current-menu comparison could refuse legitimate offline bills after menu changes.
+- [ ] Gift-card funding: awaiting owner approval for independent XTSY funding review; manual cash/reference entries cannot prove payment, and adding a required reviewer changes issuance workflow. Existing balances untouched.
+
 ## Monitoring fixes — 7 Dec 2026
 - [x] Restore operational Bills access without exposing gated aggregate sales; 20 regression tests and isolated cashier receipt/readback checks pass with sales Off and On with admin code. No production writes; not published.
 - [x] Restore plan-gated gift-card, audit and marketing reads through a member-only feature helper. Deployed policies/function privileges verified; isolated database checks cover eligible, off-plan, other-account and anonymous callers.

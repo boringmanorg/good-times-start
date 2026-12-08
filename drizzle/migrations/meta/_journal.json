@@ -386,6 +386,13 @@
       "when": 1796641039280,
       "tag": "0054_guest_orders_live_and_terminal_network",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796725889233,
+      "tag": "0055_booking_transition_entitlement",
+      "breakpoints": true
     }
   ]
 }
