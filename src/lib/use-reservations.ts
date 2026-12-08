@@ -6,7 +6,8 @@ import { useStaff } from "./staff";
 import type { Reservation } from "./reservations";
 import { applyBookingCancellations, flushBookingCancellations, queueBillBookingCancellation } from "./booking-cancellation";
 
-const POLL_MS = 3000;
+// 20 s, in step with live sync: at 3 s this one read was most of the database traffic and data transfer.
+const POLL_MS = 20_000;
 type FeedState = { connected: boolean; error: string };
 type Feed = { state: FeedState; listeners: Set<(state: FeedState) => void>; refresh: () => void; stop: () => void };
 

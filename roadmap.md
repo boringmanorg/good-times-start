@@ -1,5 +1,12 @@
 # POS expansion
 
+## Move the database to the owner's own Supabase project — 9 Dec 2026
+- [x] Structure file written from the live catalogue (36 tables, 136 functions, 39 triggers, 50 policies, privileges); rebuilt on a throwaway PostgreSQL 17 it matches the live database line for line.
+- [x] Data copy rehearsed on the throwaway database: every table, every row identical (1,782 records, 5,225 audit lines, numbering). Bookings check slowed from 3 s to 20 s.
+- [ ] Structure applied to the new project: waits on GitHub delivering supabase/migrations/20261208203000_baseline.sql (or the owner running it in the SQL editor). `python3 scripts/copy-to-own-supabase.py --check` shows whether it is there.
+- [ ] Copy the sign-in accounts (same ids and passwords), then `--copy`, `--verify`, `--finish`.
+- [ ] Point the app and its server code at the new project (EXTERNAL_SUPABASE_* secrets), test sign-in, billing sync, bookings and admin code, publish, then counters reload.
+
 ## Selected security fixes — 8 Dec 2026
 - [x] Loyalty value: Cloud stamps manager-settled bills as ineligible for earning, preserves that stamp, and checks every points tender against the guest's eligible unspent balance with guest-level redemption locking. Existing 230 settled bills were not rewritten. Disposable SQL checks, 26 focused tests, typecheck and automatic build pass; no production test writes.
 - [x] Enforce live booking entitlement on staff status/table changes, covering management and allotment RPCs. Applied guard verified in Cloud; saved-migration tests pass in disposable PostgreSQL with no production guest writes. Sales access unchanged.
