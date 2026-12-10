@@ -1,5 +1,13 @@
 # POS expansion
 
+## Seven selected security findings — 10 Dec 2026
+- [x] Protect WhatsApp audience spreadsheet phone cells from formula evaluation; regression test added.
+- [x] Existing saved baseline already restricts points adjustments to the owner; disposable database regression verifies managers cannot insert, change or remove credit and preserves owner adjustments. No new live rule required.
+- [ ] Recipe read entitlement: requires approval for separate protected recipe storage without losing offline menu service.
+- [ ] Screenshot payment verification and gift-card activation: requires approval to replace manual staff funding confirmation with independent payment evidence; no payment gateway exists today.
+- [ ] Campaign recipients: requires approval for independently verified guest consent instead of staff-entered consent.
+- [ ] QR scan analytics: requires approval to remove public scan counting or replace it with verified events; guest QR ordering must stay public.
+
 ## Loss watch, billing brain, month filters — 9 Dec 2026
 - [x] Loss watch (Summary → Loss watch, owner/manager): paid or printed bills cancelled later, orders cancelled after the kitchen had them, bill numbers with no bill, kitchen made more than billed, items removed after KOT, payment corrections, discounts above the staff limit, NC bills, hand round-offs, pay-later bills, old table bills, and logins that stand out; Excel export. 16 rule tests; tried on the restaurant's past bills in a test browser (read only).
 - [x] This month / Last month: Summary (all tabs), Purchase → Purchases and History, Guests (came this month / last month), Audit log, Brand.

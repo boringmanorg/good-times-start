@@ -128,8 +128,13 @@ describe("audience", () => {
 
   it("exports contacts safely", () => {
     const r = [{ id: "1", phone: "9000000001", wa: "919000000001", name: "=HYPERLINK(\"x\")" }];
-    expect(audienceCsv(r)).toBe("Name,WhatsApp\n\"'=HYPERLINK(\"\"x\"\")\",+919000000001");
+    expect(audienceCsv(r)).toBe("Name,WhatsApp\n\"'=HYPERLINK(\"\"x\"\")\",'+919000000001");
     expect(audienceVcard([{ ...r[0]!, name: "Asha, R" }], "TAB")).toContain("FN:Asha\\, R (TAB)\r\nTEL;TYPE=CELL:+919000000001");
+  });
+
+  it("exports WhatsApp numbers as text rather than spreadsheet formulas", () => {
+    expect(audienceCsv([{ id: "1", phone: "9000000001", wa: "919000000001", name: "Asha" }]))
+      .toBe("Name,WhatsApp\nAsha,'+919000000001");
   });
 });
 

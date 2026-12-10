@@ -334,7 +334,7 @@ const csvCell = (v: string | number) => {
 };
 
 export function audienceCsv(recipients: Recipient[]): string {
-  return ["Name,WhatsApp", ...recipients.map((r) => `${csvCell(r.name)},+${r.wa}`)].join("\n");
+  return ["Name,WhatsApp", ...recipients.map((r) => `${csvCell(r.name)},${csvCell(`+${r.wa}`)}`)].join("\n");
 }
 
 /** Contacts file: save these to the phone, then add them to a WhatsApp Business broadcast list. */
