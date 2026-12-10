@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { LayoutDashboard, Store, Tablet } from "lucide-react";
 import { supabase } from "@/lib/supabase-app";
 import { Button } from "@/components/ui/button";
@@ -57,6 +57,17 @@ export function SignInScreen({ door }: { door: Door }) {
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
+  // A password the browser filled in (saved earlier on this device) is never shown on screen: on a
+  // shared counter anyone could tap Show. Show works only for a password typed here by hand.
+  const keyed = useRef(false);
+  const [autofilled, setAutofilled] = useState(false);
+  const onPassword = (value: string) => {
+    const byHand = keyed.current;
+    keyed.current = false;
+    setPassword(value);
+    if (!value) { setAutofilled(false); return; }
+    if (!byHand) { setAutofilled(true); setShow(false); }
+  };
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   // Each app suggests its built-in login.
@@ -153,7 +164,6 @@ export function SignInScreen({ door }: { door: Door }) {
             <div className="mt-6 rounded-2xl border border-border bg-card p-4">
               <p className="font-semibold">{info.name} is coming soon.</p>
               <p className="mt-1 text-sm text-muted-foreground">{info.pitchBody.replace(/ Coming soon\.$/, "")} Sign-in opens here when it launches.</p>
-              <a href={info.site} className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground hover:bg-primary-hover">See what's coming</a>
             </div>
           ) : !app ? (
             <div className="mt-5 grid gap-2" role="radiogroup" aria-label="Screen">
@@ -175,8 +185,8 @@ export function SignInScreen({ door }: { door: Door }) {
               </label>
               <label className="block text-sm font-medium">Password
                 <span className="relative block">
-                  <input autoComplete="current-password" type={show ? "text" : "password"} required maxLength={72} value={password} onChange={(e) => setPassword(e.target.value)} autoFocus className={cn(input, "pr-16")} />
-                  <button type="button" onClick={() => setShow((v) => !v)} className="absolute right-2 top-1/2 mt-0.5 -translate-y-1/2 rounded-lg px-2 py-1 text-xs font-semibold text-primary">{show ? "Hide" : "Show"}</button>
+                  <input autoComplete="current-password" type={show && !autofilled ? "text" : "password"} required maxLength={72} value={password} onKeyDown={() => { keyed.current = true; }} onChange={(e) => onPassword(e.target.value)} autoFocus className={cn(input, "pr-16")} />
+                  {autofilled ? null : <button type="button" onClick={() => setShow((v) => !v)} className="absolute right-2 top-1/2 mt-0.5 -translate-y-1/2 rounded-lg px-2 py-1 text-xs font-semibold text-primary">{show ? "Hide" : "Show"}</button>}
                 </span>
               </label>
               {message ? <p role="status" className="text-sm text-destructive">{message}</p> : null}

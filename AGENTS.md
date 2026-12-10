@@ -765,3 +765,10 @@ turned solid (orange text on solid orange, solid red alerts). Fixed at build tim
 - Separation rule (src/lib/site-boundary.ts) is wired in src/server.ts: a cross-site navigation straight into a software-zone page gets a 303 to /restaurantpos; software and door zones get noindex + no-referrer headers.
 - "Go home" links in NotFound/error screens show only on the website zone; elsewhere a "Go back" button.
 - Dashboard hides the Swiggy & Zomato channel tile when it has 0 bills. Bottom-nav labels never truncate.
+
+## Pricing, features, separation and passwords (10 Dec 2026, evening)
+- Price cards (SitePlans.tsx): one column per plan, centred, equal height, TOTAL aligned, "before GST". "Choose" opens WhatsApp to the XTSY team (it used to do nothing).
+- Website features must match what the plan switches on, no more and no less: PUBLIC_FEATURES now includes online_ordering (QR takeaway and delivery, Pro); only kds stays off. PlanBuilder lists every added feature (no slice).
+- Feature names corrected: POS Manager is part of the same software (not a separate mobile app); audit_log is "Audit log of every change" (reports come with Basic too).
+- No links or redirects between website and software: cross-site arrivals at a staff screen get outsideEntryPage() (403, no link), not a redirect; the "Coming up" note is plain text; the closed-door "See what's coming" link and the server error page's "Go home" are gone.
+- Sign-in: a password the browser filled in cannot be revealed with Show; Show appears only for a password typed by hand.

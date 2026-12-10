@@ -81,7 +81,7 @@ function ComingUp() {
       <p className="mx-auto max-w-6xl text-muted-foreground">
         <span className="font-bold text-foreground">Coming up at XTSY: </span>
         {UPCOMING.map((m, i) => (
-          <span key={m.id}>{i ? ", " : ""}<a href={m.path} className="underline-offset-2 hover:text-foreground hover:underline">{m.name}</a>{m.status === "pilot" ? ` (${STATUS_LABEL.pilot.toLowerCase()})` : ""}</span>
+          <span key={m.id}>{i ? ", " : ""}{m.name}{m.status === "pilot" ? ` (${STATUS_LABEL.pilot.toLowerCase()})` : ""}</span>
         ))}. Not open for subscription yet.
       </p>
     </aside>

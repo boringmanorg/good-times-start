@@ -10,7 +10,7 @@ describe("activity log in plain words", () => {
     const l = describeActivity(ev("catalogue_changed", { plan: "basic", planName: "Basic", op: "update", changes: [
       { field: "monthly_price", from: 199, to: 249 }, { field: "feature:purchases", from: false, to: true }, { field: "feature:kds", from: true, to: false }] }), plans);
     expect(l?.title).toBe("Basic: price ₹199 → ₹249");
-    expect(l?.details).toEqual(["Turned on: Purchases and spend analysis", "Turned off: Kitchen display screen"]);
+    expect(l?.details).toEqual(["Turned on: Purchases, Pay later and spend analysis", "Turned off: Kitchen display screen"]);
     expect(l?.area).toBe("plans");
   });
   it("reads a subscription change and drops a save that changed nothing", () => {

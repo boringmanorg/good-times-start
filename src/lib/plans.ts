@@ -28,23 +28,23 @@ export const FEATURE_NAMES: Record<Feature, string> = {
   billing: "Billing, KOTs and tables",
   menu: "Menu management",
   gst_reports: "GST bills and sales reports",
-  manager_app: "Dedicated POS Manager mobile app",
+  manager_app: "POS Manager for the owner on phone, tablet or computer",
   insights: "Sales dashboard and analysis",
-  purchases: "Purchases and spend analysis",
-  vendors: "Vendor management",
+  purchases: "Purchases, Pay later and spend analysis",
+  vendors: "Vendors and what you owe each",
   loyalty: "Guest loyalty programme",
   bookings: "Table reservations",
-  admin_approval: "Admin / manager approval codes",
+  admin_approval: "30-second admin code for sensitive actions",
   waiter_app: "Waiter Pro app",
   qr_ordering: "Guest QR ordering",
   online_ordering: "QR takeaway and delivery orders",
-  marketing: "Marketing and branding tools",
+  marketing: "Branded QR menu, printable QR codes and WhatsApp campaigns",
   recipes: "Recipe management and food costing",
   gift_cards: "Gift cards",
   feedback: "Guest feedback after a QR order",
   kds: "Kitchen display screen",
   accounting: "Accounting and restaurant bookkeeping",
-  audit_log: "Audit logs and full reports",
+  audit_log: "Audit log of every change",
   multi_outlet: "Several outlets under one brand",  // the Brand screen: sales together, add an outlet, push the menu
 };
 
@@ -60,14 +60,16 @@ export const STARTER_FEATURES: Feature[] = ["billing", "menu", "gst_reports", "m
 /**
  * Features listed on the website and on the in-app plan screen.
  *
- * Left out: online_ordering is an internal switch; kds is turned on per restaurant by XTSY
+ * Left out: kds is turned on per restaurant by XTSY
  * rather than sold with a plan. A plan must not advertise what it cannot do, so a feature stays
  * off this list until it ships.
  *
  * multi_outlet is listed: the Brand screen makes it real (sales across outlets, add an outlet,
  * push the menu), so it is the headline reason to take Enterprise / Brand.
  */
-const NOT_ON_PRICE_CARDS: Feature[] = ["online_ordering", "kds"];
+// online_ordering is listed (10 Dec 2026): Pro's QR takeaway and delivery really are switched by it,
+// so leaving it off undersold Pro. Price cards show exactly what the plan switches on, no more, no less.
+const NOT_ON_PRICE_CARDS: Feature[] = ["kds"];
 export const PUBLIC_FEATURES: Feature[] = FEATURES.filter((f) => !NOT_ON_PRICE_CARDS.includes(f));
 
 export const SEAT_NAMES: Record<SeatApp, string> = { manager: "Admin / Manager", pos: "Billdesk", waiter: "Waiter" };

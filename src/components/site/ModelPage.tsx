@@ -8,6 +8,7 @@ import { DemoVideo } from "./DemoVideo";
 import { Faq } from "./SiteBlocks";
 import { ClosingCta, SiteSection, SiteShell, Ticker } from "./SiteChrome";
 import { PlanBills, PlanComparison } from "./SitePlans";
+import { whatsappLink } from "@/lib/plans";
 
 const STATE_TONE: Record<string, string> = { "Rolling out": "bg-[#C98A1B]/15 text-[#7A520C]", Planned: "bg-[#1F2230]/10 text-[#1F2230]" };
 
@@ -66,7 +67,8 @@ export function ModelPage({ model, plansByModel }: { model: SiteModel; plansByMo
 
       {plans.length ? (
         <SiteSection id="plans" eyebrow="Subscription" title={`${model.name} pricing`} intro="Two plans, per outlet per month. Move between them any time.">
-          <PlanBills model={model} plans={plans} onPick={() => {}} />
+          {/* "Choose" used to do nothing; it now opens a WhatsApp chat with the XTSY team, who set the outlet up. */}
+          <PlanBills model={model} plans={plans} onPick={(plan) => { window.open(whatsappLink(`Hi XTSY, I'd like ${model.name} on the ${plan} plan for my restaurant.`), "_blank", "noopener"); }} />
           <PlanComparison model={model} plans={plans} />
           <p className="mt-6 text-sm text-muted-foreground">No payment or sign-up on this website: the XTSY team sets you up and shares the payment details. Support runs every day of the week, except national holidays.</p>
         </SiteSection>

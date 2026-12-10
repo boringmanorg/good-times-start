@@ -77,7 +77,7 @@ const RESTAURANT_FEATURES = [
   ["Tables and floor", "Sections, table status and running bills at a glance, with table changes and waiter orders from the floor."],
   ["Purchases with approval", "Supplier bills entered at the counter, verified and approved by the owner, with Pay later and supplier returns."],
   ["Sales reports", "Today's sales live, then by day, item and payment mode, with cancellations and discounts shown plainly."],
-  ["Owner controls", "Staff roles, approved devices, a 30-second admin code for sensitive actions and an audit log of changes."],
+  ["Owner controls", "Staff roles, approved devices and a 30-second admin code for sensitive actions. Pro adds an audit log of every change."],
 ] as const;
 
 const STEPS = [

@@ -16,7 +16,9 @@ const listed = (_model: SiteModel): Feature[] => PUBLIC_FEATURES;
 export function PlanBills({ model, plans, onPick }: { model: SiteModel; plans: PublicPlan[]; onPick?: (plan: string) => void }) {
   if (!plans.length) return <PricesOnRequest model={model} onPick={() => onPick?.("")} />;
   return (
-    <div className={cn("grid items-start gap-6 sm:grid-cols-2", plans.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
+    // One column per plan, centred, cards the same height with TOTAL on one line (owner, 10 Dec 2026):
+    // two plans no longer sit in a three-column grid with an empty third column.
+    <div className={cn("mx-auto grid items-stretch gap-6 sm:grid-cols-2", plans.length >= 4 ? "lg:grid-cols-4" : plans.length === 3 ? "lg:grid-cols-3" : "max-w-4xl")}>
       {plans.map((p, i) => <PlanBill key={p.id} model={model} plan={p} before={plans[i - 1]} {...(onPick ? { onPick: () => onPick(p.name) } : {})} />)}
     </div>
   );
@@ -24,8 +26,8 @@ export function PlanBills({ model, plans, onPick }: { model: SiteModel; plans: P
 
 function Slip({ children, highlight }: { children: React.ReactNode; highlight?: boolean | undefined }) {
   return (
-    <article className={cn("relative", highlight && "lg:-mt-4")}>
-      <div className="bg-white px-5 pb-6 pt-5 text-[#1F2230] shadow-[0_24px_50px_-28px_rgba(31,34,48,0.55)] ring-1 ring-[#1F2230]/10" style={{ fontFamily: '"Courier New", ui-monospace, monospace' }}>{children}</div>
+    <article className="relative flex flex-col" data-highlight={highlight ? "" : undefined}>
+      <div className="flex flex-1 flex-col bg-white px-5 pb-6 pt-5 text-[#1F2230] shadow-[0_24px_50px_-28px_rgba(31,34,48,0.55)] ring-1 ring-[#1F2230]/10" style={{ fontFamily: '"Courier New", ui-monospace, monospace' }}>{children}</div>
       <div aria-hidden="true" className="h-3" style={{ background: "radial-gradient(circle at 7px 0, #ffffff 6px, transparent 6.5px) 0 0 / 14px 12px repeat-x" }} />
     </article>
   );
@@ -51,14 +53,14 @@ function PlanBill({ model, plan: p, before, onPick }: { model: SiteModel; plan: 
         ))}
       </dl>
       {rule}
-      <p className="text-[13px]">{before ? `Everything on ${before.name}, plus:` : "Includes:"}</p>
+      <p className="text-[13px]">{before ? `Everything in ${before.name}, plus:` : "Includes:"}</p>
       <ul className="mt-1.5 space-y-1 text-[13px]">{adds.map((f) => <li key={f}>{nameOf(model, f)}</li>)}</ul>
-      {rule}
+      <div className="mt-auto">{rule}</div>
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-sm font-bold">TOTAL</span>
         <span className="text-[1.9rem] font-bold leading-none tabular-nums">{p.price === null ? "Quote" : `₹${p.price.toLocaleString("en-IN")}`}</span>
       </div>
-      <p className="mt-1 text-right text-xs">{p.price === null ? "call us" : model.id === "restaurant_pos" ? <>a month, per outlet<span className="block font-bold">{yearlyText(p.price)}</span></> : (p.maxProperties ?? 1) > 1 ? `a month, up to ${p.maxProperties} properties` : "a month, one property"}</p>
+      <p className="mt-1 text-right text-xs">{p.price === null ? "call us" : model.id === "restaurant_pos" ? <>a month per outlet, before GST<span className="block font-bold">{yearlyText(p.price)}</span></> : (p.maxProperties ?? 1) > 1 ? `a month, up to ${p.maxProperties} properties` : "a month, one property"}</p>
       {onPick ? <button type="button" onClick={onPick} className={cn("mt-5 w-full rounded-full py-3 font-sans text-sm font-extrabold text-white", p.highlight ? "bg-[#A12444] hover:bg-[#8a1d3a]" : "bg-[#1F2230] hover:bg-black")}>
         {p.price === null ? "Ask for a quote" : `Choose ${p.name}`}
       </button> : null}

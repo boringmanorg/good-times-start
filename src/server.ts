@@ -3,7 +3,7 @@ import "./lib/error-capture";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { cacheHeaderFor } from "./lib/cache-policy";
-import { refusedFromOutside, zoneHeaders, zoneOf } from "./lib/site-boundary";
+import { outsideEntryPage, refusedFromOutside, zoneHeaders, zoneOf } from "./lib/site-boundary";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -67,9 +67,8 @@ function withCacheHeaders(request: Request, response: Response): Response {
 
 /*
  * The website and the software are kept apart (site-boundary.ts, owner 10 Dec 2026). A software
- * screen opened by a link on another site goes to the sign-in page instead: a signed-in device
- * carries on from there, everyone else signs in. Typed addresses, bookmarks, the installed apps,
- * links opened from WhatsApp and QR scans are never sent there.
+ * screen opened by a link on another site gets a plain "open XTSY POS directly" page with no link
+ * and no redirect. Typed addresses, bookmarks, the installed apps and QR scans open as usual.
  */
 function outsideArrival(request: Request): Response | null {
   const url = new URL(request.url);
@@ -81,9 +80,11 @@ function outsideArrival(request: Request): Response | null {
     fetchMode: request.headers.get("sec-fetch-mode"),
   });
   if (!refused) return null;
-  return new Response(null, {
-    status: 303,
-    headers: { location: "/restaurantpos", "cache-control": "no-store", ...zoneHeaders("software") },
+  // No redirect either way (owner, 10 Dec 2026): a plain page with no link, so neither side
+  // ever sends a visitor to the other.
+  return new Response(outsideEntryPage(), {
+    status: 403,
+    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", ...zoneHeaders("software") },
   });
 }
 

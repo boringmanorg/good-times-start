@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Check, Minus, Plus } from "lucide-react";
-import { featureName, type PublicPlan, yearlyText } from "@/lib/plans";
+import { PUBLIC_FEATURES, featureName, type PublicPlan, yearlyText } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
 /**
@@ -15,7 +15,8 @@ export function PlanBuilder({ plans }: { plans: PublicPlan[] }) {
   const count = multi ? outlets : 1;
   const total = plan?.price == null ? null : plan.price * count;
   const before = plan ? plans[plans.indexOf(plan) - 1] : undefined;
-  const adds = plan ? plan.features.filter((f) => !before?.features.includes(f) && f !== "online_ordering") : [];
+  // Every feature the plan adds, none cut off: the card must not show less than the plan gives.
+  const adds = plan ? PUBLIC_FEATURES.filter((f) => plan.features.includes(f) && !before?.features.includes(f)) : [];
   return (
     <div className="rounded-[28px] bg-[#1F2230] p-5 text-[#FAF7F2] shadow-[0_40px_80px_-40px_rgba(31,34,48,0.8)] sm:p-7">
       <p className="xt-eyebrow text-[#E8B4C0]">Restaurant POS · two plans</p>
@@ -32,7 +33,7 @@ export function PlanBuilder({ plans }: { plans: PublicPlan[] }) {
         <div className="mt-4 text-sm">
           <p className="opacity-75">{before ? `Everything in ${before.name}, plus:` : "Includes:"}</p>
           <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
-            {adds.slice(0, 8).map((f) => <li key={f} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-[#E8B4C0]" />{featureName(f)}</li>)}
+            {adds.map((f) => <li key={f} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-[#E8B4C0]" />{featureName(f)}</li>)}
           </ul>
         </div>
       ) : null}
