@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { Check, X } from "lucide-react";
-import { FEATURE_NAMES, PUBLIC_FEATURES, featureName, priceText, yearlyText, type Feature, type PublicPlan, seatAppsFor } from "@/lib/plans";
+import { BillingToggle } from "./BillingToggle";
+import { FEATURE_NAMES, PUBLIC_FEATURES, featureName, periodPrice, periodWord, yearlySaving, type Billing, type Feature, type PublicPlan, seatAppsFor } from "@/lib/plans";
 import type { SiteModel } from "@/lib/site-models";
 import { cn } from "@/lib/utils";
 
@@ -13,14 +15,22 @@ import { cn } from "@/lib/utils";
 const nameOf = (_model: SiteModel, f: Feature) => featureName(f);
 const listed = (_model: SiteModel): Feature[] => PUBLIC_FEATURES;
 
-export function PlanBills({ model, plans, onPick }: { model: SiteModel; plans: PublicPlan[]; onPick?: (plan: string) => void }) {
-  if (!plans.length) return <PricesOnRequest model={model} onPick={() => onPick?.("")} />;
+export function PlanBills({ model, plans, onPick, billing: controlled, onBilling }: { model: SiteModel; plans: PublicPlan[]; onPick?: (plan: string, billing: Billing) => void; billing?: Billing; onBilling?: (b: Billing) => void }) {
+  const [own, setOwn] = useState<Billing>("monthly");
+  const billing = controlled ?? own;
+  const setBilling = onBilling ?? setOwn;
+  if (!plans.length) return <PricesOnRequest model={model} onPick={() => onPick?.("", billing)} />;
   return (
-    // One column per plan, centred, cards the same height with TOTAL on one line (owner, 10 Dec 2026):
-    // two plans no longer sit in a three-column grid with an empty third column.
-    <div className={cn("mx-auto grid items-stretch gap-6 sm:grid-cols-2", plans.length >= 4 ? "lg:grid-cols-4" : plans.length === 3 ? "lg:grid-cols-3" : "max-w-4xl")}>
-      {plans.map((p, i) => <PlanBill key={p.id} model={model} plan={p} before={plans[i - 1]} {...(onPick ? { onPick: () => onPick(p.name) } : {})} />)}
+    <>
+    <div className="mb-6 flex flex-wrap items-center justify-center gap-3">
+      <BillingToggle value={billing} onChange={setBilling} />
+      <p className="text-sm text-muted-foreground">{billing === "yearly" ? "Pay for a year: 12 months for the price of 10." : "Pay month by month. Switch to yearly for 2 months free."}</p>
     </div>
+    {/* One column per plan, centred, cards the same height with TOTAL on one line (owner, 10 Dec 2026). */}
+    <div className={cn("mx-auto grid items-stretch gap-6 sm:grid-cols-2", plans.length >= 4 ? "lg:grid-cols-4" : plans.length === 3 ? "lg:grid-cols-3" : "max-w-4xl")}>
+      {plans.map((p, i) => <PlanBill key={p.id} model={model} plan={p} before={plans[i - 1]} billing={billing} {...(onPick ? { onPick: () => onPick(p.name, billing) } : {})} />)}
+    </div>
+    </>
   );
 }
 
@@ -35,7 +45,7 @@ function Slip({ children, highlight }: { children: React.ReactNode; highlight?: 
 
 const rule = <div className="my-3 border-t border-dashed border-[#1F2230]/35" aria-hidden="true" />;
 
-function PlanBill({ model, plan: p, before, onPick }: { model: SiteModel; plan: PublicPlan; before?: PublicPlan | undefined; onPick?: () => void }) {
+function PlanBill({ model, plan: p, before, billing, onPick }: { model: SiteModel; plan: PublicPlan; before?: PublicPlan | undefined; billing: Billing; onPick?: () => void }) {
   const adds = listed(model).filter((f) => p.features.includes(f) && !before?.features.includes(f));
   const seats = seatAppsFor(model.id);
   return (
@@ -58,11 +68,11 @@ function PlanBill({ model, plan: p, before, onPick }: { model: SiteModel; plan: 
       <div className="mt-auto">{rule}</div>
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-sm font-bold">TOTAL</span>
-        <span className="text-[1.9rem] font-bold leading-none tabular-nums">{p.price === null ? "Quote" : `₹${p.price.toLocaleString("en-IN")}`}</span>
+        <span className="text-[1.9rem] font-bold leading-none tabular-nums">{p.price === null ? "Quote" : `₹${periodPrice(p.price, billing).toLocaleString("en-IN")}`}</span>
       </div>
-      <p className="mt-1 text-right text-xs">{p.price === null ? "call us" : model.id === "restaurant_pos" ? <>a month per outlet, before GST<span className="block font-bold">{yearlyText(p.price)}</span></> : (p.maxProperties ?? 1) > 1 ? `a month, up to ${p.maxProperties} properties` : "a month, one property"}</p>
+      <p className="mt-1 text-right text-xs">{p.price === null ? "call us" : model.id === "restaurant_pos" ? <>{periodWord(billing)} per outlet, before GST{billing === "yearly" ? <span className="block font-bold text-[#A12444]">2 months free · save ₹{yearlySaving(p.price).toLocaleString("en-IN")}</span> : null}</> : (p.maxProperties ?? 1) > 1 ? `a month, up to ${p.maxProperties} properties` : "a month, one property"}</p>
       {onPick ? <button type="button" onClick={onPick} className={cn("mt-5 w-full rounded-full py-3 font-sans text-sm font-extrabold text-white", p.highlight ? "bg-[#A12444] hover:bg-[#8a1d3a]" : "bg-[#1F2230] hover:bg-black")}>
-        {p.price === null ? "Ask for a quote" : `Choose ${p.name}`}
+        {p.price === null ? "Ask for a quote" : `Choose ${p.name} · ${billing}`}
       </button> : null}
     </Slip>
   );
@@ -87,7 +97,7 @@ function PricesOnRequest({ model, onPick }: { model: SiteModel; onPick: () => vo
 }
 
 /** Every plan beside every feature, so nothing hides behind "contact us". */
-export function PlanComparison({ model, plans }: { model: SiteModel; plans: PublicPlan[] }) {
+export function PlanComparison({ model, plans, billing = "monthly" }: { model: SiteModel; plans: PublicPlan[]; billing?: Billing }) {
   if (plans.length < 2) return null;
   const seats = seatAppsFor(model.id);
   const features = listed(model).filter((f) => plans.some((p) => p.features.includes(f)));
@@ -103,7 +113,7 @@ export function PlanComparison({ model, plans }: { model: SiteModel; plans: Publ
               {plans.map((p) => (
                 <th key={p.id} scope="col" className={cn("p-3 text-center", p.highlight && "bg-[#A12444]/10")}>
                   <span className="font-brand block text-xl leading-none">{p.name}</span>
-                  <span className="mt-1 block text-xs font-normal text-muted-foreground">{priceText(p.price)}</span>
+                  <span className="mt-1 block text-xs font-normal text-muted-foreground">{p.price === null ? "Call for quote" : `₹${periodPrice(p.price, billing).toLocaleString("en-IN")} / ${billing === "yearly" ? "year" : "month"}`}</span>
                 </th>
               ))}
             </tr>

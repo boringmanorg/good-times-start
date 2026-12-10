@@ -81,3 +81,15 @@ describe("yearly subscription: 2 months free (owner, 3 Dec 2026)", async () => {
     expect(yearlyText(199)).toBe("or ₹1,990 a year (2 months free)");
   });
 });
+
+describe("billing cycle", () => {
+  it("only yearly gets the 2 months free", async () => {
+    const { periodPrice, yearlySaving, choosePlanMessage } = await import("./plans");
+    expect(periodPrice(299, "monthly")).toBe(299);
+    expect(periodPrice(299, "yearly")).toBe(2990);
+    expect(periodPrice(699, "yearly")).toBe(6990);
+    expect(yearlySaving(699)).toBe(1398);
+    expect(choosePlanMessage("Restaurant POS", "Pro", "yearly", 2)).toContain("yearly (2 months free), for 2 outlets");
+    expect(choosePlanMessage("Restaurant POS", "Basic", "monthly")).toContain("paid monthly, for 1 outlet");
+  });
+});

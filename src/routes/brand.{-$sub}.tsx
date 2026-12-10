@@ -15,6 +15,7 @@ import { useEntitlements } from "@/lib/use-entitlements";
 import { isAdmin, useStaff } from "@/lib/staff";
 import { cn } from "@/lib/utils";
 import { GiftCards } from "@/components/brand/GiftCards";
+import { DishCosting } from "@/components/brand/DishCosting";
 import { featureOn } from "@/lib/plans";
 import { SILENT_PARAMS } from "@/lib/silent-route";
 
@@ -203,6 +204,8 @@ function BrandPage() {
         <SendStock outlets={outlets} mine={user?.restaurantId ?? null} />
 
         <PushMenu outlets={outlets} mine={user?.restaurantId ?? null} />
+
+        <DishCosting enabled={featureOn(plan, "recipes")} />
 
         <GiftCards accountId={brand.data?.accountId ?? null} outlets={outlets} mine={user?.restaurantId ?? null} me={user?.id ?? null} admin={isAdmin(user)} enabled={featureOn(plan, "gift_cards")} />
 

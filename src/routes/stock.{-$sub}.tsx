@@ -46,7 +46,7 @@ export const Route = createFileRoute("/stock/{-$sub}")({
 });
 
 const inputClass = "mt-1 w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm";
-type Tab = "spend" | "items" | "purchases" | "payables" | "suppliers" | "history";
+type Tab = "spend" | "items" | "purchases" | "payables" | "suppliers";
 /** The purchase's time for exports, or blank when only its date is known. */
 const purchaseClock = (e: StockEntry) => { const t = purchaseTime(e); return t === null ? "" : new Date(t).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }); };
 
@@ -394,7 +394,8 @@ function StockPage() {
       {admin && approvalStatus(p) === "pending" ? <ApprovePanel entry={p} /> : null}
     </PurchaseBillCard>;
   };
-  const listFor = tab === "purchases" ? purchases : history;
+  // History tab removed (owner, 10 Dec 2026): supplier returns are a filter on Purchases instead.
+  const listFor = billFilter === "returns" ? history.filter((e) => e.type === "return" || !!e.purchaseId) : purchases;
   const shownBills = listFor
     .filter((e) => billMatches(e, billSearch, vendorOf(e), lineName))
     .filter((e) => billMonth === "all" || inPeriod(e.at, monthPeriod(billMonth)))
@@ -404,9 +405,7 @@ function StockPage() {
       : billFilter === "unpaid" ? e.type === "purchase" && !e.payments?.length
       : billFilter === "purchases" ? e.type === "purchase" : e.type === "return");
   const billDays = billsByDay(shownBills);
-  const billFilters: { v: BillFilter; l: string }[] = tab === "purchases"
-    ? [{ v: "all", l: "All" }, { v: "credit", l: "Pay later" }, { v: "pending", l: "Waiting for approval" }, { v: "unpaid", l: "Payment not recorded" }]
-    : [{ v: "all", l: "All" }, { v: "purchases", l: "Purchases" }, { v: "returns", l: "Returns" }];
+  const billFilters: { v: BillFilter; l: string }[] = [{ v: "all", l: "All" }, { v: "credit", l: "Pay later" }, { v: "pending", l: "Waiting for approval" }, { v: "unpaid", l: "Payment not recorded" }, { v: "returns", l: "Returns" }];
 
   return <AppShell><div className="mx-auto max-w-6xl p-4 lg:p-6">
     <header className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold">Purchase</h1><p className="text-sm text-muted-foreground">Supplier bills, how they were paid, and what each item costs you.</p></div>
@@ -428,13 +427,13 @@ function StockPage() {
         <div className="divide-y divide-border">{pending.map((p) => billCard(p))}</div>
       </section>
     ) : null}
-    <Segmented ariaLabel="Purchase view" stretch value={tab} onChange={(t) => { setTab(t); setBillFilter("all"); }} options={[...(admin ? [{ value: "spend" as const, label: "Spend" }] : []), { value: "items", label: "Items" }, { value: "purchases", label: "Purchases" }, ...(admin ? [{ value: "payables" as const, label: "Pay later" }] : []), ...(vendorsOn ? [{ value: "suppliers" as const, label: "Vendors" }] : []), { value: "history", label: "History" }]}/>
+    <Segmented ariaLabel="Purchase view" stretch value={tab} onChange={(t) => { setTab(t); setBillFilter("all"); }} options={[...(admin ? [{ value: "spend" as const, label: "Spend" }] : []), { value: "items", label: "Items" }, { value: "purchases", label: "Purchases" }, ...(admin ? [{ value: "payables" as const, label: "Pay later" }] : []), ...(vendorsOn ? [{ value: "suppliers" as const, label: "Vendors" }] : [])]}/>
 
     {tab === "items" ? <PurchaseItemsList items={listed} entries={entries} suppliers={suppliers} onEdit={admin ? (m) => void editItem(m) : undefined} /> : null}
 
     {tab === "payables" && admin ? <PayablesPanel entries={entries} suppliers={suppliers} by={user?.displayName ?? "Admin"} /> : null}
     {tab === "spend" && admin ? <PurchaseSpendDashboard entries={entries} suppliers={suppliers} materials={materials} /> : null}
-    {tab === "purchases" || tab === "history" ? <div className="mt-4 space-y-4">
+    {tab === "purchases" ? <div className="mt-4 space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <label className="relative min-w-0 flex-1 basis-60">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />

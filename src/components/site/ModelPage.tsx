@@ -8,7 +8,8 @@ import { DemoVideo } from "./DemoVideo";
 import { Faq } from "./SiteBlocks";
 import { ClosingCta, SiteSection, SiteShell, Ticker } from "./SiteChrome";
 import { PlanBills, PlanComparison } from "./SitePlans";
-import { whatsappLink } from "@/lib/plans";
+import { choosePlanMessage, whatsappLink, type Billing } from "@/lib/plans";
+import { useState } from "react";
 
 const STATE_TONE: Record<string, string> = { "Rolling out": "bg-[#C98A1B]/15 text-[#7A520C]", Planned: "bg-[#1F2230]/10 text-[#1F2230]" };
 
@@ -66,10 +67,8 @@ export function ModelPage({ model, plansByModel }: { model: SiteModel; plansByMo
       ) : null}
 
       {plans.length ? (
-        <SiteSection id="plans" eyebrow="Subscription" title={`${model.name} pricing`} intro="Two plans, per outlet per month. Move between them any time.">
-          {/* "Choose" used to do nothing; it now opens a WhatsApp chat with the XTSY team, who set the outlet up. */}
-          <PlanBills model={model} plans={plans} onPick={(plan) => { window.open(whatsappLink(`Hi XTSY, I'd like ${model.name} on the ${plan} plan for my restaurant.`), "_blank", "noopener"); }} />
-          <PlanComparison model={model} plans={plans} />
+        <SiteSection id="plans" eyebrow="Subscription" title={`${model.name} pricing`} intro="Two plans, priced per outlet. Pay monthly, or yearly with 2 months free. Move between them any time.">
+          <ModelPlans model={model} plans={plans} />
           <p className="mt-6 text-sm text-muted-foreground">No payment or sign-up on this website: the XTSY team sets you up and shares the payment details. Support runs every day of the week, except national holidays.</p>
         </SiteSection>
       ) : (
@@ -106,5 +105,17 @@ function ModelMedia({ model }: { model: SiteModel }) {
         {model.features.map((f) => <li key={f.title} className="flex gap-3"><Check className="mt-0.5 size-5 shrink-0 text-[#E8B4C0]" /><span><span className="font-bold">{f.title}</span><span className="block text-sm text-[#FAF7F2]/70">{f.text}</span></span></li>)}
       </ul>
     </div>
+  );
+}
+
+/** Price cards and the comparison table share one Monthly / Yearly choice. "Choose" opens WhatsApp to the XTSY team. */
+function ModelPlans({ model, plans }: { model: SiteModel; plans: PublicPlan[] }) {
+  const [billing, setBilling] = useState<Billing>("monthly");
+  return (
+    <>
+      <PlanBills model={model} plans={plans} billing={billing} onBilling={setBilling}
+        onPick={(plan, b) => { window.open(whatsappLink(choosePlanMessage(model.name, plan, b)), "_blank", "noopener"); }} />
+      <PlanComparison model={model} plans={plans} billing={billing} />
+    </>
   );
 }

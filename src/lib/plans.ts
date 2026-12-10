@@ -147,6 +147,18 @@ export const YEARLY_MONTHS_CHARGED = 10;
 export const yearlyPrice = (monthly: number): number => monthly * YEARLY_MONTHS_CHARGED;
 /** What a renewal of `months` costs at a monthly price: a full year gets 2 months free. */
 export const renewalAmount = (monthly: number, months: number): number => (months === 12 ? yearlyPrice(monthly) : monthly * months);
+/** How a plan is paid: monthly at the list price, or yearly (12 months for the price of 10). */
+export type Billing = "monthly" | "yearly";
+/** What one outlet pays for one period: the monthly price, or the yearly price (only yearly has the 2 months free). */
+export const periodPrice = (monthly: number, billing: Billing): number => (billing === "yearly" ? yearlyPrice(monthly) : monthly);
+/** "a month" / "a year". */
+export const periodWord = (billing: Billing): string => (billing === "yearly" ? "a year" : "a month");
+/** What paying yearly saves against 12 monthly payments: 2 months. */
+export const yearlySaving = (monthly: number): number => monthly * 12 - yearlyPrice(monthly);
+/** The WhatsApp message a "Choose" button sends. */
+export function choosePlanMessage(product: string, plan: string, billing: Billing, outlets = 1): string {
+  return `Hi XTSY, I'd like ${product} on the ${plan} plan, paid ${billing === "yearly" ? "yearly (2 months free)" : "monthly"}, for ${outlets} ${outlets === 1 ? "outlet" : "outlets"}.`;
+}
 /** "or ₹1,990 a year (2 months free)". */
 export const yearlyText = (monthly: number): string => `or ₹${yearlyPrice(monthly).toLocaleString("en-IN")} a year (2 months free)`;
 
