@@ -317,6 +317,14 @@
     min-height: 44px;
   }
 
+  /* A link lifted to 44px keeps its words in the middle, not stuck at the top (the website's
+     "Plans" pill on iPhone, 10 Dec 2026). align-content centres a block's own content and changes
+     nothing for flex links, which centre themselves. */
+  a[href][class*="rounded-"],
+  a[href][class*="px-"]:not([class*="inline "]) {
+    align-content: center;
+  }
+
   /* Width too, or an icon button stays a thin strip. Text buttons are already wider than this,
      so the rule only ever bites on the icon-sized ones (including an icon with a count badge). */
   [data-slot="button"] {

@@ -10,13 +10,14 @@ export type Mode = "off" | "on" | "pin";
 export type PolicyRole = "cashier" | "captain";
 
 export type PolicyAction =
-  | "dashboard" | "dailySummary" | "salesSummary" | "configuration"
+  | "dashboard" | "dailySummary" | "salesSummary" | "configuration" | "dishCosting"
   | "discount" | "nc" | "charges" | "cancelBill" | "splitBill" | "moveTable" | "settle"
   | "kotPrint" | "kotEdit" | "kotReprint" | "billPrint" | "billReprint" | "oldBillReprint";
 
 export const POLICY_ACTIONS: { id: PolicyAction; label: string; hint: string; roles: PolicyRole[]; group: "Access" | "Bill" | "KOT and printing" }[] = [
   { id: "dashboard", label: "Dashboard", hint: "Sales and live status", roles: ["cashier"], group: "Access" },
   { id: "salesSummary", label: "Sales Summary report", hint: "Every bill with totals, filters and Excel", roles: ["cashier"], group: "Access" },
+  { id: "dishCosting", label: "Dish costing", hint: "Cost, food cost % and margin of each dish, from recipes (Menu → Dish costing). Uses this device's purchase prices", roles: ["cashier"], group: "Access" },
   { id: "configuration", label: "Settings screen", hint: "This device's printer and series (restaurant settings stay admin-only)", roles: ["cashier"], group: "Access" },
   { id: "discount", label: "Discount", hint: "Up to the staff discount limit", roles: ["cashier"], group: "Bill" },
   { id: "nc", label: "NC / complimentary", hint: "100% discount on a bill", roles: ["cashier"], group: "Bill" },
@@ -64,7 +65,7 @@ export const DEFAULT_POLICY: RolePolicy = {
   cashier: {
     screens: allScreens(true),
     actions: {
-      dashboard: "off", dailySummary: "on", salesSummary: "off", configuration: "on",
+      dashboard: "off", dailySummary: "on", salesSummary: "off", configuration: "on", dishCosting: "off",
       discount: "on", nc: "off", charges: "on", cancelBill: "pin", splitBill: "on", moveTable: "on", settle: "on",
       kotPrint: "on", kotEdit: "on", kotReprint: "on", billPrint: "on", billReprint: "on", oldBillReprint: "off",
     },
@@ -72,7 +73,7 @@ export const DEFAULT_POLICY: RolePolicy = {
   captain: {
     screens: allScreens(false),
     actions: {
-      dashboard: "off", dailySummary: "off", salesSummary: "off", configuration: "off",
+      dashboard: "off", dailySummary: "off", salesSummary: "off", configuration: "off", dishCosting: "off",
       discount: "off", nc: "off", charges: "off", cancelBill: "off", splitBill: "off", moveTable: "off", settle: "off",
       kotPrint: "on", kotEdit: "on", kotReprint: "off", billPrint: "on", billReprint: "off", oldBillReprint: "off",
     },

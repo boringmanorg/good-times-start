@@ -58,7 +58,7 @@ function SiteHeader({ enquireHref }: { enquireHref: string }) {
           {SITE_LINKS.map((l) => <a key={l.href} href={l.href} className="hover:text-primary">{l.label}</a>)}
         </nav>
         <div className="flex items-center gap-2">
-          <a href={enquireHref} className="whitespace-nowrap rounded-full bg-primary px-3 py-1.5 text-xs font-extrabold text-primary-foreground hover:opacity-90 sm:px-4 sm:py-2 sm:text-sm"><span className="sm:hidden">Plans</span><span className="hidden sm:inline">See the plans</span></a>
+          <a href={enquireHref} className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-full bg-primary px-4 text-xs font-extrabold leading-none text-primary-foreground hover:opacity-90 sm:text-sm"><span className="sm:hidden">Plans</span><span className="hidden sm:inline">See the plans</span></a>
           <button type="button" className="grid size-10 place-items-center rounded-full ring-1 ring-[#1F2230]/15 lg:hidden" aria-expanded={open} aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((v) => !v)}>
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>

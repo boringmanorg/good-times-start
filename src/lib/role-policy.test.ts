@@ -73,3 +73,21 @@ describe("admin PIN", () => {
     expect(again.hash).not.toBe(stored.hash); // different salt each time
   });
 });
+
+describe("dish costing access", () => {
+  it("is admin-only until the admin allows the bill desk", async () => {
+    const { can, needsPin, setRolePolicy } = await import("./permissions");
+    setRolePolicy(undefined, undefined);
+    expect(can({ role: "owner" }, "costing.view")).toBe(true);
+    expect(can({ role: "manager" }, "costing.view")).toBe(true);
+    expect(can({ role: "cashier" }, "costing.view")).toBe(false);
+    expect(can({ role: "captain" }, "costing.view")).toBe(false);
+    setRolePolicy({ cashier: { actions: { dishCosting: "pin" } } }, undefined);
+    expect(can({ role: "cashier" }, "costing.view")).toBe(true);
+    expect(needsPin({ role: "cashier" }, "costing.view")).toBe(true);
+    setRolePolicy({ cashier: { actions: { dishCosting: "on" } }, captain: { actions: { dishCosting: "on" } } }, undefined);
+    expect(needsPin({ role: "cashier" }, "costing.view")).toBe(false);
+    expect(can({ role: "captain" }, "costing.view")).toBe(false); // waiters can never be given it
+    setRolePolicy(undefined, undefined);
+  });
+});

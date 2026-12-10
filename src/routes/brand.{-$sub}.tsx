@@ -13,6 +13,7 @@ import { createOutlet, outletPurchases, outletSales, pushMenu, transferStock } f
 import { brandPnl, brandTotals, newOutletProblem, outletCountText, pnlByOutlet, pushMenuProblem, ranked, shareOfBrand, totalsByOutlet, transferLines, transferProblem, type Outlet } from "@/lib/brand-logic";
 import { useEntitlements } from "@/lib/use-entitlements";
 import { isAdmin, useStaff } from "@/lib/staff";
+import { can } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { GiftCards } from "@/components/brand/GiftCards";
 import { DishCosting } from "@/components/brand/DishCosting";
@@ -205,7 +206,8 @@ function BrandPage() {
 
         <PushMenu outlets={outlets} mine={user?.restaurantId ?? null} />
 
-        <DishCosting enabled={featureOn(plan, "recipes")} />
+        {/* Admin only: the bill desk gets it only when the admin allows it (Settings → Roles → Dish costing), from Menu. */}
+        {can(user, "costing.view") ? <DishCosting enabled={featureOn(plan, "recipes")} /> : null}
 
         <GiftCards accountId={brand.data?.accountId ?? null} outlets={outlets} mine={user?.restaurantId ?? null} me={user?.id ?? null} admin={isAdmin(user)} enabled={featureOn(plan, "gift_cards")} />
 

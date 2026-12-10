@@ -26,7 +26,10 @@ import type { GstRate, InventoryItem, Material, MenuItem } from "@/lib/types";
 import { Dropdown } from "@/components/Dropdown";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { cn } from "@/lib/utils";
-import { can } from "@/lib/permissions";
+import { can, needsPin } from "@/lib/permissions";
+import { usePolicy } from "@/lib/use-policy";
+import { AdminCodeGate } from "@/components/AdminCodeGate";
+import { DishCosting } from "@/components/brand/DishCosting";
 import { SILENT_PARAMS } from "@/lib/silent-route";
 
 export const Route = createFileRoute("/menu/{-$sub}")({
@@ -254,6 +257,11 @@ function MenuPage() {
   const recipesOn = featureOn(useEntitlements(), "recipes");
   const { user } = useStaff();
   const canEdit = can(user, "menu.edit");
+  usePolicy();
+  // Food cost is admin-only unless the admin turns on Dish costing for the bill desk (Settings → Roles).
+  const costingAllowed = recipesOn && can(user, "costing.view");
+  const showFoodCost = costingAllowed && !needsPin(user, "costing.view");
+  const [costingOpen, setCostingOpen] = useState(false);
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<MenuItem | "new" | null>(null);
   const [selecting, setSelecting] = useState(false);
@@ -281,6 +289,9 @@ function MenuPage() {
             <h1 className="text-2xl font-bold">Menu</h1>
             <p className="text-sm text-muted-foreground">{menu.length} {menu.length === 1 ? "dish" : "dishes"}. Changes reach every device within seconds.</p>
           </div>
+          {costingAllowed && !isAdmin(user) ? (
+            <Button variant="outline" onClick={() => setCostingOpen(true)}>Dish costing</Button>
+          ) : null}
           {canEdit ? (
             <div className="flex flex-wrap gap-2">
               <MenuExcel restaurant={settings.name} menuCount={menu.length} recipesOn={recipesOn} />
@@ -334,7 +345,7 @@ function MenuPage() {
                           {m.variants?.length ? `, ${m.variants.map((v) => v.name).join(" / ")}` : ""}
                           {m.addons?.length ? `, ${m.addons.length} add-on${m.addons.length === 1 ? "" : "s"}` : ""}
                           {(() => {
-                            if (!recipesOn) return null; // food costing is part of recipe management (Pro Lite and up)
+                            if (!showFoodCost) return null; // recipes (Pro) and Dish costing allowed for this login
                             const v = m.variants?.[0];
                             const cost = recipeCost(m, materials, v?.id);
                             if (!cost) return null;
@@ -386,6 +397,14 @@ function MenuPage() {
           ) : null}
         </DialogContent>
       </Dialog>
+      {costingOpen ? (
+        <Dialog open onOpenChange={(o) => { if (!o) setCostingOpen(false); }}>
+          <DialogContent className="max-h-[92vh] max-w-6xl overflow-y-auto">
+            <DialogTitle className="sr-only">Dish costing</DialogTitle>
+            <AdminCodeGate user={user} action="costing.view" label="Opening dish costing"><DishCosting enabled={recipesOn} /></AdminCodeGate>
+          </DialogContent>
+        </Dialog>
+      ) : null}
     </AppShell>
   );
 }

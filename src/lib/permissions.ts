@@ -16,7 +16,7 @@ export type Action =
   // Restaurant settings
   | "settings.restaurant" | "settings.billing" | "settings.ordering" | "settings.series" | "staff.manage" | "device.reset"
   // Seeing the numbers
-  | "reports.view" | "reports.export" | "dashboard.view" | "outlets.manage"
+  | "reports.view" | "reports.export" | "dashboard.view" | "outlets.manage" | "costing.view"
   // Branding, QR codes and WhatsApp campaigns
   | "marketing.manage"
   // Everyday shift work
@@ -36,7 +36,7 @@ const RULES: Record<Action, Role[]> = {
   "menu.edit": ADMIN, "menu.import": ADMIN, "tables.edit": ADMIN, "stock.setup": ADMIN, "stock.purchase": ADMIN, "stock.count": ADMIN, "stock.request": ["owner", "manager", "cashier"],
   "bill.void": ADMIN, "bill.cancel": ADMIN, "bill.bigDiscount": ADMIN, "guests.points": ADMIN, "guests.export": ADMIN,
   "settings.restaurant": ADMIN, "settings.billing": ADMIN, "settings.ordering": ADMIN, "settings.series": ADMIN, "staff.manage": ADMIN, "device.reset": OWNER,
-  "reports.view": ADMIN, "reports.export": ADMIN, "dashboard.view": ADMIN, "outlets.manage": OWNER, "marketing.manage": ADMIN,
+  "reports.view": ADMIN, "reports.export": ADMIN, "dashboard.view": ADMIN, "costing.view": ADMIN, "outlets.manage": OWNER, "marketing.manage": ADMIN,
   "bill.create": FLOOR, "bill.settle": COUNTER, "kot.send": FLOOR, "stock.wastage": ["owner", "manager", "cashier", "kitchen"],
   "guests.collectDue": COUNTER, "counter.close": COUNTER, "tables.status": FLOOR, "guestOrders.handle": FLOOR, "guests.consent": COUNTER,
   "settings.open": ["owner", "manager", "cashier", "captain", "kitchen"], "bill.discount": COUNTER, "bill.nc": ADMIN, "bill.charges": COUNTER, "bill.split": COUNTER,
@@ -46,7 +46,7 @@ const RULES: Record<Action, Role[]> = {
 
 /** Actions the admin can switch per role, and their names in the role editor. */
 const CONFIGURABLE: Partial<Record<Action, PolicyAction>> = {
-  "dashboard.view": "dashboard", "counter.close": "dailySummary", "reports.summary": "salesSummary", "settings.open": "configuration",
+  "dashboard.view": "dashboard", "costing.view": "dishCosting", "counter.close": "dailySummary", "reports.summary": "salesSummary", "settings.open": "configuration",
   "bill.discount": "discount", "bill.nc": "nc", "bill.charges": "charges", "bill.cancel": "cancelBill", "bill.split": "splitBill",
   "tables.move": "moveTable", "bill.settle": "settle", "kot.send": "kotPrint", "kot.edit": "kotEdit", "kot.reprint": "kotReprint",
   "bill.print": "billPrint", "bill.reprint": "billReprint", "bill.reprintOld": "oldBillReprint",
