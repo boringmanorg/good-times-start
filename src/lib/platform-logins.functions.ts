@@ -9,7 +9,7 @@ const roles = z.enum(["owner", "manager", "cashier", "captain", "kitchen"]);
 const token = z.string().min(20).max(4096);
 
 export const createPlatformLogin = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({
+  .validator((input) => z.object({
     token, restaurantId: z.string().uuid(), email: z.string().min(3).max(120), role: roles, displayName: z.string().max(60),
   }).parse(input))
   .handler(async ({ data }) => {
@@ -20,7 +20,7 @@ export const createPlatformLogin = createServerFn({ method: "POST" })
   });
 
 export const updatePlatformLogin = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({
+  .validator((input) => z.object({
     token, restaurantId: z.string().uuid(), userId: z.string().uuid(),
     email: z.string().min(3).max(120).optional(), displayName: z.string().max(60).optional(), role: roles.optional(),
     signIn: z.boolean().optional(), remove: z.boolean().optional(),

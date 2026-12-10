@@ -11,7 +11,7 @@ const schema = z.object({ restaurantId: z.string().uuid(), deviceId: z.string().
 
 export const recordTerminalNetwork = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => schema.parse(input))
+  .validator((input) => schema.parse(input))
   .handler(async ({ data, context }) => {
     const { data: member } = await context.supabase.from("restaurant_members").select("role")
       .eq("user_id", context.userId).eq("restaurant_id", data.restaurantId).limit(1).maybeSingle();

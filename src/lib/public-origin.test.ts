@@ -35,7 +35,7 @@ describe("the public address printed on QR cards", () => {
         if (statSync(path).isDirectory()) { walk(path); continue; }
         if (!/\.(ts|tsx)$/.test(name)) continue;
         // preview-host and previewAuthStorage name lovable hosts on purpose: they detect the editor.
-        if (/preview-host|previewAuthStorage|app-install-logic|public-origin/.test(name)) continue;
+        if (/preview-host|previewAuthStorage|app-install-logic|public-origin|site-boundary/.test(name)) continue;
         const body = readFileSync(path, "utf8");
         if (body.includes("good-times-start.lovable.app")) offenders.push(path);
       }

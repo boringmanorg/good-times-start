@@ -8,7 +8,7 @@ import { z } from "zod";
 const token = z.string().min(20).max(4096);
 
 export const onboardPlatformRestaurant = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({
+  .validator((input) => z.object({
     token,
     name: z.string().min(2).max(60),
     model: z.string().min(2).max(20),
@@ -30,7 +30,7 @@ export const onboardPlatformRestaurant = createServerFn({ method: "POST" })
   });
 
 export const platformRestaurantModels = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({ token }).parse(input))
+  .validator((input) => z.object({ token }).parse(input))
   .handler(async ({ data }) => {
     const { superAdminFromToken } = await import("./platform/logins.server");
     const { restaurantModels } = await import("./platform/restaurants.server");

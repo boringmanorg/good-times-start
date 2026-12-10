@@ -21,7 +21,7 @@ export const ensureInternalLogins = createServerFn({ method: "POST" })
 /** Admin sets a new password for a login. */
 export const resetLoginPassword = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ login: loginId, password: z.string().min(8).max(72) }).parse(input))
+  .validator((input) => z.object({ login: loginId, password: z.string().min(8).max(72) }).parse(input))
   .handler(async () => {
     // Exclusive control (13 Nov 2026): passwords are set and reset only by XTSY in the super
     // admin console. The restaurant-side path stays refused even if an old build calls it.
@@ -30,14 +30,14 @@ export const resetLoginPassword = createServerFn({ method: "POST" })
 
 /** Send a 6-digit code to the login's WhatsApp number. */
 export const requestResetCode = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({ login: loginId }).parse(input))
+  .validator((input) => z.object({ login: loginId }).parse(input))
   .handler(async () => {
     throw new Error("Password resets are handled by XTSY. Ask the admin to contact XTSY support.");
   });
 
 /** Check the code and set the new password. */
 export const confirmResetCode = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({ login: loginId, code: z.string().regex(/^\d{6}$/), password: z.string().min(8).max(72) }).parse(input))
+  .validator((input) => z.object({ login: loginId, code: z.string().regex(/^\d{6}$/), password: z.string().min(8).max(72) }).parse(input))
   .handler(async () => {
     throw new Error("Password resets are handled by XTSY. Ask the admin to contact XTSY support.");
   });

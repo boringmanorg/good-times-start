@@ -21,7 +21,7 @@ const ORDER_HANDLERS = new Set(["owner", "manager", "cashier", "captain"]);
 /** Is automatic sending switched on for this deployment? */
 export const whatsappStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ restaurantId: z.string().uuid() }).parse(input))
+  .validator((input) => z.object({ restaurantId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     if (!isAdminRole(await roleIn(context as unknown as Ctx, data.restaurantId))) throw new Error("Only the owner or a manager can do this.");
     return { configured: !!whatsappKeys() };
@@ -40,7 +40,7 @@ const campaignInput = z.object({
 /** Send one batch of a campaign (the screen sends 25 at a time and shows progress). */
 export const sendWhatsappCampaign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => campaignInput.parse(rejectOversizedLists(input, { params: 5, recipients: 25 })))
+  .validator((input) => campaignInput.parse(rejectOversizedLists(input, { params: 5, recipients: 25 })))
   .handler(async ({ data, context }) => {
     const ctx = context as unknown as Ctx;
     if (!isAdminRole(await roleIn(ctx, data.restaurantId))) throw new Error("Only the owner or a manager can send campaigns.");
@@ -105,7 +105,7 @@ export const sendWhatsappCampaign = createServerFn({ method: "POST" })
  */
 export const sendOrderReadyMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ guestOrderId: z.string().uuid() }).parse(input))
+  .validator((input) => z.object({ guestOrderId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const ctx = context as unknown as Ctx;
     const { data: order } = await ctx.supabase.from("guest_orders")

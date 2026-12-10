@@ -6,7 +6,7 @@ import { z } from "zod";
 const token = z.string().min(20).max(4096);
 
 export const platformSupportSignIn = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({ token, restaurantId: z.string().uuid(), userId: z.string().uuid(), reason: z.string().max(400) }).parse(input))
+  .validator((input) => z.object({ token, restaurantId: z.string().uuid(), userId: z.string().uuid(), reason: z.string().max(400) }).parse(input))
   .handler(async ({ data }) => {
     const { superAdminFromToken, superAdminEmail } = await import("./platform/logins.server");
     const { supportSignIn } = await import("./platform/support.server");
@@ -15,7 +15,7 @@ export const platformSupportSignIn = createServerFn({ method: "POST" })
   });
 
 export const platformSupportHistory = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({ token, restaurantId: z.string().uuid() }).parse(input))
+  .validator((input) => z.object({ token, restaurantId: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
     const { superAdminFromToken } = await import("./platform/logins.server");
     const { supportHistory } = await import("./platform/support.server");

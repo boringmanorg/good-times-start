@@ -13,7 +13,7 @@ import { requireSupabaseAuth } from "@/lib/cloud-auth-middleware";
 const MAX_BASE64 = 7_200_000;
 
 export const sendGuestPaymentProof = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({
+  .validator((input) => z.object({
     orderId: z.string().uuid(),
     token: z.string().uuid(),
     mime: z.string().min(5).max(40),
@@ -27,7 +27,7 @@ export const sendGuestPaymentProof = createServerFn({ method: "POST" })
 
 export const guestPaymentProofLink = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ orderId: z.string().uuid() }).parse(input))
+  .validator((input) => z.object({ orderId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { proofLink } = await import("./guest-payment/proof.server");
     return proofLink(context.userId, data.orderId);

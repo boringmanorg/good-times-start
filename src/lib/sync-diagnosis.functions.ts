@@ -11,7 +11,7 @@ const inputSchema = z.object({
 
 export const diagnoseCloudSync = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => inputSchema.parse(input))
+  .validator((input) => inputSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { data: adminRole, error } = await context.supabase
       .from("restaurant_members")

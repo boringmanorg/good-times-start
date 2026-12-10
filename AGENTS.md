@@ -752,3 +752,10 @@ turned solid (orange text on solid orange, solid red alerts). Fixed at build tim
 - The admin code now changes every **30 s** (`ADMIN_CODE_STEP_MS = 30_000` in admin-code.ts; cloud `admin_code_step` divides by 30000). Supersedes every "60-second" mention above. Still ±1 step and each step once per restaurant. App and cloud must always use the same step: change both together and publish right after the database change. Migration `docs/migrations/2026-12-04-admin-code-30s.sql`.
 - TAB Bistro: cashier Dashboard and Sales Summary set to On with admin code (settings rolePolicy, set directly in the cloud 4 Dec 2026 at the owner's request).
 - Lovable security report 4 Dec, item 7: legacy console RPCs `admin_accounts`, `admin_save_plan`, `admin_update_account`, `admin_record_payment` are no longer executable by anyone but the server (the console uses `platform_*`); indexes added on the five unindexed foreign keys. Migration `docs/migrations/2026-12-04-legacy-admin-rpcs-and-fk-indexes.sql`, **applied 4 Dec 2026**. Policy performance rewrites deliberately left for later.
+
+## Dependency security update (10 Dec 2026)
+- @tanstack/react-router 1.171.0, @tanstack/react-start 1.170.1, @tanstack/router-plugin 1.170.1, vite 8.4.2 (fixes 5 vite/launch-editor advisories), rolldown override 1.4.0 (vite 8.4.2 needs ~1.4; 1.2.1 fails the build with "Missing field optimizeModulePreloadRelativePaths"), zod 4.6.7 (GHSA-mrhx-c7xc-m3w5; the project is on zod 4 now — input-limits.ts length checks stay as defence in depth).
+- TanStack Start 1.170 renamed the server-function method `.inputValidator(` to `.validator(`. Use `.validator(` in every `createServerFn` chain.
+- Checked in a clean install: tsc 0 errors, all tests pass, `vite build` succeeds. bun.lock was left for Lovable's sandbox to refresh (its tarball URLs point at Lovable's npm mirror).
+- jspdf stays on 4.2.1, the newest release (it fixed the March 2026 advisories); used only for the owner's GSTR-1 PDF export (gstr1-pdf.ts) from the outlet's own data.
+- public-origin.test.ts exempts site-boundary.test.ts, which names lovable hosts on purpose.
