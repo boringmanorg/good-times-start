@@ -3,6 +3,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { tabWebsiteQuery } from '@/lib/tab-website';
 import { Button } from '@/components/ui/button';
 import { ArrowUpRight } from 'lucide-react';
+import { usePageviews } from '@/lib/site-track';
 
 export const Route = createFileRoute("/_bistro")({
   loader: ({ context }) => context.queryClient.ensureQueryData(tabWebsiteQuery),
@@ -10,6 +11,7 @@ export const Route = createFileRoute("/_bistro")({
 });
 function BistroLayout() {
   const { data } = useSuspenseQuery(tabWebsiteQuery);
+  usePageviews();
   return <div className="min-h-screen bg-background text-foreground">
     <header className="sticky top-0 z-30 border-b border-border bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3">

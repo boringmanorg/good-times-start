@@ -12,6 +12,7 @@ const SITE_LINKS = [
 const UPCOMING = SITE_MODELS.filter((m) => m.status !== "live");
 import { cn } from "@/lib/utils";
 import { PUBLIC_PLANS } from "@/lib/plans";
+import { usePageviews } from "@/lib/site-track";
 
 /** Lowest Restaurant POS price, from the standby copy of the catalogue (kept in step by plans.test). */
 const FROM_PRICE = Math.min(...PUBLIC_PLANS.map((p) => p.price ?? Infinity));
@@ -24,6 +25,7 @@ import logo from "@/assets/logo.png";
  */
 
 export function SiteShell({ children, enquireHref = "/#plans" }: { children: ReactNode; enquireHref?: string }) {
+  usePageviews();
   return (
     <div className="theme-xtsy min-h-screen bg-background text-foreground">
       <AnnouncementBar />
@@ -146,6 +148,7 @@ function SiteFooter() {
         <div>
           <p className="font-bold">XTSY</p>
           <ul className="mt-3 space-y-2 text-muted-foreground">
+            <li><Link to="/about/{-$sub}" className="hover:text-foreground">About XTSY POS</Link></li>
             <li><Link to="/tab-bistro/{-$sub}" className="hover:text-foreground">TAB Bistro by XTSY</Link></li>
             <li><a href="https://xtsy.one" target="_blank" rel="noreferrer" className="hover:text-foreground">xtsy.one</a></li>
           </ul>
@@ -153,6 +156,8 @@ function SiteFooter() {
         <div>
           <p className="font-bold">Help</p>
           <ul className="mt-3 space-y-2 text-muted-foreground">
+            <li><Link to="/tools/food-cost-calculator/{-$sub}" className="hover:text-foreground">Food cost calculator</Link></li>
+            <li><Link to="/guides/gst-on-restaurant-bills/{-$sub}" className="hover:text-foreground">GST on restaurant bills</Link></li>
             <li><a href="mailto:admin@xtsy.one" className="hover:text-foreground">admin@xtsy.one</a></li>
             <li><Link to="/privacy/{-$sub}" className="hover:text-foreground">Privacy</Link></li>
             <li><Link to="/terms/{-$sub}" className="hover:text-foreground">Terms of service</Link></li>

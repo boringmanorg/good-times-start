@@ -1,6 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { isMarketingHost } from "@/lib/site-config";
 
+/** The website's pages and their files; everything else (staff apps, guest pages, sign-in, console) stays out. */
+const ALLOW = ["/$", "/about$", "/guides/", "/tools/", "/restaurant-pos$", "/privacy$", "/terms$", "/refunds$", "/tab-bistro$", "/tab-bistro/", "/llms.txt$", "/videos/", "/site/", "/assets/", "/brand/", "/og-xtsy-pos.png"];
+/** Answer engines named one by one, so a later rule can never shut them out by accident (SEO/AEO plan). */
+const AGENTS = ["*", "Googlebot", "Bingbot", "Google-Extended", "GPTBot", "OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "ClaudeBot", "Claude-SearchBot", "Applebot", "Applebot-Extended"];
+
+export function websiteRobots(origin: string): string {
+  const rules = `${ALLOW.map((a) => `Allow: ${a}`).join("\n")}\nDisallow: /\n`;
+  return `${AGENTS.map((a) => `User-agent: ${a}\n${rules}`).join("\n")}\nSitemap: ${origin}/sitemap.xml\n`;
+}
+
 /** Search engines may crawl the website; staff apps, guest pages and the console stay out of search. */
 export const Route = createFileRoute("/robots.txt")({
   server: {
@@ -9,8 +19,7 @@ export const Route = createFileRoute("/robots.txt")({
         const url = new URL(request.url);
         const body = isMarketingHost(url.hostname)
           ? `User-agent: *\nAllow: /\n\nSitemap: https://${url.host}/sitemap.xml\n`
-          : // Only the home page (the website) and its files; "/$" outranks "Disallow: /" for the bare home page.
-          `User-agent: *\nAllow: /$\nAllow: /tab-bistro$\nAllow: /tab-bistro/\nAllow: /restaurant-pos$\nAllow: /hostel-pos$\nAllow: /hotel-pos$\nAllow: /resort-pos$\nAllow: /tourism-pos$\nAllow: /privacy$\nAllow: /terms$\nAllow: /refunds$\nAllow: /videos/\nAllow: /site/\nAllow: /assets/\nAllow: /brand/\nAllow: /og-xtsy-pos.png\nDisallow: /\n\nSitemap: ${url.origin}/sitemap.xml\n`;
+          : websiteRobots(url.origin);
         return new Response(body, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" } });
       },
     },

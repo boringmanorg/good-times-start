@@ -779,3 +779,20 @@ turned solid (orange text on solid orange, solid red alerts). Fixed at build tim
 - Brand → **Dish costing** (`components/brand/DishCosting.tsx`, rules in `lib/costing-logic.ts`, tested), gated by `recipes`: cost per dish and portion from recipes at the latest approved purchase price or a 90-day average (fallback: the item's standard price), food cost % on the price without GST when menu prices include GST, margin, sales and margin earned from local settled bills (7/30/90 days, after discounts), target food cost (saved per device), price for target, cost change from the last price move, a "Try a price" what-if, menu engineering (Star / Workhorse / Puzzle / Rethink, Kasavana-Smith), ingredient impact and Excel. A dish with an unpriced ingredient gets no food cost or class. Read-only: it never changes the menu.
 - Dish costing is admin-only (`costing.view`, owner/manager). Settings → Roles → Dish costing (cashier only; Off by default, On, or On with admin code) gives the bill desk a "Dish costing" button on Menu; the Menu list's food-cost % follows the same rule. Waiters can never get it. A bill desk sees costs from the purchases it can read (recent bills) and standard prices.
 - Website links lifted to 44px on touch screens centre their words (`align-content: center` in styles.css); the header "Plans" pill is inline-flex, 40px (44 on touch).
+
+## Purchase spend ranges (10 Dec 2026)
+- Purchases → spend analysis has range chips: This week, Last week, This month (default), Last month, Custom (From/To days), Last 14 days, 12 weeks, 12 months. Weeks run Monday to Sunday.
+- `periods.ts` `weekPeriod` / `dayRange` / `previousPeriod`; `purchase-logic.ts` `spendInRange` buckets by day up to 62 days, by month beyond. Each range compares against the same-length period before it.
+
+## Website analytics — first-party, website only (10 Dec 2026)
+- Owner rule: only website pages count (home, Restaurant POS, guides, tools, about, policies, TAB Bistro pages). App screens, sign-in, guest QR pages, the console and the installed app are never counted.
+- Table `public.site_visits` (service role only, no RLS policies); rows older than 13 months are pruned. Server: `site-analytics.server.ts` checks host (posbyxtsy.club only), website zone, bots and Do-Not-Track/GPC. Visitor = daily salted hash, no cookies.
+- Client: `usePageviews()` sits ONLY in SiteShell and the `_bistro` layout; `trackSiteEvent()` for choose_plan / whatsapp / tool_used. Never call these from app screens.
+- Report: Console → Website tab (super admin).
+- Lovable's built-in Visitor analytics counts every path and cannot exclude app screens; only on/off in Project settings → General → Publishing.
+
+## SEO / AEO pages (10 Dec 2026)
+- New pages: /about, /guides/gst-on-restaurant-bills, /tools/food-cost-calculator, plus /llms.txt. Use `pageHead()` (site-head.ts) and `GuidePage` for new guides: answer box first, author line, last-checked date, sources.
+- A new public path must be added to ALL of: site-boundary WEBSITE, cache-policy PUBLIC_PAGES, site-config PASS_THROUGH, public-paths isPublicPath, robots ALLOW, sitemap SITEMAP (with its real last-changed date), and llms.txt.
+- Coming-soon model pages are `noindex, follow` until their status is "live"; the sitemap lists only live pages, always on www.
+- GST facts must cite the notification/circular; re-check dates before changing rates.

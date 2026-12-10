@@ -55,7 +55,7 @@ export function siteUrl(): string {
 }
 
 /** Paths a marketing host may serve as themselves (files the browser and crawlers need). */
-const PASS_THROUGH = /^\/(assets|icons|brand|videos|site|_build|@|node_modules|src)\/|^\/(favicon\.png|robots\.txt|sitemap\.xml|og-xtsy-pos\.png|privacy|terms|refunds|restaurant-pos|hostel-pos|hotel-pos|resort-pos|tourism-pos)$/;
+const PASS_THROUGH = /^\/(assets|icons|brand|videos|site|_build|@|node_modules|src)\/|^\/(favicon\.png|robots\.txt|sitemap\.xml|og-xtsy-pos\.png|llms\.txt|privacy|terms|refunds|about|restaurant-pos|hostel-pos|hotel-pos|resort-pos|tourism-pos)$|^\/(guides|tools)\/[a-z0-9-]+$/;
 
 /**
  * On a marketing host, map the requested path into the website. Anything that isn't the website

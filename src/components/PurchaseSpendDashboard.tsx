@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from "react";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Segmented } from "@/components/Segmented";
 import { formatINR } from "@/lib/billing";
 import { formatQty } from "@/lib/stock-logic";
-import { entriesBetween, itemInsight, itemPurchaseLines, spendBySupplier, spendSummary, topItems, type SpendPeriod } from "@/lib/purchase-logic";
+import { entriesBetween, itemInsight, itemPurchaseLines, localDay, spendBySupplier, spendInRange, spendSummary, topItems, type SpendPeriod } from "@/lib/purchase-logic";
+import { dayRange, monthPeriod, previousPeriod, weekPeriod, type Period } from "@/lib/periods";
+
 import { PURCHASE_PAY_MODES, spendByMode } from "@/lib/purchase-pay-logic";
 import type { Material, StockEntry, StockUnit } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -15,15 +16,39 @@ const TOP = 5;
 const RANGE: Record<SpendPeriod, string> = { day: "Last 14 days", week: "Last 12 weeks", month: "Last 12 months" };
 const BEFORE: Record<SpendPeriod, string> = { day: "the 14 days before", week: "the 12 weeks before", month: "the 12 months before" };
 
+/** Fixed windows (this/last week, this/last month), a custom range, or the rolling trends. */
+type Range = "thisWeek" | "lastWeek" | "thisMonth" | "lastMonth" | "custom" | SpendPeriod;
+const RANGES: { value: Range; label: string }[] = [
+  { value: "thisWeek", label: "This week" }, { value: "lastWeek", label: "Last week" },
+  { value: "thisMonth", label: "This month" }, { value: "lastMonth", label: "Last month" },
+  { value: "custom", label: "Custom" },
+  { value: "day", label: "Last 14 days" }, { value: "week", label: "12 weeks" }, { value: "month", label: "12 months" },
+];
+const FIXED_NAME: Partial<Record<Range, { now: string; before: string }>> = {
+  thisWeek: { now: "This week (Mon–today)", before: "last week" }, lastWeek: { now: "Last week (Mon–Sun)", before: "the week before" },
+  thisMonth: { now: "This month", before: "last month" }, lastMonth: { now: "Last month", before: "the month before" },
+  custom: { now: "Custom dates", before: "the same number of days before" },
+};
+const shortDate = (at: number) => new Date(at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+
 export function PurchaseSpendDashboard({ entries, suppliers, materials }: { entries: StockEntry[]; suppliers: { id: string; name: string }[]; materials: Material[] }) {
-  const [period, setPeriod] = useState<SpendPeriod>("day");
+  const [range, setRange] = useState<Range>("thisMonth");
   const now = Date.now();
-  const view = spendBySupplier(entries, suppliers, period, now);
-  const from = view.buckets[0]?.start ?? now;
-  const span = now - from;
-  const inWindow = entriesBetween(entries, from, now + 1);
+  const [fromDay, setFromDay] = useState(() => localDay(monthPeriod("this", now).from));
+  const [toDay, setToDay] = useState(() => localDay(now));
+  const fixed: Period | null = range === "thisWeek" ? weekPeriod("this", now) : range === "lastWeek" ? weekPeriod("last", now)
+    : range === "thisMonth" ? monthPeriod("this", now) : range === "lastMonth" ? monthPeriod("last", now)
+    : range === "custom" ? dayRange(fromDay, toDay) : null;
+  const trend = range === "day" || range === "week" || range === "month" ? range : null;
+  const view = trend ? spendBySupplier(entries, suppliers, trend, now) : spendInRange(entries, suppliers, fixed?.from ?? now, fixed?.to ?? now);
+  const from = fixed ? fixed.from : view.buckets[0]?.start ?? now;
+  const to = fixed ? Math.min(fixed.to, now + 1) : now + 1;
+  const before = fixed ? previousPeriod(fixed) : { from: from - (now - from), to: from };
+  const inWindow = entriesBetween(entries, from, to);
   const summary = spendSummary(inWindow);
-  const previous = spendSummary(entriesBetween(entries, from - span, from));
+  const previous = spendSummary(entriesBetween(entries, before.from, before.to));
+  const label = trend ? RANGE[trend] : range === "custom" && fixed ? `${shortDate(fixed.from)} – ${shortDate(fixed.to - 1)}` : FIXED_NAME[range]?.now ?? "";
+  const beforeLabel = trend ? BEFORE[trend] : FIXED_NAME[range]?.before ?? "the period before";
   const change = previous.spend > 0 ? Math.round(((summary.spend - previous.spend) / previous.spend) * 100) : null;
   const modes = spendByMode(inWindow);
   const modeTotal = modes.reduce((n, m) => n + m.amount, 0);
@@ -42,13 +67,23 @@ export function PurchaseSpendDashboard({ entries, suppliers, materials }: { entr
 
   return <div className="mt-4 space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <Segmented ariaLabel="Spend period" value={period} onChange={setPeriod} options={[{ value: "day", label: "Daily" }, { value: "week", label: "Weekly" }, { value: "month", label: "Monthly" }]} />
-      <p className="text-xs text-muted-foreground">{RANGE[period]} · approved purchases, returns subtracted</p>
+      <div className="flex max-w-full gap-1.5 overflow-x-auto pb-1" role="radiogroup" aria-label="Spend period">
+        {RANGES.map((r) => <button key={r.value} type="button" role="radio" aria-checked={range === r.value} onClick={() => setRange(r.value)}
+          className={cn("shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold", range === r.value ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground")}>{r.label}</button>)}
+      </div>
+      <p className="text-xs text-muted-foreground">{label} · approved purchases, returns subtracted</p>
     </div>
+    {range === "custom" ? (
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <label className="flex items-center gap-2">From <input type="date" value={fromDay} max={toDay} onChange={(e) => setFromDay(e.target.value)} className="rounded-lg border border-input bg-card px-2 py-1.5" /></label>
+        <label className="flex items-center gap-2">To <input type="date" value={toDay} min={fromDay} max={localDay(now)} onChange={(e) => setToDay(e.target.value)} className="rounded-lg border border-input bg-card px-2 py-1.5" /></label>
+        {!fixed ? <span className="text-xs text-destructive">Pick a start date on or before the end date.</span> : null}
+      </div>
+    ) : null}
 
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <Stat label="Spend" value={formatINR(summary.spend, 0)}
-        note={change === null ? `${RANGE[period]}` : <span className={cn("inline-flex items-center gap-0.5", change > 0 ? "text-destructive" : "text-success")}>{change > 0 ? <ArrowUpRight className="size-3" /> : <ArrowDownRight className="size-3" />}{Math.abs(change)}% vs {BEFORE[period]}</span>} />
+        note={change === null ? label : <span className={cn("inline-flex items-center gap-0.5", change > 0 ? "text-destructive" : "text-success")}>{change > 0 ? <ArrowUpRight className="size-3" /> : <ArrowDownRight className="size-3" />}{Math.abs(change)}% vs {beforeLabel}</span>} />
       <Stat label="Purchase bills" value={String(summary.bills)} note={summary.bills ? `Average ${formatINR(summary.averageBill, 0)}` : "None yet"} />
       <Stat label="Pay later (vendor credit)" value={formatINR(summary.payLater, 0)} note={summary.payLater ? "Recorded as owed to vendors" : "Nothing on credit"} tone={summary.payLater ? "warn" : undefined} />
       <Stat label="Returned to vendors" value={formatINR(summary.returns, 0)} note={summary.returns ? "Already taken off spend" : "No returns"} />
@@ -70,7 +105,7 @@ export function PurchaseSpendDashboard({ entries, suppliers, materials }: { entr
     </section>
 
     <section className="rounded-2xl border border-border bg-card p-4">
-      <h2 className="mb-3 text-sm font-semibold">Spend per vendor · {RANGE[period]}</h2>
+      <h2 className="mb-3 text-sm font-semibold">Spend per vendor · {label}</h2>
       {view.total === 0 ? <p className="py-12 text-center text-sm text-muted-foreground">No approved purchases in this period</p> :
         <div className="h-72"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} margin={{ left: 0, right: 8, top: 4, bottom: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--border)" />

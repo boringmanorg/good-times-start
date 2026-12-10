@@ -10,6 +10,7 @@ import { ClosingCta, SiteSection, SiteShell, Ticker } from "./SiteChrome";
 import { PlanBills, PlanComparison } from "./SitePlans";
 import { choosePlanMessage, whatsappLink, type Billing } from "@/lib/plans";
 import { useState } from "react";
+import { trackSiteEvent } from "@/lib/site-track";
 
 const STATE_TONE: Record<string, string> = { "Rolling out": "bg-[#C98A1B]/15 text-[#7A520C]", Planned: "bg-[#1F2230]/10 text-[#1F2230]" };
 
@@ -114,7 +115,7 @@ function ModelPlans({ model, plans }: { model: SiteModel; plans: PublicPlan[] })
   return (
     <>
       <PlanBills model={model} plans={plans} billing={billing} onBilling={setBilling}
-        onPick={(plan, b) => { window.open(whatsappLink(choosePlanMessage(model.name, plan, b)), "_blank", "noopener"); }} />
+        onPick={(plan, b) => { trackSiteEvent("choose_plan", { plan, billing: b }); window.open(whatsappLink(choosePlanMessage(model.name, plan, b)), "_blank", "noopener"); }} />
       <PlanComparison model={model} plans={plans} billing={billing} />
     </>
   );

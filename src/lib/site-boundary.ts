@@ -14,7 +14,7 @@ import { isLovablePreview } from "./preview-host";
 
 export type Zone = "website" | "guest" | "door" | "software" | "file";
 
-const WEBSITE = /^\/(homepage|restaurant-pos|hostel-pos|hotel-pos|resort-pos|tourism-pos|privacy|terms|refunds|xtsy-pos|tab-bistro(\/.*)?)?\/?$/;
+const WEBSITE = /^\/(about|guides\/[a-z0-9-]+|tools\/[a-z0-9-]+|homepage|restaurant-pos|hostel-pos|hotel-pos|resort-pos|tourism-pos|privacy|terms|refunds|xtsy-pos|tab-bistro(\/.*)?)?\/?$/;
 const GUEST = /^\/(order|book)\/|^\/set-password\/?$/;
 const DOOR = /^\/(restaurantpos|login|auth|restaurant\/login|console)\/?$/;
 const FILE = /^\/(assets|api|_serverFn|_build|@[^/]*|node_modules|src|icons|brand|videos|site)\/|\.[a-z0-9]{2,12}$/i;

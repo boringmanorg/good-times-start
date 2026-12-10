@@ -14,12 +14,14 @@ import { Route as BistroRouteImport } from './routes/_bistro'
 import { Route as HomepageRouteImport } from './routes/homepage'
 import { Route as HostelPosRouteImport } from './routes/hostel-pos'
 import { Route as HotelPosRouteImport } from './routes/hotel-pos'
+import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as ResortPosRouteImport } from './routes/resort-pos'
 import { Route as RestaurantPosRouteImport } from './routes/restaurant-pos'
 import { Route as RestaurantposRouteImport } from './routes/restaurantpos'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TourismPosRouteImport } from './routes/tourism-pos'
+import { Route as AboutChar123SubChar125RouteImport } from './routes/about.{-$sub}'
 import { Route as AccountsChar123SubChar125RouteImport } from './routes/accounts.{-$sub}'
 import { Route as AuthChar123SubChar125RouteImport } from './routes/auth.{-$sub}'
 import { Route as BookSlugRouteImport } from './routes/book.$slug'
@@ -46,7 +48,9 @@ import { Route as TermsChar123SubChar125RouteImport } from './routes/terms.{-$su
 import { Route as WaiterChar123SubChar125RouteImport } from './routes/waiter.{-$sub}'
 import { Route as XtsyPosChar123SubChar125RouteImport } from './routes/xtsy-pos.{-$sub}'
 import { Route as BistroTabBistroChar123SubChar125RouteImport } from './routes/_bistro.tab-bistro.{-$sub}'
+import { Route as GuidesGstOnRestaurantBillsChar123SubChar125RouteImport } from './routes/guides.gst-on-restaurant-bills.{-$sub}'
 import { Route as RestaurantLoginChar123SubChar125RouteImport } from './routes/restaurant.login.{-$sub}'
+import { Route as ToolsFoodCostCalculatorChar123SubChar125RouteImport } from './routes/tools.food-cost-calculator.{-$sub}'
 import { Route as BistroTabBistroGiftCardsChar123SubChar125RouteImport } from './routes/_bistro.tab-bistro.gift-cards.{-$sub}'
 import { Route as BistroTabBistroMenuChar123SubChar125RouteImport } from './routes/_bistro.tab-bistro.menu.{-$sub}'
 import { Route as BistroTabBistroVisitChar123SubChar125RouteImport } from './routes/_bistro.tab-bistro.visit.{-$sub}'
@@ -73,6 +77,11 @@ const HostelPosRoute = HostelPosRouteImport.update({
 const HotelPosRoute = HotelPosRouteImport.update({
   id: '/hotel-pos',
   path: '/hotel-pos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
+  id: '/llms.txt',
+  path: '/llms.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResortPosRoute = ResortPosRouteImport.update({
@@ -103,6 +112,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 const TourismPosRoute = TourismPosRouteImport.update({
   id: '/tourism-pos',
   path: '/tourism-pos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutChar123SubChar125Route = AboutChar123SubChar125RouteImport.update({
+  id: '/about/{-$sub}',
+  path: '/about/{-$sub}',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AccountsChar123SubChar125Route =
@@ -250,10 +264,22 @@ const BistroTabBistroChar123SubChar125Route =
     path: '/tab-bistro/{-$sub}',
     getParentRoute: () => BistroRoute,
   } as any)
+const GuidesGstOnRestaurantBillsChar123SubChar125Route =
+  GuidesGstOnRestaurantBillsChar123SubChar125RouteImport.update({
+    id: '/guides/gst-on-restaurant-bills/{-$sub}',
+    path: '/guides/gst-on-restaurant-bills/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const RestaurantLoginChar123SubChar125Route =
   RestaurantLoginChar123SubChar125RouteImport.update({
     id: '/restaurant/login/{-$sub}',
     path: '/restaurant/login/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ToolsFoodCostCalculatorChar123SubChar125Route =
+  ToolsFoodCostCalculatorChar123SubChar125RouteImport.update({
+    id: '/tools/food-cost-calculator/{-$sub}',
+    path: '/tools/food-cost-calculator/{-$sub}',
     getParentRoute: () => rootRouteImport,
   } as any)
 const BistroTabBistroGiftCardsChar123SubChar125Route =
@@ -280,12 +306,14 @@ export interface FileRoutesByFullPath {
   '/homepage': typeof HomepageRoute
   '/hostel-pos': typeof HostelPosRoute
   '/hotel-pos': typeof HotelPosRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/resort-pos': typeof ResortPosRoute
   '/restaurant-pos': typeof RestaurantPosRoute
   '/restaurantpos': typeof RestaurantposRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tourism-pos': typeof TourismPosRoute
+  '/about/{-$sub}': typeof AboutChar123SubChar125Route
   '/accounts/{-$sub}': typeof AccountsChar123SubChar125Route
   '/auth/{-$sub}': typeof AuthChar123SubChar125Route
   '/book/$slug': typeof BookSlugRoute
@@ -312,7 +340,9 @@ export interface FileRoutesByFullPath {
   '/waiter/{-$sub}': typeof WaiterChar123SubChar125Route
   '/xtsy-pos/{-$sub}': typeof XtsyPosChar123SubChar125Route
   '/tab-bistro/{-$sub}': typeof BistroTabBistroChar123SubChar125Route
+  '/guides/gst-on-restaurant-bills/{-$sub}': typeof GuidesGstOnRestaurantBillsChar123SubChar125Route
   '/restaurant/login/{-$sub}': typeof RestaurantLoginChar123SubChar125Route
+  '/tools/food-cost-calculator/{-$sub}': typeof ToolsFoodCostCalculatorChar123SubChar125Route
   '/tab-bistro/gift-cards/{-$sub}': typeof BistroTabBistroGiftCardsChar123SubChar125Route
   '/tab-bistro/menu/{-$sub}': typeof BistroTabBistroMenuChar123SubChar125Route
   '/tab-bistro/visit/{-$sub}': typeof BistroTabBistroVisitChar123SubChar125Route
@@ -322,12 +352,14 @@ export interface FileRoutesByTo {
   '/homepage': typeof HomepageRoute
   '/hostel-pos': typeof HostelPosRoute
   '/hotel-pos': typeof HotelPosRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/resort-pos': typeof ResortPosRoute
   '/restaurant-pos': typeof RestaurantPosRoute
   '/restaurantpos': typeof RestaurantposRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tourism-pos': typeof TourismPosRoute
+  '/about/{-$sub}': typeof AboutChar123SubChar125Route
   '/accounts/{-$sub}': typeof AccountsChar123SubChar125Route
   '/auth/{-$sub}': typeof AuthChar123SubChar125Route
   '/book/$slug': typeof BookSlugRoute
@@ -354,7 +386,9 @@ export interface FileRoutesByTo {
   '/waiter/{-$sub}': typeof WaiterChar123SubChar125Route
   '/xtsy-pos/{-$sub}': typeof XtsyPosChar123SubChar125Route
   '/tab-bistro/{-$sub}': typeof BistroTabBistroChar123SubChar125Route
+  '/guides/gst-on-restaurant-bills/{-$sub}': typeof GuidesGstOnRestaurantBillsChar123SubChar125Route
   '/restaurant/login/{-$sub}': typeof RestaurantLoginChar123SubChar125Route
+  '/tools/food-cost-calculator/{-$sub}': typeof ToolsFoodCostCalculatorChar123SubChar125Route
   '/tab-bistro/gift-cards/{-$sub}': typeof BistroTabBistroGiftCardsChar123SubChar125Route
   '/tab-bistro/menu/{-$sub}': typeof BistroTabBistroMenuChar123SubChar125Route
   '/tab-bistro/visit/{-$sub}': typeof BistroTabBistroVisitChar123SubChar125Route
@@ -366,12 +400,14 @@ export interface FileRoutesById {
   '/homepage': typeof HomepageRoute
   '/hostel-pos': typeof HostelPosRoute
   '/hotel-pos': typeof HotelPosRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/resort-pos': typeof ResortPosRoute
   '/restaurant-pos': typeof RestaurantPosRoute
   '/restaurantpos': typeof RestaurantposRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tourism-pos': typeof TourismPosRoute
+  '/about/{-$sub}': typeof AboutChar123SubChar125Route
   '/accounts/{-$sub}': typeof AccountsChar123SubChar125Route
   '/auth/{-$sub}': typeof AuthChar123SubChar125Route
   '/book/$slug': typeof BookSlugRoute
@@ -398,7 +434,9 @@ export interface FileRoutesById {
   '/waiter/{-$sub}': typeof WaiterChar123SubChar125Route
   '/xtsy-pos/{-$sub}': typeof XtsyPosChar123SubChar125Route
   '/_bistro/tab-bistro/{-$sub}': typeof BistroTabBistroChar123SubChar125Route
+  '/guides/gst-on-restaurant-bills/{-$sub}': typeof GuidesGstOnRestaurantBillsChar123SubChar125Route
   '/restaurant/login/{-$sub}': typeof RestaurantLoginChar123SubChar125Route
+  '/tools/food-cost-calculator/{-$sub}': typeof ToolsFoodCostCalculatorChar123SubChar125Route
   '/_bistro/tab-bistro/gift-cards/{-$sub}': typeof BistroTabBistroGiftCardsChar123SubChar125Route
   '/_bistro/tab-bistro/menu/{-$sub}': typeof BistroTabBistroMenuChar123SubChar125Route
   '/_bistro/tab-bistro/visit/{-$sub}': typeof BistroTabBistroVisitChar123SubChar125Route
@@ -410,12 +448,14 @@ export interface FileRouteTypes {
     | '/homepage'
     | '/hostel-pos'
     | '/hotel-pos'
+    | '/llms.txt'
     | '/resort-pos'
     | '/restaurant-pos'
     | '/restaurantpos'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/tourism-pos'
+    | '/about/{-$sub}'
     | '/accounts/{-$sub}'
     | '/auth/{-$sub}'
     | '/book/$slug'
@@ -442,7 +482,9 @@ export interface FileRouteTypes {
     | '/waiter/{-$sub}'
     | '/xtsy-pos/{-$sub}'
     | '/tab-bistro/{-$sub}'
+    | '/guides/gst-on-restaurant-bills/{-$sub}'
     | '/restaurant/login/{-$sub}'
+    | '/tools/food-cost-calculator/{-$sub}'
     | '/tab-bistro/gift-cards/{-$sub}'
     | '/tab-bistro/menu/{-$sub}'
     | '/tab-bistro/visit/{-$sub}'
@@ -452,12 +494,14 @@ export interface FileRouteTypes {
     | '/homepage'
     | '/hostel-pos'
     | '/hotel-pos'
+    | '/llms.txt'
     | '/resort-pos'
     | '/restaurant-pos'
     | '/restaurantpos'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/tourism-pos'
+    | '/about/{-$sub}'
     | '/accounts/{-$sub}'
     | '/auth/{-$sub}'
     | '/book/$slug'
@@ -484,7 +528,9 @@ export interface FileRouteTypes {
     | '/waiter/{-$sub}'
     | '/xtsy-pos/{-$sub}'
     | '/tab-bistro/{-$sub}'
+    | '/guides/gst-on-restaurant-bills/{-$sub}'
     | '/restaurant/login/{-$sub}'
+    | '/tools/food-cost-calculator/{-$sub}'
     | '/tab-bistro/gift-cards/{-$sub}'
     | '/tab-bistro/menu/{-$sub}'
     | '/tab-bistro/visit/{-$sub}'
@@ -495,12 +541,14 @@ export interface FileRouteTypes {
     | '/homepage'
     | '/hostel-pos'
     | '/hotel-pos'
+    | '/llms.txt'
     | '/resort-pos'
     | '/restaurant-pos'
     | '/restaurantpos'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/tourism-pos'
+    | '/about/{-$sub}'
     | '/accounts/{-$sub}'
     | '/auth/{-$sub}'
     | '/book/$slug'
@@ -527,7 +575,9 @@ export interface FileRouteTypes {
     | '/waiter/{-$sub}'
     | '/xtsy-pos/{-$sub}'
     | '/_bistro/tab-bistro/{-$sub}'
+    | '/guides/gst-on-restaurant-bills/{-$sub}'
     | '/restaurant/login/{-$sub}'
+    | '/tools/food-cost-calculator/{-$sub}'
     | '/_bistro/tab-bistro/gift-cards/{-$sub}'
     | '/_bistro/tab-bistro/menu/{-$sub}'
     | '/_bistro/tab-bistro/visit/{-$sub}'
@@ -539,12 +589,14 @@ export interface RootRouteChildren {
   HomepageRoute: typeof HomepageRoute
   HostelPosRoute: typeof HostelPosRoute
   HotelPosRoute: typeof HotelPosRoute
+  LlmsDottxtRoute: typeof LlmsDottxtRoute
   ResortPosRoute: typeof ResortPosRoute
   RestaurantPosRoute: typeof RestaurantPosRoute
   RestaurantposRoute: typeof RestaurantposRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TourismPosRoute: typeof TourismPosRoute
+  AboutChar123SubChar125Route: typeof AboutChar123SubChar125Route
   AccountsChar123SubChar125Route: typeof AccountsChar123SubChar125Route
   AuthChar123SubChar125Route: typeof AuthChar123SubChar125Route
   BookSlugRoute: typeof BookSlugRoute
@@ -570,7 +622,9 @@ export interface RootRouteChildren {
   TermsChar123SubChar125Route: typeof TermsChar123SubChar125Route
   WaiterChar123SubChar125Route: typeof WaiterChar123SubChar125Route
   XtsyPosChar123SubChar125Route: typeof XtsyPosChar123SubChar125Route
+  GuidesGstOnRestaurantBillsChar123SubChar125Route: typeof GuidesGstOnRestaurantBillsChar123SubChar125Route
   RestaurantLoginChar123SubChar125Route: typeof RestaurantLoginChar123SubChar125Route
+  ToolsFoodCostCalculatorChar123SubChar125Route: typeof ToolsFoodCostCalculatorChar123SubChar125Route
 }
 
 declare module '@tanstack/react-router' {
@@ -608,6 +662,13 @@ declare module '@tanstack/react-router' {
       path: '/hotel-pos'
       fullPath: '/hotel-pos'
       preLoaderRoute: typeof HotelPosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/llms.txt': {
+      id: '/llms.txt'
+      path: '/llms.txt'
+      fullPath: '/llms.txt'
+      preLoaderRoute: typeof LlmsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/resort-pos': {
@@ -650,6 +711,13 @@ declare module '@tanstack/react-router' {
       path: '/tourism-pos'
       fullPath: '/tourism-pos'
       preLoaderRoute: typeof TourismPosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/about/{-$sub}': {
+      id: '/about/{-$sub}'
+      path: '/about/{-$sub}'
+      fullPath: '/about/{-$sub}'
+      preLoaderRoute: typeof AboutChar123SubChar125RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/accounts/{-$sub}': {
@@ -834,11 +902,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BistroTabBistroChar123SubChar125RouteImport
       parentRoute: typeof BistroRoute
     }
+    '/guides/gst-on-restaurant-bills/{-$sub}': {
+      id: '/guides/gst-on-restaurant-bills/{-$sub}'
+      path: '/guides/gst-on-restaurant-bills/{-$sub}'
+      fullPath: '/guides/gst-on-restaurant-bills/{-$sub}'
+      preLoaderRoute: typeof GuidesGstOnRestaurantBillsChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/restaurant/login/{-$sub}': {
       id: '/restaurant/login/{-$sub}'
       path: '/restaurant/login/{-$sub}'
       fullPath: '/restaurant/login/{-$sub}'
       preLoaderRoute: typeof RestaurantLoginChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/food-cost-calculator/{-$sub}': {
+      id: '/tools/food-cost-calculator/{-$sub}'
+      path: '/tools/food-cost-calculator/{-$sub}'
+      fullPath: '/tools/food-cost-calculator/{-$sub}'
+      preLoaderRoute: typeof ToolsFoodCostCalculatorChar123SubChar125RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_bistro/tab-bistro/gift-cards/{-$sub}': {
@@ -891,12 +973,14 @@ const rootRouteChildren: RootRouteChildren = {
   HomepageRoute: HomepageRoute,
   HostelPosRoute: HostelPosRoute,
   HotelPosRoute: HotelPosRoute,
+  LlmsDottxtRoute: LlmsDottxtRoute,
   ResortPosRoute: ResortPosRoute,
   RestaurantPosRoute: RestaurantPosRoute,
   RestaurantposRoute: RestaurantposRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TourismPosRoute: TourismPosRoute,
+  AboutChar123SubChar125Route: AboutChar123SubChar125Route,
   AccountsChar123SubChar125Route: AccountsChar123SubChar125Route,
   AuthChar123SubChar125Route: AuthChar123SubChar125Route,
   BookSlugRoute: BookSlugRoute,
@@ -922,7 +1006,11 @@ const rootRouteChildren: RootRouteChildren = {
   TermsChar123SubChar125Route: TermsChar123SubChar125Route,
   WaiterChar123SubChar125Route: WaiterChar123SubChar125Route,
   XtsyPosChar123SubChar125Route: XtsyPosChar123SubChar125Route,
+  GuidesGstOnRestaurantBillsChar123SubChar125Route:
+    GuidesGstOnRestaurantBillsChar123SubChar125Route,
   RestaurantLoginChar123SubChar125Route: RestaurantLoginChar123SubChar125Route,
+  ToolsFoodCostCalculatorChar123SubChar125Route:
+    ToolsFoodCostCalculatorChar123SubChar125Route,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

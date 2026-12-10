@@ -94,7 +94,7 @@ export function itemTotals(lines: PurchaseLineView[]): { qty: number; amount: nu
 export interface SupplierDay { day: string; at: number; amount: number; entries: StockEntry[] }
 export interface SupplierHistory { key: string; name: string; amount: number; bills: number; returns: number; lastAt: number; days: SupplierDay[] }
 
-function localDay(at: number): string {
+export function localDay(at: number): string {
   const d = new Date(at);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
@@ -195,6 +195,35 @@ export function spendBySupplier(entries: StockEntry[], suppliers: { id: string; 
   }
   const list = [...totals.values()].sort((a, b) => b.amount - a.amount);
   return { buckets, suppliers: list, total: Math.round(list.reduce((n, s) => n + s.amount, 0) * 100) / 100 };
+}
+
+/** Approved spend per supplier inside [from, to): one bar per day for up to 62 days, else one per month. */
+export function spendInRange(entries: StockEntry[], suppliers: { id: string; name: string }[], from: number, to: number): SpendView & { period: SpendPeriod } {
+  const period: SpendPeriod = to - from <= 62 * 86_400_000 ? "day" : "month";
+  const starts: Date[] = [];
+  let d = bucketStart(from, period);
+  while (d.getTime() < to && starts.length < 400) {
+    starts.push(d);
+    const n = new Date(d);
+    if (period === "day") n.setDate(n.getDate() + 1); else n.setMonth(n.getMonth() + 1);
+    d = n;
+  }
+  const buckets: SpendBucket[] = starts.map((s) => ({ key: localDay(s.getTime()), label: bucketLabel(s, period), start: s.getTime(), total: 0, bySupplier: {} }));
+  const byKey = new Map(buckets.map((b) => [b.key, b]));
+  const totals = new Map<string, { key: string; name: string; amount: number }>();
+  for (const v of supplierHistories(entries, suppliers)) for (const day of v.days) for (const e of day.entries) {
+    if (e.at < from || e.at >= to) continue;
+    const b = byKey.get(localDay(bucketStart(e.at, period).getTime()));
+    if (!b) continue;
+    const amt = entryAmount(e);
+    b.bySupplier[v.key] = Math.round(((b.bySupplier[v.key] ?? 0) + amt) * 100) / 100;
+    b.total = Math.round((b.total + amt) * 100) / 100;
+    const t = totals.get(v.key) ?? { key: v.key, name: v.name, amount: 0 };
+    t.amount = Math.round((t.amount + amt) * 100) / 100;
+    totals.set(v.key, t);
+  }
+  const list = [...totals.values()].sort((a, b) => b.amount - a.amount);
+  return { period, buckets, suppliers: list, total: Math.round(list.reduce((n, s) => n + s.amount, 0) * 100) / 100 };
 }
 
 /* ---- Item price trends and period summaries (Spend dashboard, Items tab) ---- */

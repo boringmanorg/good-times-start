@@ -11,7 +11,7 @@ export const Route = createFileRoute("/privacy/{-$sub}")({
 
 function Privacy() {
   return (
-    <LegalPage title="Privacy policy" updated="26 November 2026">
+    <LegalPage title="Privacy policy" updated="10 December 2026">
       <p>XTSY POS is billing software made by XTSY Ventures Private Limited ("XTSY", "we"). This page explains what we collect, why, who can see it, and what you can ask us to do with it. It covers this website, the XTSY POS apps (POS Billdesk, POS Manager and Waiter Pro) and the guest ordering and booking pages restaurants share through QR codes.</p>
 
       <h2>Who is responsible for what</h2>
@@ -26,6 +26,7 @@ function Privacy() {
         <li><strong>UPI payment screenshots</strong> a guest uploads for a prepaid QR order. They are kept privately and only that restaurant's staff can open them, through a link that expires in 10 minutes.</li>
         <li><strong>Devices:</strong> a device identifier and the name the restaurant gives each terminal, so it can approve or block devices.</li>
         <li><strong>Website enquiries:</strong> the enquiry form does not send anything to our servers. It opens WhatsApp with your message addressed to XTSY, and keeps a copy on your own device to fill the form next time.</li>
+        <li><strong>Website visits:</strong> which page of this website was opened, the site that sent you (its name only), phone or computer, and your country. We count visitors with a code made from your connection that changes every day and cannot be turned back into your address. We use no cookies for this and skip browsers that ask not to be tracked. Visits inside the XTSY POS apps are not counted.</li>
       </ul>
 
       <h2>Why we use it</h2>
@@ -48,7 +49,7 @@ function Privacy() {
       <p>The apps keep a copy of the restaurant's records in the browser's storage on each device, so billing continues when the internet drops. Signing out of support, or switching a device to another outlet, clears that copy once everything has synced. We do not use advertising cookies.</p>
 
       <h2>How long we keep it</h2>
-      <p>We keep a restaurant's records while its account is open, and for as long as the law asks businesses to keep billing and tax records after that. A restaurant can ask us to delete its account and records; a guest can ask the restaurant, or us, to delete their details.</p>
+      <p>We keep a restaurant's records while its account is open, and for as long as the law asks businesses to keep billing and tax records after that. A restaurant can ask us to delete its account and records; a guest can ask the restaurant, or us, to delete their details. Website visit counts are deleted after 13 months.</p>
 
       <h2>Your choices</h2>
       <p>You can ask to see, correct or delete personal data we hold about you, or withdraw consent you gave (for example, to WhatsApp offers). Write to <a href="mailto:admin@xtsy.one">admin@xtsy.one</a>. If your request is about a restaurant's guest list, we will pass it to that restaurant and help it act on it.</p>

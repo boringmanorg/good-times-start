@@ -9,6 +9,7 @@ import { whoami } from "@/lib/console-api";
 import { ConsoleOverview } from "@/components/console/ConsoleOverview";
 import { ConsoleOutlets } from "@/components/console/ConsoleOutlets";
 import { CatalogueDriftBanner, ConsoleActivity } from "@/components/console/ConsoleActivity";
+import { ConsoleWebsite } from "@/components/console/ConsoleWebsite";
 import { consoleHash, parseConsoleHash, type ConsoleRoute, type ConsoleTab } from "@/lib/products";
 import { ConsolePlans } from "@/components/console/ConsolePlans";
 import { ConsoleInfra } from "@/components/console/ConsoleInfra";
@@ -32,6 +33,7 @@ const TABS: { v: Tab; l: string; icon: typeof Activity }[] = [
   { v: "overview", l: "Overview", icon: Gauge },
   { v: "outlets", l: "Outlets", icon: Store },
   { v: "plans", l: "Plans", icon: Layers },
+  { v: "website", l: "Website", icon: BarChart3 },
   { v: "activity", l: "Activity", icon: History },
   { v: "system", l: "System", icon: Activity },
 ];
@@ -219,6 +221,7 @@ function ConsoleShell({ email, onSignOut }: { email: string; onSignOut: () => Pr
         {tab === "overview" ? <ConsoleOverview /> : null}
         {tab === "outlets" ? <ConsoleOutlets route={route} go={go} /> : null}
         {tab === "plans" ? <ConsolePlans /> : null}
+        {tab === "website" ? <ConsoleWebsite /> : null}
         {tab === "activity" ? <ActivityPage /> : null}
         {tab === "system" ? <ConsoleInfra /> : null}
       </main>
