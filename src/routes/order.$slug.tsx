@@ -24,7 +24,7 @@ import { filterGuestMenu, guestChannel, type GuestDiet } from "@/lib/qr-ordering
 import { Segmented } from "@/components/Segmented";
 import { Dropdown } from "@/components/Dropdown";
 import { activeOffers, brandPalette, guestTheme, cleanSource, waLink, LINK_LABELS, type BrandLinks, type Offer } from "@/lib/marketing-logic";
-import { logScan, recordGuestChoice } from "@/lib/marketing-actions";
+import { recordGuestChoice } from "@/lib/marketing-actions";
 import type { CSSProperties } from "react";
 import { guestCanCancel } from "@/lib/guest-cancellation";
 import { FindOrders } from "@/components/guest/FindOrders";
@@ -84,9 +84,6 @@ function GuestOrderPage() {
 
   const scanSource = search.s ? cleanSource(search.s) : search.table ? cleanSource(search.table) : "direct";
   const loadedSlug = store.data?.slug;
-  useEffect(() => {
-    if (loadedSlug && !(search.o && search.k)) void logScan(loadedSlug, scanSource);
-  }, [loadedSlug, scanSource, search.o, search.k]);
 
   if (store.isLoading) return <Frame><div className="space-y-3 p-5">{[0, 1, 2, 3].map((i) => <div key={i} className="h-20 animate-pulse rounded-2xl bg-card" />)}</div></Frame>;
   if (store.isError) return <Frame><Notice icon={Store} title="Couldn't load the menu" body="Check your internet connection and try again." action={<Button onClick={() => void store.refetch()}>Try again</Button>} /></Frame>;

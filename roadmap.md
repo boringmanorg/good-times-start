@@ -3,10 +3,10 @@
 ## Seven selected security findings — 10 Dec 2026
 - [x] Protect WhatsApp audience spreadsheet phone cells from formula evaluation; regression test added.
 - [x] Existing saved baseline already restricts points adjustments to the owner; disposable database regression verifies managers cannot insert, change or remove credit and preserves owner adjustments. No new live rule required.
-- [ ] Recipe read entitlement: requires approval for separate protected recipe storage without losing offline menu service.
-- [ ] Screenshot payment verification and gift-card activation: requires approval to replace manual staff funding confirmation with independent payment evidence; no payment gateway exists today.
-- [ ] Campaign recipients: requires approval for independently verified guest consent instead of staff-entered consent.
-- [ ] QR scan analytics: requires approval to remove public scan counting or replace it with verified events; guest QR ordering must stay public.
+- [x] Recipes: the cloud refuses a new or changed recipe from an outlet whose plan has no recipe costing (existing recipes stay and can be removed). 11 cases pass on a throwaway database. Finding closed as not applicable for reads: recipes are the outlet's own data.
+- [x] QR scan counting: public counting switched off (nobody outside the server can call log_qr_scan); Marketing → Results shows guest orders per QR code from real orders. Old counts are kept, no longer shown.
+- [x] Screenshot payments, gift-card activation, campaign recipients: left as the owner designed them (no payment gateway; staff check the screenshot, a second person confirms a gift card, owner/manager send to opted-in guests only). Findings closed as accepted design.
+- [ ] The two rules above reach the owner's database when this save is pushed to GitHub (supabase/migrations/20261210110000_recipe_plan_guard_and_scan_counting.sql). Check once after the push.
 
 ## Loss watch, billing brain, month filters — 9 Dec 2026
 - [x] Loss watch (Summary → Loss watch, owner/manager): paid or printed bills cancelled later, orders cancelled after the kitchen had them, bill numbers with no bill, kitchen made more than billed, items removed after KOT, payment corrections, discounts above the staff limit, NC bills, hand round-offs, pay-later bills, old table bills, and logins that stand out; Excel export. 16 rule tests; tried on the restaurant's past bills in a test browser (read only).

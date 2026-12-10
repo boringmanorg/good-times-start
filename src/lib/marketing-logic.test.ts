@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   activeOffers, audienceCsv, audienceVcard, brandPalette, buildAudience, cleanSource, cleanUrl, contrastRatio, fillTemplate,
-  pickRecipients, sanitizeBranding, scanSummary, sourceLabel, waLink, waNumber, withOptOut, type GuestProfile,
+  pickRecipients, sanitizeBranding, ordersBySourceList, sourceLabel, waLink, waNumber, withOptOut, type GuestProfile,
 } from "./marketing-logic";
 import { orderPageUrl } from "./guest-order-logic";
 import type { Customer } from "./types";
@@ -139,11 +139,10 @@ describe("audience", () => {
 });
 
 describe("QR sources", () => {
-  it("labels and totals scans, with orders per scan", () => {
-    const rows = [{ day: "2026-10-18", source: "t1", scans: 4 }, { day: "2026-10-19", source: "t1", scans: 6 }, { day: "2026-10-19", source: "poster", scans: 2 }];
-    expect(scanSummary(rows, new Map([["t1", 3], ["poster", 5]]))).toEqual([
-      { source: "t1", scans: 10, orders: 3, rate: 0.3 },
-      { source: "poster", scans: 2, orders: 5, rate: 1 },
+  it("lists guest orders per QR code, busiest first", () => {
+    expect(ordersBySourceList(new Map([["t1", 3], ["poster", 5], ["insta", 0]]))).toEqual([
+      { source: "poster", orders: 5 },
+      { source: "t1", orders: 3 },
     ]);
     expect(sourceLabel("t1", [{ id: "T1", label: "1" }])).toBe("Table 1");
     expect(sourceLabel("insta", [])).toBe("Instagram");

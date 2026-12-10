@@ -1,9 +1,8 @@
 import { supabase } from "@/lib/supabase-app";
 import { getDb, markDirty } from "./db";
 import { normalisePhone } from "./customer-logic";
-import { sanitizeBranding, cleanSource, type Branding, type ScanRow } from "./marketing-logic";
+import { sanitizeBranding, cleanSource, type Branding } from "./marketing-logic";
 import type { Customer } from "./types";
-import { isTestBrowser } from "./test-browser";
 
 /* Branding, consent, scans and campaigns. The cloud is the shared copy; this device keeps the last
    copy it saw (marketing works offline) and queues brand, settings and campaign changes made offline,
@@ -226,42 +225,32 @@ export async function markMessaged(customerIds: string[], at = Date.now()): Prom
 
 /* ---------------------------------------------------------- guest page */
 
-/** Count a menu open, once per browser session per source. Never blocks the page. */
-export async function logScan(slug: string, source: string): Promise<void> {
-  if (isTestBrowser()) return;
-  const clean = cleanSource(source) || "direct";
-  const key = `xtsy-scan:${slug}:${clean}`;
-  try { if (window.sessionStorage.getItem(key)) return; window.sessionStorage.setItem(key, "1"); } catch { /* private mode: count anyway */ }
-  try { await db().rpc("log_qr_scan", { _slug: slug, _source: clean }); } catch { /* counting is best-effort */ }
-}
-
 export async function recordGuestChoice(id: string, token: string, optIn: boolean, source: string): Promise<void> {
   try { await db().rpc("guest_order_marketing", { _id: id, _token: token, _opt_in: optIn, _source: cleanSource(source) }); } catch { /* best-effort */ }
 }
 
 /* ------------------------------------------------------------- results */
 
-export async function loadScans(restaurantId: string, days: number): Promise<{ scans: ScanRow[]; ordersBySource: Map<string, number>; optIns: number; savedAt: number; offline: boolean }> {
+export async function loadScans(restaurantId: string, days: number): Promise<{ ordersBySource: Map<string, number>; optIns: number; savedAt: number; offline: boolean }> {
   const key = `marketing:scans:${restaurantId}:${days}`;
   try {
     const fresh = await loadScansFromCloud(restaurantId, days);
-    await writeMeta(key, { scans: fresh.scans, ordersBySource: [...fresh.ordersBySource], optIns: fresh.optIns, savedAt: Date.now() });
+    await writeMeta(key, { ordersBySource: [...fresh.ordersBySource], optIns: fresh.optIns, savedAt: Date.now() });
     return { ...fresh, savedAt: Date.now(), offline: false };
   } catch (e) {
-    const cached = await readMeta<{ scans: ScanRow[]; ordersBySource: [string, number][]; optIns: number; savedAt: number }>(key);
+    const cached = await readMeta<{ ordersBySource: [string, number][]; optIns: number; savedAt: number }>(key);
     if (!cached) throw e;
-    return { scans: cached.scans, ordersBySource: new Map(cached.ordersBySource), optIns: cached.optIns, savedAt: cached.savedAt, offline: true };
+    return { ordersBySource: new Map(cached.ordersBySource), optIns: cached.optIns, savedAt: cached.savedAt, offline: true };
   }
 }
 
-async function loadScansFromCloud(restaurantId: string, days: number): Promise<{ scans: ScanRow[]; ordersBySource: Map<string, number>; optIns: number }> {
+/* Results come from real guest orders only. Menu opens used to be counted by a call any visitor
+   could repeat for any outlet, so they are no longer collected or shown (10 Dec 2026). */
+async function loadScansFromCloud(restaurantId: string, days: number): Promise<{ ordersBySource: Map<string, number>; optIns: number }> {
   if (offlineNow()) throw new Error("Results need the internet; showing the last ones seen here.");
   const since = new Date(Date.now() - days * 86_400_000);
-  const [scans, orders] = await Promise.all([
-    db().from("qr_scans").select("day, source, scans").eq("restaurant_id", restaurantId).gte("day", since.toISOString().slice(0, 10)),
-    db().from("guest_orders").select("source, table_id, whatsapp_opt_in, status").eq("restaurant_id", restaurantId).gte("created_at", since.toISOString()).limit(5000),
-  ]);
-  if (scans.error) throw new Error(friendly(scans.error));
+  const orders = await db().from("guest_orders").select("source, table_id, whatsapp_opt_in, status").eq("restaurant_id", restaurantId).gte("created_at", since.toISOString()).limit(5000);
+  if (orders.error) throw new Error(friendly(orders.error));
   const ordersBySource = new Map<string, number>();
   let optIns = 0;
   for (const o of (orders.data ?? []) as { source: string | null; table_id: string | null; whatsapp_opt_in: boolean; status: string }[]) {
@@ -270,7 +259,7 @@ async function loadScansFromCloud(restaurantId: string, days: number): Promise<{
     ordersBySource.set(source, (ordersBySource.get(source) ?? 0) + 1);
     if (o.whatsapp_opt_in) optIns += 1;
   }
-  return { scans: (scans.data ?? []) as ScanRow[], ordersBySource, optIns };
+  return { ordersBySource, optIns };
 }
 
 /* ----------------------------------------------------------- campaigns */

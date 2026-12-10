@@ -350,8 +350,6 @@ export function audienceVcard(recipients: Recipient[], tag: string): string {
 
 /* ------------------------------------------------------------ QR sources */
 
-export interface ScanRow { day: string; source: string; scans: number }
-
 /** QR codes carry a short source label so the owner can see which ones work. */
 export function sourceLabel(source: string, tables: { id: string; label: string }[]): string {
   const fixed: Record<string, string> = { direct: "Direct link", poster: "Poster", counter: "Counter stand", insta: "Instagram", google: "Google", whatsapp: "WhatsApp", flyer: "Flyer", menu: "Menu card" };
@@ -360,13 +358,10 @@ export function sourceLabel(source: string, tables: { id: string; label: string 
   return table ? placeName(table.label) : source;
 }
 
-export function scanSummary(rows: ScanRow[], ordersBySource: Map<string, number>): { source: string; scans: number; orders: number; rate: number }[] {
-  const totals = new Map<string, number>();
-  for (const r of rows) totals.set(r.source, (totals.get(r.source) ?? 0) + r.scans);
-  return [...totals].map(([source, scans]) => {
-    const orders = ordersBySource.get(source) ?? 0;
-    return { source, scans, orders, rate: scans ? Math.min(1, orders / scans) : 0 };
-  }).sort((a, b) => b.scans - a.scans || a.source.localeCompare(b.source));
+/** Guest orders per QR code or link, busiest first. */
+export function ordersBySourceList(ordersBySource: Map<string, number>): { source: string; orders: number }[] {
+  return [...ordersBySource].filter(([, orders]) => orders > 0).map(([source, orders]) => ({ source, orders }))
+    .sort((a, b) => b.orders - a.orders || a.source.localeCompare(b.source));
 }
 
 /** A scan source safe to put in a link: lower-case letters, numbers and dashes. */
