@@ -1005,7 +1005,7 @@ function Frame({ children, tone }: { children: ReactNode; tone: Tone }) {
               key={to}
               to={silent(to)}
               aria-current={active ? "page" : undefined}
-              className={`relative flex min-h-14 min-w-[3.1rem] flex-1 flex-col items-center justify-center gap-0.5 text-[10.5px] font-semibold ${active ? "text-primary" : "text-muted-foreground"}`}
+              className={`relative flex min-h-14 min-w-[3.1rem] flex-1 shrink-0 flex-col items-center justify-center gap-0.5 px-1 text-[10.5px] font-semibold tracking-tight ${active ? "text-primary" : "text-muted-foreground"}`}
             >
               {active ? (
                 <span
@@ -1014,7 +1014,7 @@ function Frame({ children, tone }: { children: ReactNode; tone: Tone }) {
                 />
               ) : null}
               <Icon className="size-5" />
-              <span className="max-w-full truncate px-0.5">{label}</span>
+              <span className="whitespace-nowrap px-0.5">{label}</span>{/* full label, never cut ("Dashboard", 10 Dec 2026) */}
             </Link>
           );
         })}

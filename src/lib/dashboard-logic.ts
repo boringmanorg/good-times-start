@@ -66,7 +66,7 @@ export function businessOverview(orders: Order[], kots: Kot[], stock: StockEntry
     const rows = settled.filter((o) => c.types.includes(o.orderType));
     const net = sum(rows, (o) => o.total);
     return { key: c.key, label: c.label, net, bills: rows.length, share: s.net ? net / s.net : 0 };
-  });
+  }).filter((c) => c.key !== "aggregator" || c.bills > 0); // no Swiggy & Zomato tile without such bills (owner, 10 Dec 2026)
   const dues = settled.filter((o) => o.payments.some((p) => p.mode === "credit"));
   const payments = (Object.entries(s.byPayment) as [PaymentMode, number][])
     .filter(([, amount]) => amount > 0)

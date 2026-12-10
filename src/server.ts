@@ -3,6 +3,7 @@ import "./lib/error-capture";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { cacheHeaderFor } from "./lib/cache-policy";
+import { refusedFromOutside, zoneHeaders, zoneOf } from "./lib/site-boundary";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -64,12 +65,45 @@ function withCacheHeaders(request: Request, response: Response): Response {
   return out;
 }
 
+/*
+ * The website and the software are kept apart (site-boundary.ts, owner 10 Dec 2026). A software
+ * screen opened by a link on another site goes to the sign-in page instead: a signed-in device
+ * carries on from there, everyone else signs in. Typed addresses, bookmarks, the installed apps,
+ * links opened from WhatsApp and QR scans are never sent there.
+ */
+function outsideArrival(request: Request): Response | null {
+  const url = new URL(request.url);
+  const refused = refusedFromOutside({
+    hostname: url.hostname,
+    pathname: url.pathname,
+    search: url.search,
+    fetchSite: request.headers.get("sec-fetch-site"),
+    fetchMode: request.headers.get("sec-fetch-mode"),
+  });
+  if (!refused) return null;
+  return new Response(null, {
+    status: 303,
+    headers: { location: "/restaurantpos", "cache-control": "no-store", ...zoneHeaders("software") },
+  });
+}
+
+function withZoneHeaders(request: Request, response: Response): Response {
+  const url = new URL(request.url);
+  const extra = zoneHeaders(zoneOf(url.pathname, url.search));
+  if (!Object.keys(extra).length) return response;
+  const out = new Response(response.body, response);
+  for (const [k, v] of Object.entries(extra)) out.headers.set(k, v);
+  return out;
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const outside = outsideArrival(request);
+      if (outside) return outside;
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return withCacheHeaders(request, await normalizeCatastrophicSsrResponse(response));
+      return withZoneHeaders(request, withCacheHeaders(request, await normalizeCatastrophicSsrResponse(response)));
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {

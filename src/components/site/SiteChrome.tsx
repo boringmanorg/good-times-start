@@ -2,6 +2,14 @@ import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { Menu, X } from "lucide-react";
 import { SITE_MODELS, STATUS_LABEL } from "@/lib/site-models";
+
+/** The website shows Restaurant POS only; other models are named once, in ComingUp (owner, 10 Dec 2026). */
+const SITE_LINKS = [
+  { href: "/restaurant-pos", label: "Restaurant POS" },
+  { href: "/#plans", label: "Pricing" },
+  { href: "/#status", label: "What\u2019s live" },
+];
+const UPCOMING = SITE_MODELS.filter((m) => m.status !== "live");
 import { cn } from "@/lib/utils";
 import { PUBLIC_PLANS } from "@/lib/plans";
 
@@ -21,6 +29,7 @@ export function SiteShell({ children, enquireHref = "/#plans" }: { children: Rea
       <AnnouncementBar />
       <SiteHeader enquireHref={enquireHref} />
       <main id="top">{children}</main>
+      <ComingUp />
       <SiteFooter />
     </div>
   );
@@ -45,30 +54,37 @@ function SiteHeader({ enquireHref }: { enquireHref: string }) {
           <img src={logo} alt="" width={34} height={34} className="rounded-[9px]" />
           <span><span className="font-brand block text-[24px] leading-none">XTSY POS</span><span className="block text-[10.5px] font-bold text-primary">POS by XTSY™</span></span>
         </Link>
-        <nav className="hidden items-center gap-6 text-sm font-semibold lg:flex" aria-label="POS models">
-          {SITE_MODELS.map((m) => (
-            <a key={m.id} href={m.path} className="hover:text-primary">{m.short}{m.status !== "live" ? <span className="ml-1 align-top text-[10px] font-bold text-primary">{m.status === "pilot" ? "Pilot" : "Soon"}</span> : null}</a>
-          ))}
-          <a href="/#plans" className="hover:text-primary">Pricing</a>
+        <nav className="hidden items-center gap-6 text-sm font-semibold lg:flex" aria-label="Website">
+          {SITE_LINKS.map((l) => <a key={l.href} href={l.href} className="hover:text-primary">{l.label}</a>)}
         </nav>
         <div className="flex items-center gap-2">
-          <a href={enquireHref} className="rounded-full bg-primary px-4 py-2 text-sm font-extrabold text-primary-foreground hover:opacity-90">See the plans</a>
+          <a href={enquireHref} className="whitespace-nowrap rounded-full bg-primary px-3 py-1.5 text-xs font-extrabold text-primary-foreground hover:opacity-90 sm:px-4 sm:py-2 sm:text-sm"><span className="sm:hidden">Plans</span><span className="hidden sm:inline">See the plans</span></a>
           <button type="button" className="grid size-10 place-items-center rounded-full ring-1 ring-[#1F2230]/15 lg:hidden" aria-expanded={open} aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((v) => !v)}>
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
         </div>
       </div>
       {open ? (
-        <nav className="border-t border-[#1F2230]/10 px-4 pb-4 lg:hidden" aria-label="POS models">
-          {SITE_MODELS.map((m) => (
-            <a key={m.id} href={m.path} className="flex items-center justify-between border-b border-[#1F2230]/10 py-3 font-semibold" onClick={() => setOpen(false)}>
-              {m.name}<span className="text-xs font-bold text-primary">{STATUS_LABEL[m.status]}</span>
-            </a>
-          ))}
-          <a href="/#plans" className="block py-3 font-semibold" onClick={() => setOpen(false)}>Pricing</a>
+        <nav className="border-t border-[#1F2230]/10 px-4 pb-4 lg:hidden" aria-label="Website">
+          {SITE_LINKS.map((l) => <a key={l.href} href={l.href} className="block border-b border-[#1F2230]/10 py-3 font-semibold last:border-b-0" onClick={() => setOpen(false)}>{l.label}</a>)}
         </nav>
       ) : null}
     </header>
+  );
+}
+
+/** The one place the other POS models are named: a small note above the footer. */
+function ComingUp() {
+  if (!UPCOMING.length) return null;
+  return (
+    <aside className="border-t border-[#1F2230]/10 bg-[#F1EBE1] px-4 py-4 text-sm" aria-label="Coming up">
+      <p className="mx-auto max-w-6xl text-muted-foreground">
+        <span className="font-bold text-foreground">Coming up at XTSY: </span>
+        {UPCOMING.map((m, i) => (
+          <span key={m.id}>{i ? ", " : ""}<a href={m.path} className="underline-offset-2 hover:text-foreground hover:underline">{m.name}</a>{m.status === "pilot" ? ` (${STATUS_LABEL.pilot.toLowerCase()})` : ""}</span>
+        ))}. Not open for subscription yet.
+      </p>
+    </aside>
   );
 }
 
@@ -118,20 +134,18 @@ function SiteFooter() {
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 text-sm sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <p className="font-brand text-3xl leading-none">XTSY POS</p>
-          <p className="mt-2 font-bold text-primary">Bill. Book. Check in. Repeat.</p>
+          <p className="mt-2 font-bold text-primary">Bill. Serve. Repeat.</p>
           <p className="mt-4 max-w-[34ch] text-muted-foreground">Made by XTSY Ventures Private Limited, a DPIIT-recognised startup from Coimbatore, Tamil Nadu.</p>
         </div>
         <div>
-          <p className="font-bold">POS models</p>
+          <p className="font-bold">Restaurant POS</p>
           <ul className="mt-3 space-y-2 text-muted-foreground">
-            {SITE_MODELS.map((m) => <li key={m.id}><a href={m.path} className="hover:text-foreground">{m.name}</a></li>)}
+            {SITE_LINKS.map((l) => <li key={l.href}><a href={l.href} className="hover:text-foreground">{l.label}</a></li>)}
           </ul>
         </div>
         <div>
           <p className="font-bold">XTSY</p>
           <ul className="mt-3 space-y-2 text-muted-foreground">
-            <li><a href="/#plans" className="hover:text-foreground">Pricing</a></li>
-            <li><a href="/#status" className="hover:text-foreground">What's live</a></li>
             <li><Link to="/tab-bistro/{-$sub}" className="hover:text-foreground">TAB Bistro by XTSY</Link></li>
             <li><a href="https://xtsy.one" target="_blank" rel="noreferrer" className="hover:text-foreground">xtsy.one</a></li>
           </ul>

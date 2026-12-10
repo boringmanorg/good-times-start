@@ -38,24 +38,20 @@ export const STATUS: { live: string[]; testing: { name: string; note: string }[]
     "Several outlets under one brand",
     "Billing without internet",
   ],
+  // Restaurant POS only (owner, 10 Dec 2026): the other models appear once, in the coming-up
+  // note above the footer (SiteChrome ComingUp), never here.
   testing: [
-    { name: "Hostel POS", note: "In its pilot: rates, bookings, front desk, housekeeping, reports and rate suggestions. More hostels join by invitation." },
-    { name: "Channel manager for booking sites", note: "Part of Hostel POS. The ZimmerStack connection is being set up; it doesn't send to booking sites yet." },
     { name: "Kitchen display screen", note: "Switched on by XTSY for restaurants that ask for it." },
   ],
-  next: [
-    { name: "Hotel POS", note: "Rate plans, one folio for rooms and restaurant, group bookings, several properties." },
-    { name: "Resort POS", note: "Stays, activities, packages and every outlet on one bill." },
-    { name: "Tourism POS", note: "Departures and seats, drivers, rentals, advances and GST bills." },
-  ],
+  next: [],
 };
 
 /** Questions and answers; prices come from the live plan list so they never drift. */
 export function faqFor(plans: PublicPlan[]): { q: string; a: string }[] {
   const priced = plans.filter((p) => p.price !== null).map((p) => `${p.name} ₹${p.price}`).join(", ");
   return [
-    { q: "What is XTSY POS?", a: "XTSY POS (also called POS by XTSY) is cloud-based installable software for restaurants: table and counter billing, kitchen order tickets, GST invoices, payments, supplier purchases and sales reports. Restaurant POS is live and in daily service. Hostel POS is in a pilot, and Hotel, Resort and Tourism POS have not launched yet." },
-    { q: "How much does a subscription cost?", a: `Restaurant POS has two plans, priced per outlet per month: ${priced}. Pay for a year in advance and two months are free (12 months for the price of 10). Basic covers everyday billing and service; Pro includes every feature. The other models have not launched, so they have no plans yet.` },
+    { q: "What is XTSY POS?", a: "XTSY POS (also called POS by XTSY) is cloud-based installable software for restaurants: table and counter billing, kitchen order tickets, GST invoices, payments, supplier purchases and sales reports. Restaurant POS is live and in daily service." },
+    { q: "How much does a subscription cost?", a: `Restaurant POS has two plans, priced per outlet per month: ${priced}. Pay for a year in advance and two months are free (12 months for the price of 10). Basic covers everyday billing and service; Pro includes every feature.` },
     { q: "How do I subscribe and pay?", a: "The XTSY team sets up each outlet and its logins and shares the payment details. There is no sign-up, enquiry form or online payment on this website. Plans renew monthly, or yearly with two months free, and you can move between Basic and Pro on request." },
     { q: "Can I change my plan later?", a: "Yes. Ask the XTSY team to move your outlet to the other plan. The change reaches every device at once and your records stay as they are." },
     { q: "Does it work without internet?", a: "Yes. Restaurant POS keeps billing and printing KOTs without internet, and syncs every device once the connection returns." },

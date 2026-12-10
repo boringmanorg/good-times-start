@@ -123,7 +123,7 @@ export function SignInScreen({ door }: { door: Door }) {
           <p className="mt-4 opacity-75">{app ? nameOf(app).for : info.pitchBody}</p>
         </div>
         <div className="flex items-center justify-between text-xs opacity-60">
-          <span>Other XTSY POS models: {otherLinks}</span>
+          <span>{others.length ? <>Other XTSY POS models: {otherLinks}</> : null}</span>
           <span>Made with <span role="img" aria-label="love" className="text-[#ff375f]">❤️</span> by XTSY</span>
         </div>
       </aside>

@@ -759,3 +759,9 @@ turned solid (orange text on solid orange, solid red alerts). Fixed at build tim
 - Checked in a clean install: tsc 0 errors, all tests pass, `vite build` succeeds. bun.lock was left for Lovable's sandbox to refresh (its tarball URLs point at Lovable's npm mirror).
 - jspdf stays on 4.2.1, the newest release (it fixed the March 2026 advisories); used only for the owner's GSTR-1 PDF export (gstr1-pdf.ts) from the outlet's own data.
 - public-origin.test.ts exempts site-boundary.test.ts, which names lovable hosts on purpose.
+
+## Website, phone and separation fixes (10 Dec 2026)
+- The public website is Restaurant POS only. Other models (Hostel/Hotel/Resort/Tourism) appear only once, in the small "Coming up at XTSY" note above the footer (SiteChrome ComingUp). Do not add them back to nav, homepage sections or FAQ.
+- Separation rule (src/lib/site-boundary.ts) is wired in src/server.ts: a cross-site navigation straight into a software-zone page gets a 303 to /restaurantpos; software and door zones get noindex + no-referrer headers.
+- "Go home" links in NotFound/error screens show only on the website zone; elsewhere a "Go back" button.
+- Dashboard hides the Swiggy & Zomato channel tile when it has 0 bills. Bottom-nav labels never truncate.

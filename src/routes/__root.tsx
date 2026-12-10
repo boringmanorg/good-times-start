@@ -14,12 +14,20 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "@/lib/auth-context";
 import { isPublicPath } from "@/lib/public-paths";
+import { homeLinkFor, zoneOf } from "@/lib/site-boundary";
+
+/** "Go home" only on the website: the software and the website never link to each other. */
+function useHomeLink() {
+  const loc = useRouterState({ select: (s) => ({ pathname: s.location.pathname, search: s.location.searchStr }) });
+  return homeLinkFor(zoneOf(loc.pathname, loc.search));
+}
 
 /** The staff layer (sync, printing, the POS frame) as its own chunk: public pages never download it. */
 const StaffLayer = lazy(() => import("@/components/StaffLayer"));
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
+  const home = useHomeLink();
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
@@ -29,12 +37,22 @@ function NotFoundComponent() {
           The page you're looking for doesn't exist or has been moved.
         </p>
         <div className="mt-6">
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
-          </a>
+          {home ? (
+            <a
+              href={home.href}
+              className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            >
+              {home.label}
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={() => window.history.back()}
+              className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            >
+              Go back
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -44,6 +62,7 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
+  const home = useHomeLink();
   useEffect(() => {
     if (isStaleChunkError(error) && reloadOnceForStaleChunk()) return;
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
@@ -56,7 +75,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           This page didn't load
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+          Something went wrong on our end. Try again, or refresh the page.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
@@ -68,12 +87,14 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           >
             Try again
           </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Go home
-          </a>
+          {home ? (
+            <a
+              href={home.href}
+              className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            >
+              {home.label}
+            </a>
+          ) : null}
         </div>
       </div>
     </div>

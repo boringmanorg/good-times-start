@@ -8,13 +8,12 @@ import { PUBLIC_PLANS } from "@/lib/plans";
 import { loadCatalogue, plansByModelFrom, priceRange, publicPlansFrom } from "@/lib/public-plans";
 import { SITE_DESCRIPTION, SITE_TITLE, faqFor } from "@/lib/site-content";
 import { siteUrl } from "@/lib/site-config";
-import { SITE_MODELS, STATUS_LABEL } from "@/lib/site-models";
-import { cn } from "@/lib/utils";
+import { SITE_MODELS } from "@/lib/site-models";
 
 /*
  * The XTSY POS home page: Restaurant POS first (the only model launched), in the xtsy.one look.
  * Showcase only: no sign-in, no payments, no database writes. Models not yet launched are listed
- * once, near the end, with their status.
+ * once, in the small coming-up note above the footer (SiteChrome ComingUp).
  */
 export const Route = createFileRoute("/homepage")({
   // Prices come from the plans catalogue, so a price changed in the console shows here at once.
@@ -31,7 +30,7 @@ export const Route = createFileRoute("/homepage")({
         { "@type": "SoftwareApplication", name: "XTSY POS", alternateName: "POS by XTSY", applicationCategory: "BusinessApplication",
           operatingSystem: "Web, Windows, macOS, Android, iOS", description: SITE_DESCRIPTION, url,
           offers: { "@type": "AggregateOffer", priceCurrency: "INR", lowPrice: range.low, highPrice: range.high, offerCount: range.count } },
-        { "@type": "ItemList", name: "XTSY POS models", itemListElement: SITE_MODELS.map((m, i) => ({ "@type": "ListItem", position: i + 1, name: m.name, url: `${url.replace(/\/$/, "")}${m.path}` })) },
+        { "@type": "ItemList", name: "XTSY POS", itemListElement: SITE_MODELS.filter((m) => m.status === "live").map((m, i) => ({ "@type": "ListItem", position: i + 1, name: m.name, url: `${url.replace(/\/$/, "")}${m.path}` })) },
         { "@type": "FAQPage", mainEntity: faqFor(restaurant).map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
       ],
     };
@@ -98,7 +97,6 @@ function HomePage() {
   const plansByModel = plansByModelFrom(rows);
   const restaurant = plansByModel["Restaurant POS"] ?? PUBLIC_PLANS;
   const range = priceRange(restaurant);
-  const upcoming = SITE_MODELS.filter((m) => m.status !== "live");
   return (
     <SiteShell>
       <section className="px-4 pb-14 pt-10 md:pb-20 md:pt-16">
@@ -181,19 +179,6 @@ function HomePage() {
 
       <SiteSection id="status" eyebrow="Updated December 2026" title="What is live today" intro="Live means restaurants use it in service now. Nothing is offered before it works.">
         <StatusBoard />
-      </SiteSection>
-
-      <SiteSection id="models" eyebrow="Not launched yet" title="Also in development at XTSY" tone="sand" intro="Restaurant POS is the only model available today. The models below are being built and are not open for subscription.">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {upcoming.map((m) => (
-            <a key={m.id} href={m.path} className="group flex flex-col rounded-3xl bg-white p-5 ring-1 ring-[#1F2230]/10 transition-colors hover:ring-[#1F2230]/40">
-              <span className={cn("self-start rounded-full px-2.5 py-0.5 text-[11px] font-bold", m.status === "pilot" ? "bg-primary text-primary-foreground" : "bg-[#1F2230]/10")}>{STATUS_LABEL[m.status]}</span>
-              <h3 className="mt-3 text-3xl leading-none" style={{ fontFamily: "var(--font-brand)" }}>{m.name}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{m.for}</p>
-              <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-bold group-hover:underline">{m.status === "pilot" ? "About the pilot" : "What is planned"}<ArrowRight className="size-4" /></span>
-            </a>
-          ))}
-        </div>
       </SiteSection>
 
       <SiteSection eyebrow="Questions" title="Before you subscribe"><Faq items={faqFor(restaurant)} /></SiteSection>

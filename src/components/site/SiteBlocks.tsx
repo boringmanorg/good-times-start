@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 /** Where every model stands today. Only what has shipped is under Live. */
 export function StatusBoard() {
   return (
-    <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr_1fr]">
+    <div className={cn("grid gap-10", STATUS.next.length ? "lg:grid-cols-[1.4fr_1fr_1fr]" : "lg:grid-cols-[2fr_1fr]")}>
       <div>
         <h3 className="flex items-center gap-2 text-lg font-extrabold"><span className="size-2.5 rounded-full bg-[#2F4A3F]" aria-hidden="true" />Live now</h3>
         <ul className="mt-4 grid gap-x-6 gap-y-2.5 text-sm sm:grid-cols-2">
@@ -13,7 +13,7 @@ export function StatusBoard() {
         </ul>
       </div>
       <StatusList title="Being tested" dot="bg-[#C98A1B]" items={STATUS.testing} />
-      <StatusList title="Coming next" dot="bg-primary" items={STATUS.next} />
+      {STATUS.next.length ? <StatusList title="Coming next" dot="bg-primary" items={STATUS.next} /> : null}
     </div>
   );
 }
