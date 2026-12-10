@@ -1,6 +1,6 @@
-import { ArrowRight, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import type { PublicPlan } from "@/lib/plans";
-import { SITE_MODELS, STATUS_LABEL, type SiteModel } from "@/lib/site-models";
+import { STATUS_LABEL, type SiteModel } from "@/lib/site-models";
 import { cn } from "@/lib/utils";
 import { siteImageUrl } from "@/lib/site-media";
 import { DemoTheatre } from "./DemoTheatre";
@@ -80,19 +80,7 @@ export function ModelPage({ model, plansByModel }: { model: SiteModel; plansByMo
 
       <SiteSection eyebrow="Questions" title={`About ${model.name}`} tone="sand"><Faq items={model.faq} /></SiteSection>
 
-      <SiteSection eyebrow="One XTSY" title="The other POS models" tone="sand">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {SITE_MODELS.filter((m) => m.id !== model.id).map((m) => (
-            <a key={m.id} href={m.path} className="group rounded-2xl bg-white p-5 ring-1 ring-[#1F2230]/10 hover:ring-primary">
-              <p className="text-xs font-bold text-primary">{STATUS_LABEL[m.status]}</p>
-              <p className="font-brand mt-1 text-2xl leading-none">{m.name}</p>
-              <p className="mt-2 text-sm text-muted-foreground">{m.line}</p>
-              <span className="mt-3 inline-flex items-center gap-1 text-sm font-bold group-hover:text-primary">Explore<ArrowRight className="size-4" /></span>
-            </a>
-          ))}
-        </div>
-      </SiteSection>
-
+      {/* No "other POS models" block (owner, 10 Dec 2026): the website is Restaurant POS only; the others are named once in the footer note. */}
       {model.status === "live" ? <ClosingCta title="Your next bill is waiting." text="Two plans: Basic for one outlet, Pro for every feature and several outlets. The XTSY team sets it up and you bill the same week." href="#plans" label="See the plans" /> : <ClosingCta title="Restaurant POS is live today." text="Running a restaurant, café or cloud kitchen? Restaurant POS is ready now." href="/restaurant-pos" label="See Restaurant POS" />}
     </SiteShell>
   );
