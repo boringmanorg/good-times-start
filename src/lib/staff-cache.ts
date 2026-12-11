@@ -4,6 +4,8 @@
  *  - roles come only from the cloud-signed grant stored beside the person (staff-grant.ts); a
  *    role edited in the browser's storage, or a copy with no grant, is not used;
  *  - a grant is trusted for GRANT_DAYS after the cloud issued it;
+ *  - only POS Billdesk opens on a remembered sign-in before the cloud confirms it (it is the one
+ *    app that bills offline); POS Manager and Waiter Pro wait for the cloud's answer;
  *  - when the cloud says the person no longer belongs to any restaurant, the device's copy of
  *    the restaurant's data is cleared (unless something on it is still waiting for the cloud).
  */
@@ -54,6 +56,11 @@ export const RECHECK_CONFIRMED_MS = 30 * 60_000;
 export function recheckDue(confirmed: boolean, sinceConfirmedMs: number, online: boolean): boolean {
   if (!online) return false;
   return !confirmed || sinceConfirmedMs >= RECHECK_CONFIRMED_MS;
+}
+
+/** Pure (tested): whether this app may open on the remembered sign-in before the cloud confirms it. */
+export function opensWithoutCloud(app: "manager" | "pos" | "waiter"): boolean {
+  return app === "pos";
 }
 
 export function readCachedStaff(id: string): SignedInStaff | null {

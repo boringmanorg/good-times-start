@@ -2,7 +2,6 @@
 
 ## Two selected security findings — 11 Dec 2026
 - [x] Move TAB Bistro recipes and ingredient costs to server-only data; both import paths require confirmed TAB Bistro owner/manager membership.
-- [ ] Immediate withdrawal of offline access needs the owner's decision: requiring an online access check would prevent offline reopening on every counter; preserve the current offline flow until approved.
 
 ## Seven selected security findings — 10 Dec 2026
 - [x] Protect WhatsApp audience spreadsheet phone cells from formula evaluation; regression test added.
@@ -210,6 +209,6 @@
 - [x] Blocked or waiting terminals can no longer change records (push must name its terminal; rule saved, applies on push to GitHub).
 - [x] Payment screenshots open only for owner, manager, cashier and captain.
 - [x] Remembered sign-in lasts 3 days without the cloud (was 7); an open app re-checks it every minute until the cloud answers, then every 30 min; a removed login clears the device.
-- [ ] Open (owner decides): a removed login on a device kept offline can still open saved bills for up to 3 days. Closing it means no reopening without internet.
+- [x] POS Manager and Waiter Pro no longer open on a remembered sign-in until the cloud confirms it; only POS Billdesk opens offline (owner's rule: only Billdesk bills offline). Accepted remainder: a removed login at a Billdesk counter kept offline, up to 3 days.
 - [x] Roles on the device come only from a cloud-signed grant; an edited role is rejected.
 - [ ] Not yet checked with a real sign-in on a counter (needs a staff password); verify offline start after publishing.

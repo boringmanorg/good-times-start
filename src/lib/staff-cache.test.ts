@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { membershipWithdrawn, recheckDue, RECHECK_CONFIRMED_MS, staffFromCache } from "./staff-cache";
+import { membershipWithdrawn, opensWithoutCloud, recheckDue, RECHECK_CONFIRMED_MS, staffFromCache } from "./staff-cache";
 import { GRANT_DAYS, GRANT_PUBLIC_KEY, rolesFromGrant } from "./staff-grant";
 import { grantPublicKey, signGrantWith } from "./staff-grant.server";
 import type { SignedInStaff } from "./staff";
@@ -72,5 +72,13 @@ describe("asking the cloud again about a remembered sign-in", () => {
   });
   it("trusts a remembered sign-in for 3 days without the cloud", () => {
     expect(GRANT_DAYS).toBe(3);
+  });
+});
+
+describe("opening before the cloud confirms the sign-in", () => {
+  it("is for POS Billdesk only", () => {
+    expect(opensWithoutCloud("pos")).toBe(true);
+    expect(opensWithoutCloud("manager")).toBe(false);
+    expect(opensWithoutCloud("waiter")).toBe(false);
   });
 });

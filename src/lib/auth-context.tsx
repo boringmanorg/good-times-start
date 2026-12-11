@@ -3,7 +3,9 @@ import { supabase } from "@/lib/supabase-app";
 import { loginForEmail, type LoginRow } from "./staff-login-logic";
 import { AuthContext, type Membership, type SignedInStaff } from "./staff";
 import { chosenOutlet, pickActive } from "./active-outlet";
-import { clearAfterWithdrawal, membershipWithdrawn, readCachedStaff, recheckDue, storedGrant, writeCachedStaff } from "./staff-cache";
+import { clearAfterWithdrawal, membershipWithdrawn, opensWithoutCloud, readCachedStaff, recheckDue, storedGrant, writeCachedStaff } from "./staff-cache";
+import { appFromLocation, appsFor } from "./staff-login-logic";
+import { getChosenApp } from "./app-mode";
 import { getStaffGrant } from "./staff-grant.functions";
 import type { StaffGrant } from "./staff-grant";
 
@@ -29,6 +31,12 @@ function modelOfBranding(branding: unknown): string | undefined {
 /** The cloud-signed roles to keep beside the remembered person; the last one when a new one can't be fetched. */
 async function freshGrant(): Promise<StaffGrant | null> {
   try { return await withTimeout(getStaffGrant(), 8000); } catch { return storedGrant(); }
+}
+
+/** Whether this window's app may open on the remembered sign-in before the cloud answers (POS Billdesk only). */
+function offlineStartAllowed(cached: SignedInStaff): boolean {
+  const app = appFromLocation(window.location.pathname, window.location.search) ?? getChosenApp() ?? appsFor(cached.login ?? null, cached.role)[0] ?? "pos";
+  return opensWithoutCloud(app);
 }
 
 async function resolveStaff(id: string, email: string): Promise<SignedInStaff> {
@@ -65,6 +73,8 @@ async function resolveStaff(id: string, email: string): Promise<SignedInStaff> {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SignedInStaff | null>(null);
   const [loading, setLoading] = useState(true);
+  // POS Manager or Waiter Pro opened with a remembered sign-in the cloud has not confirmed yet.
+  const [needsInternet, setNeedsInternet] = useState(false);
   // Whether the cloud has confirmed this sign-in since the app opened, and when it last did.
   const confirmed = useRef(false);
   const confirmedAt = useRef(0);
@@ -75,19 +85,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // The session is stored on the device: no network needed to know who's signed in.
     const { data } = await supabase.auth.getSession();
     const session = data.session;
-    if (!session) { confirmed.current = false; setUser(null); setLoading(false); return; }
+    if (!session) { confirmed.current = false; setNeedsInternet(false); setUser(null); setLoading(false); return; }
     const cached = readCachedStaff(session.user.id);
-    if (cached) { keep(cached); setLoading(false); }
+    // Only POS Billdesk opens before the cloud answers; the other apps wait for it.
+    const held = !!cached && !confirmed.current && !offlineStartAllowed(cached);
+    if (cached && !held) { keep(cached); setLoading(false); }
     try {
       const fresh = await withTimeout(resolveStaff(session.user.id, session.user.email ?? ""), 8000);
       // The cloud says this person no longer belongs anywhere: the restaurant's data leaves the device.
       if (membershipWithdrawn(cached, fresh)) await clearAfterWithdrawal();
       confirmed.current = true;
       confirmedAt.current = Date.now();
+      setNeedsInternet(false);
       keep(fresh);
       setLoading(false);
       writeCachedStaff(fresh, await freshGrant());
     } catch {
+      // Held apps stay on the loading screen (nothing redirects) with a note that they need the internet.
+      if (held) { setNeedsInternet(true); return; }
       // Offline or slow: keep the remembered role (re-checked until the cloud answers, see below).
       // A first sign-in on a new device needs the internet once. A screen already open is left alone.
       if (!cached) setUser((u) => u ?? { id: session.user.id, email: session.user.email ?? "", displayName: session.user.email?.split("@")[0] ?? "Staff", role: "unknown", restaurantId: null, restaurantName: "", memberships: [], login: loginForEmail(session.user.email), loginRow: null });
@@ -120,17 +135,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // A fresh sign-in: hold staff screens on "loading" until we know who this is,
       // so they never mistake "signing in" for "signed out" and bounce back to the login page.
       const cached = readCachedStaff(session.user.id);
-      if (event === "SIGNED_IN" && active) { if (cached) setUser(cached); else setLoading(true); }
+      const held = !!cached && !confirmed.current && !offlineStartAllowed(cached);
+      if (event === "SIGNED_IN" && active) { if (cached && !held) setUser(cached); else setLoading(true); }
       void resolveStaff(session.user.id, session.user.email ?? "").then(async (resolved) => {
         if (membershipWithdrawn(cached, resolved)) await clearAfterWithdrawal();
         confirmed.current = true;
         confirmedAt.current = Date.now();
         void freshGrant().then((grant) => writeCachedStaff(resolved, grant));
-        if (active) setUser(resolved);
+        if (active) { setNeedsInternet(false); setUser(resolved); }
       }).catch(() => {
+        if (held) { if (active) setNeedsInternet(true); return; }
         // Offline: keep what we have, or a minimal signed-in person.
         if (active && !cached) setUser((u) => u ?? { id: session.user.id, email: session.user.email ?? "", displayName: session.user.email?.split("@")[0] ?? "Staff", role: "unknown", restaurantId: null, restaurantName: "", memberships: [], login: loginForEmail(session.user.email), loginRow: null });
-      }).finally(() => { if (active) setLoading(false); });
+      }).finally(() => { if (active && !(held && !confirmed.current)) setLoading(false); });
     });
     void load().catch(() => { if (active) setLoading(false); });
     return () => {
@@ -142,6 +159,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider value={{ user, loading, refresh: load }}>
       {children}
+      {needsInternet && loading ? (
+        <div role="alert" className="fixed inset-0 z-[200] grid place-items-center bg-background p-6 text-center text-foreground">
+          <div className="max-w-sm space-y-3">
+            <h1 className="text-2xl">This screen needs the internet to open</h1>
+            <p className="text-sm text-muted-foreground">We couldn't reach the cloud to check this sign-in. It opens by itself when the connection is back. Only POS Billdesk opens without the internet.</p>
+            <button type="button" className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground" onClick={() => { void load().catch(() => undefined); }}>Try again</button>
+          </div>
+        </div>
+      ) : null}
     </AuthContext.Provider>
   );
 }
