@@ -30,6 +30,8 @@ export interface PrintOptions {
   subline: string;
   /** A current offer to feature on posters and standees. */
   offer?: string;
+  /** Outlet address, printed under the name (not on small stickers). */
+  address?: string;
   /** Look of the print: "noir" (black and gold), "xtsy" (pines and night sky, xtsy.one palette) or "classic" (brand colour bar). */
   theme?: PrintTheme;
 }
@@ -81,7 +83,7 @@ function qrBlock(card: PrintCard, logo: string, size: string): string {
 
 function face(card: PrintCard, o: PrintOptions, logo: string, qrSize: string): string {
   return `
-    <div class="brandbar">${logo ? `<img class="logo" src="${logo}" alt="" />` : ""}<div><div class="name">${escapeHtml(o.restaurant)}</div>${o.brand.tagline ? `<div class="tag">${escapeHtml(o.brand.tagline)}</div>` : ""}</div></div>
+    <div class="brandbar">${logo ? `<img class="logo" src="${logo}" alt="" />` : ""}<div><div class="name">${escapeHtml(o.restaurant)}</div>${o.brand.tagline ? `<div class="tag">${escapeHtml(o.brand.tagline)}</div>` : ""}${o.address ? `<div class="addr">${escapeHtml(o.address)}</div>` : ""}</div></div>
     <div class="body">
       <div class="headline">${escapeHtml(o.headline)}</div>
       ${qrBlock(card, logo, qrSize)}
@@ -124,6 +126,7 @@ export function buildPrintSheet(design: PrintDesign, cards: PrintCard[], o: Prin
     pages = `<div class="standees">${cards.map((c) => `<div class="standee">${face(c, o, logo, "62mm")}${o.offer ? `<div class="offer small">${escapeHtml(o.offer)}</div>` : ""}</div>`).join("")}</div>`;
   }
   return `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(o.restaurant)} QR codes</title><style>
+  .addr { font-size: 8pt; line-height: 1.25; opacity: .85; margin-top: 1mm; } .poster .addr { font-size: 12pt; } .sticker .addr { display: none; }
   @page { size: A4; margin: 0; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: Figtree, "Helvetica Neue", Arial, sans-serif; color: ${INK}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -201,7 +204,7 @@ function stars(): string {
 
 function xtSky(o: PrintOptions, logo: string, big = false): string {
   return `<div class="sky${big ? " big" : ""}">${stars()}
-    <div class="brand">${logo ? `<img class="xlogo" src="${logo}" alt="" />` : ""}<div>${o.brand.tagline ? `<div class="xtag">${escapeHtml(o.brand.tagline)}</div>` : ""}<div class="xname">${brandName(o.restaurant)}</div></div></div>
+    <div class="brand">${logo ? `<img class="xlogo" src="${logo}" alt="" />` : ""}<div>${o.brand.tagline ? `<div class="xtag">${escapeHtml(o.brand.tagline)}</div>` : ""}<div class="xname">${brandName(o.restaurant)}</div>${o.address ? `<div class="addr">${escapeHtml(o.address)}</div>` : ""}</div></div>
     ${pines(XT.sand, XT.pine)}</div>`;
 }
 
@@ -262,6 +265,7 @@ function buildXtsySheet(design: PrintDesign, cards: PrintCard[], o: PrintOptions
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Staatliches&display=swap" rel="stylesheet">
 <style>
+  .addr { font-size: 8pt; line-height: 1.25; opacity: .85; margin-top: 1mm; } .poster .addr { font-size: 12pt; } .sticker .addr { display: none; }
   @page { size: A4; margin: 0; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: Manrope, "Helvetica Neue", Arial, sans-serif; color: ${XT.ink}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -340,6 +344,7 @@ function noirFace(card: PrintCard, o: PrintOptions, logo: string, qrSize: string
   const handles = [handleFrom(o.brand.links?.instagram), o.brand.whatsapp ? `WhatsApp +${o.brand.whatsapp}` : ""].filter(Boolean);
   return `<div class="nname">${escapeHtml(name)}</div>
     ${by ? `<div class="nby">${escapeHtml(by)}</div>` : ""}
+    ${o.address ? `<div class="addr">${escapeHtml(o.address)}</div>` : ""}
     <div class="nqr" style="width:${qrSize};height:${qrSize}"><img class="code" src="${card.qr}" alt="" />${logo ? `<span class="badge"><img src="${logo}" alt="" /></span>` : ""}</div>
     <div class="nhead">${escapeHtml(o.headline)}</div>
     ${o.subline ? `<div class="nsub">${escapeHtml(o.subline)}</div>` : ""}
@@ -360,6 +365,7 @@ function buildNoirSheet(design: PrintDesign, cards: PrintCard[], o: PrintOptions
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=Staatliches&display=swap" rel="stylesheet">
 <style>
+  .addr { font-size: 8pt; line-height: 1.25; opacity: .85; margin-top: 1mm; } .poster .addr { font-size: 12pt; } .sticker .addr { display: none; }
   @page { size: A4; margin: 0; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: Manrope, "Helvetica Neue", Arial, sans-serif; background: ${NOIR.white}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }

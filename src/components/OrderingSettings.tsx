@@ -20,6 +20,7 @@ import { orderPageUrl } from "@/lib/guest-order-logic";
 import { hasFeature, slugError, type OrderingConfig } from "@/lib/saas-logic";
 import { useRestaurantSettings } from "@/lib/use-settings";
 import { bookingUrl } from "@/lib/reservations";
+import { QrCardDownload } from "./QrCardDownload";
 
 const inputClass = "mt-1 w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm disabled:bg-secondary disabled:text-muted-foreground";
 
@@ -35,13 +36,14 @@ function Row({ title, hint, children }: { title: string; hint?: string; children
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
 
 /** An A4 sheet of table cards, each with its QR code, printed from its own window. */
-async function printTableCards(restaurant: string, cards: { label: string; section: string; url: string }[]) {
+async function printTableCards(restaurant: string, cards: { label: string; section: string; url: string }[], address = "") {
   const images = await Promise.all(cards.map((c) => QRCode.toDataURL(c.url, { width: 360, margin: 1, errorCorrectionLevel: "M" })));
   const win = window.open("", "_blank", "width=900,height=1000");
   if (!win) { toast.error("Allow pop-ups for this site to print the QR cards"); return; }
   const body = cards.map((c, i) => `
     <div class="card">
       <div class="name">${escapeHtml(restaurant)}</div>
+      ${address ? `<div class="addr">${escapeHtml(address)}</div>` : ""}
       <img src="${images[i]}" alt="" />
       <div class="table">${escapeHtml(placeName(c.label))}</div>
       <div class="hint">Scan to see the menu and order</div>
@@ -52,6 +54,7 @@ async function printTableCards(restaurant: string, cards: { label: string; secti
     .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8mm; }
     .card { border: 1.5px solid #17352e; border-radius: 6mm; padding: 6mm; text-align: center; break-inside: avoid; }
     .name { font-weight: 800; font-size: 14pt; }
+    .addr { font-size: 8pt; color: #555; margin-top: 1mm; }
     img { width: 58mm; height: 58mm; margin: 4mm auto; display: block; }
     .table { font-weight: 800; font-size: 22pt; }
     .hint { font-size: 10pt; margin-top: 2mm; color: #5b6f69; }
@@ -155,7 +158,7 @@ export function OrderingSettings({ className, ref, ...props }: OrderingSettingsP
           <div className="min-w-0 space-y-3"><p className="break-all text-sm text-muted-foreground">{reservationUrl}</p><div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => void copy(reservationUrl)}><Copy />Copy booking link</Button>
             <Button variant="outline" size="sm" asChild><Link to="/book/$slug" params={{ slug: savedSlug }}><ExternalLink />Open reservations</Link></Button>
-            {bookingQr ? <Button variant="outline" size="sm" asChild><a href={bookingQr} download="guest-reservation-qr.png"><QrCode />Download QR</a></Button> : null}
+            <QrCardDownload url={reservationUrl} slug={savedSlug} text={{ name: settings.name || view.outlet.name, address: settings.address ?? "", headline: "Scan to book a table", subline: "Book · We confirm · See you soon" }} defaultSize="a5" />
           </div><p className="text-sm text-muted-foreground">{view.outlet.ordering?.table ? "Reservations open · staff confirmation required" : "Enable QR ordering at tables to open reservations"}</p></div>
         </div>
       </section> : null}
@@ -240,7 +243,7 @@ export function OrderingSettings({ className, ref, ...props }: OrderingSettingsP
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" onClick={() => void copy(qrUrl)}><Copy />Copy link</Button>
                 <Button size="sm" variant="outline" asChild><a href={qrUrl} target="_blank" rel="noreferrer"><ExternalLink />Open</a></Button>
-                {qr ? <Button size="sm" variant="outline" asChild><a href={qr} download={`${savedSlug}-${selectedTable || "pickup"}-qr.png`}><QrCode />Download QR</a></Button> : null}
+                <QrCardDownload url={qrUrl} slug={savedSlug} text={{ name: settings.name || view.outlet.name, address: settings.address ?? "", headline: selectedTable ? "Scan to order" : "Order takeaway or delivery", label: selectedTable ? placeName(tables.find((t) => t.id === selectedTable)?.label ?? "") : "", subline: "Scan · Order · Pay" }} defaultSize={selectedTable ? "tent" : "a5"} />
               </div>
             </div>
             <div className="sm:col-span-2">
@@ -248,7 +251,7 @@ export function OrderingSettings({ className, ref, ...props }: OrderingSettingsP
                 <p className="text-sm font-semibold">Table QR codes ({tables.length})</p>
                 <Button size="sm" disabled={!tables.length} onClick={() => void printTableCards(settings.name || view.outlet.name,
                   [...tables].sort((a, b) => a.section.localeCompare(b.section) || a.label.localeCompare(b.label, undefined, { numeric: true }))
-                    .map((t) => ({ label: t.label, section: t.section, url: orderPageUrl(origin, savedSlug, t.id) })))}><Printer />Print table cards (A4)</Button>
+                    .map((t) => ({ label: t.label, section: t.section, url: orderPageUrl(origin, savedSlug, t.id) })), settings.address ?? "")}><Printer />Print table cards (A4)</Button>
               </div>
               {tables.length ? (
                 <ul className="mt-2 flex flex-wrap gap-1.5">

@@ -4,6 +4,7 @@ import { DemoVideo } from "@/components/site/DemoVideo";
 import { PlanBuilder } from "@/components/site/PlanBuilder";
 import { Faq, StatusBoard } from "@/components/site/SiteBlocks";
 import { ClosingCta, SiteSection, SiteShell, Ticker } from "@/components/site/SiteChrome";
+import { ReferralOffer, ShareBar } from "@/components/site/SpreadBlocks";
 import { PUBLIC_PLANS } from "@/lib/plans";
 import { STATIC_CATALOGUE, plansByModelFrom, priceRange, publicPlansFrom } from "@/lib/public-plans";
 import { SITE_DESCRIPTION, SITE_TITLE, faqFor } from "@/lib/site-content";
@@ -187,6 +188,10 @@ function HomePage() {
           <a href={RENEW_GUIDE_PATH} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-6 font-extrabold text-primary-foreground hover:opacity-90">Before you renew: the checklist<ArrowRight className="size-4" /></a>
           {SWITCH_PAGES.map((p) => <a key={p.path} href={p.path} className="inline-flex min-h-12 items-center rounded-full px-5 font-bold ring-1 ring-[#1F2230]/20 hover:bg-white">From {p.from}</a>)}
         </div>
+      </SiteSection>
+
+      <SiteSection id="refer" eyebrow="Refer and save" title="Know another outlet owner?">
+        <div className="space-y-6"><ReferralOffer /><ShareBar path="/" text="XTSY POS: restaurant billing and management software, works offline" /></div>
       </SiteSection>
 
       <SiteSection eyebrow="Getting started" title="From subscription to first bill">

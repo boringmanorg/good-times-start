@@ -7,6 +7,7 @@ import { DemoTheatre } from "./DemoTheatre";
 import { DemoVideo } from "./DemoVideo";
 import { Faq } from "./SiteBlocks";
 import { ClosingCta, SiteSection, SiteShell, Ticker } from "./SiteChrome";
+import { ReferralOffer, ShareBar } from "./SpreadBlocks";
 import { PlanBills, PlanComparison } from "./SitePlans";
 import { choosePlanMessage, whatsappLink, type Billing } from "@/lib/plans";
 import { useState } from "react";
@@ -49,7 +50,7 @@ export function ModelPage({ model, plansByModel }: { model: SiteModel; plansByMo
       </SiteSection>
 
       {model.id === "restaurant_pos" ? (
-        <SiteSection eyebrow="Recorded on the real app" title="Watch it work" intro="Real screens, recorded with TAB Bistro's menu. The owner's screens use sample figures, marked Demo data." tone="sand">
+        <SiteSection id="demos" eyebrow="Recorded on the real app" title="Watch it work" intro="Real screens, recorded with TAB Bistro's menu. The owner's screens use sample figures, marked Demo data." tone="sand">
           <DemoTheatre start="waiter" />
         </SiteSection>
       ) : null}
@@ -76,6 +77,8 @@ export function ModelPage({ model, plansByModel }: { model: SiteModel; plansByMo
           <p className="max-w-[40rem] text-muted-foreground">{model.status === "pilot" ? `${model.name} runs by invitation at pilot properties. There are no subscription plans for it yet.` : `${model.name} isn't on sale yet, so it has no subscription plans.`}</p>
         </SiteSection>
       )}
+
+      {model.status === "live" ? <SiteSection eyebrow="Spread the word" title="Know another outlet owner?"><div className="space-y-6"><ReferralOffer /><ShareBar text={`${model.name} by XTSY POS`} /></div></SiteSection> : null}
 
       <SiteSection eyebrow="Questions" title={`About ${model.name}`} tone="sand"><Faq items={model.faq} /></SiteSection>
 

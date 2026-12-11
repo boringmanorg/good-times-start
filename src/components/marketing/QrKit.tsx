@@ -3,7 +3,7 @@ import { placeName } from "@/lib/table-logic";
 import { Link } from "@tanstack/react-router";
 import { useLiveQuery } from "dexie-react-hooks";
 import QRCode from "qrcode";
-import { BedDouble, Check, Copy, Download, Globe, LayoutGrid, Printer, QrCode, Store, UtensilsCrossed } from "lucide-react";
+import { BedDouble, Check, Copy, Globe, LayoutGrid, Printer, QrCode, Store, UtensilsCrossed } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dropdown } from "@/components/Dropdown";
@@ -15,6 +15,8 @@ import { isRoomSection, roomLabel } from "@/lib/room-logic";
 import type { OrderingConfig } from "@/lib/saas-logic";
 import { cn } from "@/lib/utils";
 import { GUEST_ORDER_ORIGIN } from "@/lib/qr-ordering";
+import { QrCardDownload } from "@/components/QrCardDownload";
+import { useRestaurantSettings } from "@/lib/use-settings";
 
 const input = "mt-1 w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm";
 const HEADLINES: Record<PrintDesign, string> = { tent: "Scan to order", sticker: "Scan to order", poster: "Order from your phone", standee: "Order ahead, skip the queue" };
@@ -26,6 +28,7 @@ async function qrImage(url: string, brand: Branding, width = 720) {
 }
 
 export function QrKit({ slug, restaurantName, brand, ordering }: { slug: string; restaurantName: string; brand: Branding; ordering: OrderingConfig }) {
+  const address = useRestaurantSettings().address ?? "";
   // Printed and shared links always use the live site, never the editor preview or this device.
   const origin = GUEST_ORDER_ORIGIN;
   const tables = useLiveQuery(() => getDb().restTables.toArray(), [], []);
@@ -73,7 +76,7 @@ export function QrKit({ slug, restaurantName, brand, ordering }: { slug: string;
       const targets = meta.perTable ? chosen.map((t) => ({ label: isRoomSection(t.section) ? roomLabel(t, ordering.rooms) : placeName(t.label), url: linkFor(t.id) })) : Array.from({ length: meta.perSheet }, () => ({ label: "", url: shareUrl }));
       if (!targets.length) { toast.error("Choose at least one table"); return; }
       const cards: PrintCard[] = await Promise.all(targets.map(async (t) => ({ ...t, qr: await qrImage(t.url, brand) })));
-      const html = buildPrintSheet(design, cards, { restaurant: restaurantName, brand, headline: headline.trim() || HEADLINES[design], subline: subline.trim(), theme, ...(offer ? { offer } : {}) });
+      const html = buildPrintSheet(design, cards, { restaurant: restaurantName, address, brand, headline: headline.trim() || HEADLINES[design], subline: subline.trim(), theme, ...(offer ? { offer } : {}) });
       const win = window.open("", "_blank", "width=900,height=1000");
       if (!win) { toast.error("Allow pop-ups for this site to print"); return; }
       win.document.write(html);
@@ -83,13 +86,6 @@ export function QrKit({ slug, restaurantName, brand, ordering }: { slug: string;
     } finally {
       setBusy(false);
     }
-  };
-  const download = async () => {
-    const data = await qrImage(shareUrl, brand, 1080);
-    const a = document.createElement("a");
-    a.href = data;
-    a.download = `${slug}-qr-${source}.png`;
-    a.click();
   };
   const copy = async () => {
     try { await navigator.clipboard.writeText(shareUrl); toast.success("Link copied"); } catch { toast.error("Couldn't copy. Select the link and copy it."); }
@@ -197,9 +193,9 @@ export function QrKit({ slug, restaurantName, brand, ordering }: { slug: string;
             <p className="mt-3 break-all rounded-lg bg-secondary px-2 py-1.5 text-[11px]">{shareUrl}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => void copy()}><Copy />Copy link</Button>
-              <Button size="sm" variant="outline" onClick={() => void download()}><Download />PNG</Button>
             </div>
-            <p className="mt-2 text-xs text-muted-foreground">Use the PNG in Instagram stories, Google posts or WhatsApp status.</p>
+            <div className="mt-2"><QrCardDownload url={shareUrl} slug={`${slug}-${source}`} text={{ name: restaurantName, address, headline: headline.trim() || HEADLINES[design], subline: subline.trim() }} accent={brand.color || undefined} defaultSize="social" /></div>
+            <p className="mt-2 text-xs text-muted-foreground">WhatsApp / Instagram size for stories and status; A4 and A5 to print. Every card carries your name and address.</p>
           </> : null}
         </aside>
       </div>
@@ -212,6 +208,7 @@ export function QrKit({ slug, restaurantName, brand, ordering }: { slug: string;
  * table is shown) and one public QR to share anywhere (book a table, dine in, takeaway, delivery).
  */
 function EntryQrCodes({ slug, restaurantName, brand, theme, urls }: { slug: string; restaurantName: string; brand: Branding; theme: PrintTheme; urls: { inhouse: string; public: string } }) {
+  const address = useRestaurantSettings().address ?? "";
   const items = [
     { id: "inhouse" as const, title: "In-house guests", hint: "For rooms and reception. Guests pick their room and order to it; nothing else is shown.", icon: BedDouble, url: urls.inhouse, headline: "Room service", subline: "Order to your room · Pay at checkout" },
     { id: "public" as const, title: "Public QR", hint: "Share anywhere: book a table (up to 15), dine in, takeaway or delivery. No tables are shown.", icon: Globe, url: urls.public, headline: "Book · Dine in · Takeaway · Delivery", subline: "Scan · Order · Relax" },
@@ -224,16 +221,10 @@ function EntryQrCodes({ slug, restaurantName, brand, theme, urls }: { slug: stri
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urls.inhouse, urls.public, brand.color]);
   const copy = async (url: string) => { try { await navigator.clipboard.writeText(url); toast.success("Link copied"); } catch { toast.error("Couldn't copy. Select the link and copy it."); } };
-  const download = async (id: string, url: string) => {
-    const a = document.createElement("a");
-    a.href = await qrImage(url, brand, 1080);
-    a.download = `${slug}-qr-${id}.png`;
-    a.click();
-  };
   const print = async (item: (typeof items)[number]) => {
     try {
       const qr = await qrImage(item.url, brand);
-      const html = buildPrintSheet("poster", [{ label: "", url: item.url, qr }], { restaurant: restaurantName, brand, headline: item.headline, subline: item.subline, theme });
+      const html = buildPrintSheet("poster", [{ label: "", url: item.url, qr }], { restaurant: restaurantName, address, brand, headline: item.headline, subline: item.subline, theme });
       const win = window.open("", "_blank", "width=900,height=1000");
       if (!win) { toast.error("Allow pop-ups for this site to print"); return; }
       win.document.write(html);
@@ -253,7 +244,7 @@ function EntryQrCodes({ slug, restaurantName, brand, theme, urls }: { slug: stri
               <p className="mt-2 truncate font-mono text-[11px] text-muted-foreground" title={item.url}>{item.url}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button size="sm" onClick={() => void print(item)}><Printer />Print poster</Button>
-                <Button size="sm" variant="outline" onClick={() => void download(item.id, item.url)}><Download />PNG</Button>
+                <QrCardDownload url={item.url} slug={`${slug}-${item.id}`} text={{ name: restaurantName, address, headline: item.headline, subline: item.subline }} accent={brand.color || undefined} defaultSize="a5" compact />
                 <Button size="sm" variant="outline" onClick={() => void copy(item.url)}><Copy />Copy link</Button>
               </div>
             </div>

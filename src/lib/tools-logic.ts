@@ -24,3 +24,25 @@ export function foodCost(lines: ToolIngredient[], menuPrice: number, opts: { gst
   const priceForTarget = cost > 0 && target > 0 && target < 1 ? Math.ceil(((cost / target) * (opts.inclusive ? 1 + gst : 1)) / 5) * 5 : null;
   return { cost, netPrice, foodCost: netPrice > 0 ? Math.round((cost / netPrice) * 1000) / 1000 : null, margin: r2(netPrice - cost), priceForTarget };
 }
+
+/** Why a link can't go on a QR card, or "" when it can. Only http(s) links; nothing else is encoded. */
+export function cardLinkProblem(link: string): string {
+  const s = link.trim();
+  if (!s) return "Paste the link the QR should open.";
+  if (s.length > 600) return "That link is too long for a clear QR code. Use a shorter link.";
+  try {
+    const u = new URL(s);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return "Use a web link that starts with https://";
+    if (!u.hostname.includes(".")) return "That doesn't look like a web address.";
+    return "";
+  } catch {
+    return "Use a full web link that starts with https://";
+  }
+}
+
+/** One line to share a free tool on WhatsApp. */
+export function shareText(tool: "qr-card" | "food-cost"): string {
+  return tool === "qr-card"
+    ? "Free QR menu card maker for restaurants: name and address on top, print-ready sizes, no sign-up."
+    : "Free food cost calculator for restaurants: cost per plate, food cost % and the right menu price.";
+}

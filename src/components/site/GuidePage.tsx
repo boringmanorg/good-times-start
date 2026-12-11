@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { SiteShell } from "./SiteChrome";
+import { ShareBar } from "./SpreadBlocks";
 
 /*
  * The frame for the website's guides and tools (SEO/AEO plan, 10 Dec 2026): eyebrow, one H1, who
@@ -29,6 +30,7 @@ export function GuidePage({ eyebrow, title, checked, answer, children, related, 
         <div className="guide mt-10 max-w-[68ch] space-y-4 leading-relaxed text-[#1F2230]/85 [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4 [&_h2]:mt-10 [&_h2]:font-sans [&_h2]:text-2xl [&_h2]:font-extrabold [&_h2]:normal-case [&_h2]:text-foreground [&_h3]:mt-6 [&_h3]:font-bold [&_h3]:text-foreground [&_li]:ml-5 [&_li]:list-disc [&_ol>li]:list-decimal [&_ul]:space-y-2 [&_table]:w-full [&_table]:text-sm [&_td]:border-b [&_td]:border-[#1F2230]/10 [&_td]:py-2 [&_td]:pr-3 [&_th]:border-b-2 [&_th]:border-[#1F2230]/20 [&_th]:py-2 [&_th]:pr-3 [&_th]:text-left">
           {children}
         </div>
+        <div className="mt-10"><ShareBar text={title} /></div>
         {related?.length ? (
           <nav aria-label="Related" className="mt-12 rounded-2xl bg-white p-5">
             <p className="text-sm font-bold">Related</p>

@@ -32,6 +32,7 @@ export const LLMS_TXT = (origin: string) => `# XTSY POS
 
 ## Free tools and guides
 - [Food cost calculator](${origin}/tools/food-cost-calculator): dish cost, food cost % and suggested menu price
+- [QR menu card maker](${origin}/tools/qr-code-menu-card-maker): free print-ready QR card with the restaurant name and address
 - [GST on restaurant bills](${origin}/guides/gst-on-restaurant-bills): 5% vs 18%, specified premises, Swiggy/Zomato section 9(5), composition scheme
 
 ## Policies

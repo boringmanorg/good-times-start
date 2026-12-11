@@ -68,6 +68,7 @@ import { Route as PosSmallRestaurantChar123SubChar125RouteImport } from './route
 import { Route as PosStreetFoodChar123SubChar125RouteImport } from './routes/pos.street-food.{-$sub}'
 import { Route as RestaurantLoginChar123SubChar125RouteImport } from './routes/restaurant.login.{-$sub}'
 import { Route as ToolsFoodCostCalculatorChar123SubChar125RouteImport } from './routes/tools.food-cost-calculator.{-$sub}'
+import { Route as ToolsQrCodeMenuCardMakerChar123SubChar125RouteImport } from './routes/tools.qr-code-menu-card-maker.{-$sub}'
 import { Route as BistroTabBistroGiftCardsChar123SubChar125RouteImport } from './routes/_bistro.tab-bistro.gift-cards.{-$sub}'
 import { Route as BistroTabBistroMenuChar123SubChar125RouteImport } from './routes/_bistro.tab-bistro.menu.{-$sub}'
 import { Route as BistroTabBistroVisitChar123SubChar125RouteImport } from './routes/_bistro.tab-bistro.visit.{-$sub}'
@@ -404,6 +405,12 @@ const ToolsFoodCostCalculatorChar123SubChar125Route =
     path: '/tools/food-cost-calculator/{-$sub}',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ToolsQrCodeMenuCardMakerChar123SubChar125Route =
+  ToolsQrCodeMenuCardMakerChar123SubChar125RouteImport.update({
+    id: '/tools/qr-code-menu-card-maker/{-$sub}',
+    path: '/tools/qr-code-menu-card-maker/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const BistroTabBistroGiftCardsChar123SubChar125Route =
   BistroTabBistroGiftCardsChar123SubChar125RouteImport.update({
     id: '/tab-bistro/gift-cards/{-$sub}',
@@ -482,6 +489,7 @@ export interface FileRoutesByFullPath {
   '/pos/street-food/{-$sub}': typeof PosStreetFoodChar123SubChar125Route
   '/restaurant/login/{-$sub}': typeof RestaurantLoginChar123SubChar125Route
   '/tools/food-cost-calculator/{-$sub}': typeof ToolsFoodCostCalculatorChar123SubChar125Route
+  '/tools/qr-code-menu-card-maker/{-$sub}': typeof ToolsQrCodeMenuCardMakerChar123SubChar125Route
   '/tab-bistro/gift-cards/{-$sub}': typeof BistroTabBistroGiftCardsChar123SubChar125Route
   '/tab-bistro/menu/{-$sub}': typeof BistroTabBistroMenuChar123SubChar125Route
   '/tab-bistro/visit/{-$sub}': typeof BistroTabBistroVisitChar123SubChar125Route
@@ -545,6 +553,7 @@ export interface FileRoutesByTo {
   '/pos/street-food/{-$sub}': typeof PosStreetFoodChar123SubChar125Route
   '/restaurant/login/{-$sub}': typeof RestaurantLoginChar123SubChar125Route
   '/tools/food-cost-calculator/{-$sub}': typeof ToolsFoodCostCalculatorChar123SubChar125Route
+  '/tools/qr-code-menu-card-maker/{-$sub}': typeof ToolsQrCodeMenuCardMakerChar123SubChar125Route
   '/tab-bistro/gift-cards/{-$sub}': typeof BistroTabBistroGiftCardsChar123SubChar125Route
   '/tab-bistro/menu/{-$sub}': typeof BistroTabBistroMenuChar123SubChar125Route
   '/tab-bistro/visit/{-$sub}': typeof BistroTabBistroVisitChar123SubChar125Route
@@ -610,6 +619,7 @@ export interface FileRoutesById {
   '/pos/street-food/{-$sub}': typeof PosStreetFoodChar123SubChar125Route
   '/restaurant/login/{-$sub}': typeof RestaurantLoginChar123SubChar125Route
   '/tools/food-cost-calculator/{-$sub}': typeof ToolsFoodCostCalculatorChar123SubChar125Route
+  '/tools/qr-code-menu-card-maker/{-$sub}': typeof ToolsQrCodeMenuCardMakerChar123SubChar125Route
   '/_bistro/tab-bistro/gift-cards/{-$sub}': typeof BistroTabBistroGiftCardsChar123SubChar125Route
   '/_bistro/tab-bistro/menu/{-$sub}': typeof BistroTabBistroMenuChar123SubChar125Route
   '/_bistro/tab-bistro/visit/{-$sub}': typeof BistroTabBistroVisitChar123SubChar125Route
@@ -675,6 +685,7 @@ export interface FileRouteTypes {
     | '/pos/street-food/{-$sub}'
     | '/restaurant/login/{-$sub}'
     | '/tools/food-cost-calculator/{-$sub}'
+    | '/tools/qr-code-menu-card-maker/{-$sub}'
     | '/tab-bistro/gift-cards/{-$sub}'
     | '/tab-bistro/menu/{-$sub}'
     | '/tab-bistro/visit/{-$sub}'
@@ -738,6 +749,7 @@ export interface FileRouteTypes {
     | '/pos/street-food/{-$sub}'
     | '/restaurant/login/{-$sub}'
     | '/tools/food-cost-calculator/{-$sub}'
+    | '/tools/qr-code-menu-card-maker/{-$sub}'
     | '/tab-bistro/gift-cards/{-$sub}'
     | '/tab-bistro/menu/{-$sub}'
     | '/tab-bistro/visit/{-$sub}'
@@ -802,6 +814,7 @@ export interface FileRouteTypes {
     | '/pos/street-food/{-$sub}'
     | '/restaurant/login/{-$sub}'
     | '/tools/food-cost-calculator/{-$sub}'
+    | '/tools/qr-code-menu-card-maker/{-$sub}'
     | '/_bistro/tab-bistro/gift-cards/{-$sub}'
     | '/_bistro/tab-bistro/menu/{-$sub}'
     | '/_bistro/tab-bistro/visit/{-$sub}'
@@ -866,6 +879,7 @@ export interface RootRouteChildren {
   PosStreetFoodChar123SubChar125Route: typeof PosStreetFoodChar123SubChar125Route
   RestaurantLoginChar123SubChar125Route: typeof RestaurantLoginChar123SubChar125Route
   ToolsFoodCostCalculatorChar123SubChar125Route: typeof ToolsFoodCostCalculatorChar123SubChar125Route
+  ToolsQrCodeMenuCardMakerChar123SubChar125Route: typeof ToolsQrCodeMenuCardMakerChar123SubChar125Route
 }
 
 declare module '@tanstack/react-router' {
@@ -1283,6 +1297,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToolsFoodCostCalculatorChar123SubChar125RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tools/qr-code-menu-card-maker/{-$sub}': {
+      id: '/tools/qr-code-menu-card-maker/{-$sub}'
+      path: '/tools/qr-code-menu-card-maker/{-$sub}'
+      fullPath: '/tools/qr-code-menu-card-maker/{-$sub}'
+      preLoaderRoute: typeof ToolsQrCodeMenuCardMakerChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_bistro/tab-bistro/gift-cards/{-$sub}': {
       id: '/_bistro/tab-bistro/gift-cards/{-$sub}'
       path: '/tab-bistro/gift-cards/{-$sub}'
@@ -1403,6 +1424,8 @@ const rootRouteChildren: RootRouteChildren = {
   RestaurantLoginChar123SubChar125Route: RestaurantLoginChar123SubChar125Route,
   ToolsFoodCostCalculatorChar123SubChar125Route:
     ToolsFoodCostCalculatorChar123SubChar125Route,
+  ToolsQrCodeMenuCardMakerChar123SubChar125Route:
+    ToolsQrCodeMenuCardMakerChar123SubChar125Route,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
