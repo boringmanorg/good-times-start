@@ -8,8 +8,8 @@ import { p256 } from "@noble/curves/nist.js";
 
 /** Public half of STAFF_GRANT_KEY (P-256, compressed). Changing the secret means changing this. */
 export const GRANT_PUBLIC_KEY = "02d52ed4848b6d3355222160bb583f10fd47563e35b5e4cd53b3e2eb05e7a01d7f";
-/** How long a grant is trusted without the cloud confirming it again. */
-export const GRANT_DAYS = 7;
+/** How long a grant is trusted without the cloud confirming it again (was 7; long enough for a weekend outage). */
+export const GRANT_DAYS = 3;
 const MAX_AGE_MS = GRANT_DAYS * 24 * 60 * 60 * 1000;
 const ROLES = ["owner", "manager", "cashier", "captain", "kitchen"];
 

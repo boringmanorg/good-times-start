@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { membershipWithdrawn, staffFromCache } from "./staff-cache";
+import { membershipWithdrawn, recheckDue, RECHECK_CONFIRMED_MS, staffFromCache } from "./staff-cache";
 import { GRANT_DAYS, GRANT_PUBLIC_KEY, rolesFromGrant } from "./staff-grant";
 import { grantPublicKey, signGrantWith } from "./staff-grant.server";
 import type { SignedInStaff } from "./staff";
@@ -56,5 +56,21 @@ describe("withdrawn membership", () => {
   it("is not seen for a current member or a device that never had a restaurant", () => {
     expect(membershipWithdrawn(staff, staff)).toBe(false);
     expect(membershipWithdrawn(null, { ...staff, memberships: [], restaurantId: null })).toBe(false);
+  });
+});
+
+describe("asking the cloud again about a remembered sign-in", () => {
+  it("keeps asking while the cloud has not confirmed it", () => {
+    expect(recheckDue(false, 0, true)).toBe(true);
+  });
+  it("asks a confirmed sign-in again only after half an hour", () => {
+    expect(recheckDue(true, RECHECK_CONFIRMED_MS - 1, true)).toBe(false);
+    expect(recheckDue(true, RECHECK_CONFIRMED_MS, true)).toBe(true);
+  });
+  it("does not ask while the device is offline", () => {
+    expect(recheckDue(false, 0, false)).toBe(false);
+  });
+  it("trusts a remembered sign-in for 3 days without the cloud", () => {
+    expect(GRANT_DAYS).toBe(3);
   });
 });

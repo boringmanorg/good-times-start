@@ -209,6 +209,7 @@
 ## Security findings, 11 Dec 2026
 - [x] Blocked or waiting terminals can no longer change records (push must name its terminal; rule saved, applies on push to GitHub).
 - [x] Payment screenshots open only for owner, manager, cashier and captain.
-- [x] Remembered sign-in lasts 7 days without the cloud; a removed login clears the device.
+- [x] Remembered sign-in lasts 3 days without the cloud (was 7); an open app re-checks it every minute until the cloud answers, then every 30 min; a removed login clears the device.
+- [ ] Open (owner decides): a removed login on a device kept offline can still open saved bills for up to 3 days. Closing it means no reopening without internet.
 - [x] Roles on the device come only from a cloud-signed grant; an edited role is rejected.
 - [ ] Not yet checked with a real sign-in on a counter (needs a staff password); verify offline start after publishing.

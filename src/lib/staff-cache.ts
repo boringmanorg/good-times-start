@@ -46,6 +46,16 @@ export function membershipWithdrawn(cached: SignedInStaff | null, fresh: SignedI
   return !!cached?.restaurantId && fresh.memberships.length === 0;
 }
 
+/** How often an open app asks the cloud again: every minute until confirmed, then every half hour. */
+export const RECHECK_UNCONFIRMED_MS = 60_000;
+export const RECHECK_CONFIRMED_MS = 30 * 60_000;
+
+/** Pure (tested): whether to ask the cloud about this sign-in again now. */
+export function recheckDue(confirmed: boolean, sinceConfirmedMs: number, online: boolean): boolean {
+  if (!online) return false;
+  return !confirmed || sinceConfirmedMs >= RECHECK_CONFIRMED_MS;
+}
+
 export function readCachedStaff(id: string): SignedInStaff | null {
   try { return staffFromCache(window.localStorage.getItem(STAFF_CACHE), id, Date.now()); } catch { return null; }
 }

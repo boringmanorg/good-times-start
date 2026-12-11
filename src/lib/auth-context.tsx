@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/lib/supabase-app";
 import { loginForEmail, type LoginRow } from "./staff-login-logic";
 import { AuthContext, type Membership, type SignedInStaff } from "./staff";
 import { chosenOutlet, pickActive } from "./active-outlet";
-import { clearAfterWithdrawal, membershipWithdrawn, readCachedStaff, storedGrant, writeCachedStaff } from "./staff-cache";
+import { clearAfterWithdrawal, membershipWithdrawn, readCachedStaff, recheckDue, storedGrant, writeCachedStaff } from "./staff-cache";
 import { getStaffGrant } from "./staff-grant.functions";
 import type { StaffGrant } from "./staff-grant";
 
@@ -65,27 +65,48 @@ async function resolveStaff(id: string, email: string): Promise<SignedInStaff> {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SignedInStaff | null>(null);
   const [loading, setLoading] = useState(true);
+  // Whether the cloud has confirmed this sign-in since the app opened, and when it last did.
+  const confirmed = useRef(false);
+  const confirmedAt = useRef(0);
+  // Same person, same access: keep the object, so a routine re-check redraws nothing.
+  const keep = useCallback((next: SignedInStaff) => setUser((prev) => (prev && JSON.stringify(prev) === JSON.stringify(next) ? prev : next)), []);
 
   const load = useCallback(async () => {
     // The session is stored on the device: no network needed to know who's signed in.
     const { data } = await supabase.auth.getSession();
     const session = data.session;
-    if (!session) { setUser(null); setLoading(false); return; }
+    if (!session) { confirmed.current = false; setUser(null); setLoading(false); return; }
     const cached = readCachedStaff(session.user.id);
-    if (cached) { setUser(cached); setLoading(false); }
+    if (cached) { keep(cached); setLoading(false); }
     try {
       const fresh = await withTimeout(resolveStaff(session.user.id, session.user.email ?? ""), 8000);
       // The cloud says this person no longer belongs anywhere: the restaurant's data leaves the device.
       if (membershipWithdrawn(cached, fresh)) await clearAfterWithdrawal();
-      setUser(fresh);
+      confirmed.current = true;
+      confirmedAt.current = Date.now();
+      keep(fresh);
       setLoading(false);
       writeCachedStaff(fresh, await freshGrant());
     } catch {
-      // Offline or slow: keep the remembered role. A first sign-in on a new device needs the internet once.
-      if (!cached) setUser({ id: session.user.id, email: session.user.email ?? "", displayName: session.user.email?.split("@")[0] ?? "Staff", role: "unknown", restaurantId: null, restaurantName: "", memberships: [], login: loginForEmail(session.user.email), loginRow: null });
+      // Offline or slow: keep the remembered role (re-checked until the cloud answers, see below).
+      // A first sign-in on a new device needs the internet once. A screen already open is left alone.
+      if (!cached) setUser((u) => u ?? { id: session.user.id, email: session.user.email ?? "", displayName: session.user.email?.split("@")[0] ?? "Staff", role: "unknown", restaurantId: null, restaurantName: "", memberships: [], login: loginForEmail(session.user.email), loginRow: null });
     }
     setLoading(false);
-  }, []);
+  }, [keep]);
+
+  // A remembered sign-in the cloud could not confirm is asked about again every minute and the
+  // moment the connection returns, so a removed login loses the device's data as soon as the cloud
+  // can be reached; a confirmed one is asked again every half hour while the app stays open.
+  useEffect(() => {
+    const check = () => {
+      if (recheckDue(confirmed.current, Date.now() - confirmedAt.current, typeof navigator === "undefined" || navigator.onLine !== false)) void load().catch(() => undefined);
+    };
+    const back = () => { void load().catch(() => undefined); };
+    const timer = window.setInterval(check, 60_000);
+    window.addEventListener("online", back);
+    return () => { window.clearInterval(timer); window.removeEventListener("online", back); };
+  }, [load]);
 
   useEffect(() => {
     let active = true;
@@ -102,6 +123,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (event === "SIGNED_IN" && active) { if (cached) setUser(cached); else setLoading(true); }
       void resolveStaff(session.user.id, session.user.email ?? "").then(async (resolved) => {
         if (membershipWithdrawn(cached, resolved)) await clearAfterWithdrawal();
+        confirmed.current = true;
+        confirmedAt.current = Date.now();
         void freshGrant().then((grant) => writeCachedStaff(resolved, grant));
         if (active) setUser(resolved);
       }).catch(() => {
