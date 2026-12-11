@@ -206,4 +206,5 @@
 - [x] Blocked or waiting terminals can no longer change records (push must name its terminal; rule saved, applies on push to GitHub).
 - [x] Payment screenshots open only for owner, manager, cashier and captain.
 - [x] Remembered sign-in lasts 7 days without the cloud; a removed login clears the device.
-- [ ] Owner to decide: ignore "staff can edit their saved role" (needs approval in chat).
+- [x] Roles on the device come only from a cloud-signed grant; an edited role is rejected.
+- [ ] Not yet checked with a real sign-in on a counter (needs a staff password); verify offline start after publishing.

@@ -1,32 +1,44 @@
 /**
  * The signed-in person remembered on this device, so the app opens at once and keeps working
- * through an outage. Two rules keep a withdrawn login from living on here:
- *  - the remembered role is trusted only for STAFF_CACHE_DAYS after the cloud last confirmed it;
+ * through an outage. Three rules keep that from being a way around access control:
+ *  - roles come only from the cloud-signed grant stored beside the person (staff-grant.ts); a
+ *    role edited in the browser's storage, or a copy with no grant, is not used;
+ *  - a grant is trusted for GRANT_DAYS after the cloud issued it;
  *  - when the cloud says the person no longer belongs to any restaurant, the device's copy of
  *    the restaurant's data is cleared (unless something on it is still waiting for the cloud).
  */
 import type { SignedInStaff } from "./staff";
+import { GRANT_PUBLIC_KEY, rolesFromGrant, type StaffGrant } from "./staff-grant";
 
 export const STAFF_CACHE = "xtsy-pos-staff";
-export const STAFF_CACHE_DAYS = 7;
-const MAX_AGE_MS = STAFF_CACHE_DAYS * 24 * 60 * 60 * 1000;
 
-type Stored = SignedInStaff & { checkedAt?: number };
+type Stored = SignedInStaff & { grant?: StaffGrant };
 
-/** Pure (tested): the remembered person for `id`, or null when missing, someone else's or too old. */
-export function staffFromCache(raw: string | null, id: string, now: number): SignedInStaff | null {
+/** Pure (tested): the remembered person for `id` with roles taken from their signed grant, else null. */
+export function staffFromCache(raw: string | null, id: string, now: number, publicKey = GRANT_PUBLIC_KEY): SignedInStaff | null {
   if (!raw) return null;
   let parsed: Stored | null = null;
   try { parsed = JSON.parse(raw) as Stored; } catch { return null; }
   if (!parsed || typeof parsed !== "object" || parsed.id !== id) return null;
-  const at = parsed.checkedAt;
-  // Saved before this rule existed: counts from now (the caller re-stamps it).
-  if (at === undefined) return parsed;
-  if (typeof at !== "number" || !Number.isFinite(at)) return null;
-  // A clock set back must not stretch the allowance.
-  if (at > now + 60_000 || now - at > MAX_AGE_MS) return null;
-  const { checkedAt: _checkedAt, ...staff } = parsed;
-  return staff as SignedInStaff;
+  const roles = rolesFromGrant(parsed.grant, id, now, publicKey);
+  if (!roles) return null;
+  const { grant: _grant, ...rest } = parsed;
+  const memberships = (Array.isArray(rest.memberships) ? rest.memberships : [])
+    .filter((m) => roles[m.restaurantId])
+    .map((m) => ({ ...m, role: roles[m.restaurantId] as typeof m.role }));
+  if (!rest.restaurantId) return { ...rest, role: "unknown", restaurantId: null, memberships } as SignedInStaff;
+  const role = roles[rest.restaurantId];
+  if (!role) return null;
+  return { ...rest, role: role as SignedInStaff["role"], memberships } as SignedInStaff;
+}
+
+/** The grant stored on this device, whatever its state (re-used when a fresh one can't be fetched). */
+export function storedGrant(): StaffGrant | null {
+  try {
+    const raw = window.localStorage.getItem(STAFF_CACHE);
+    const g = raw ? (JSON.parse(raw) as Stored).grant : null;
+    return g && typeof g.p === "string" && typeof g.s === "string" ? g : null;
+  } catch { return null; }
 }
 
 /** Pure (tested): the cloud answered and this person, who had a restaurant here, has none now. */
@@ -35,22 +47,13 @@ export function membershipWithdrawn(cached: SignedInStaff | null, fresh: SignedI
 }
 
 export function readCachedStaff(id: string): SignedInStaff | null {
-  try {
-    const raw = window.localStorage.getItem(STAFF_CACHE);
-    const staff = staffFromCache(raw, id, Date.now());
-    if (staff && raw && !/"checkedAt"/.test(raw)) stampCachedStaff(staff, Date.now());
-    return staff;
-  } catch { return null; }
+  try { return staffFromCache(window.localStorage.getItem(STAFF_CACHE), id, Date.now()); } catch { return null; }
 }
 
-function stampCachedStaff(staff: SignedInStaff, at: number) {
-  try { window.localStorage.setItem(STAFF_CACHE, JSON.stringify({ ...staff, checkedAt: at })); } catch { /* storage unavailable */ }
-}
-
-/** Call only with what the cloud just confirmed (or null to forget). */
-export function writeCachedStaff(staff: SignedInStaff | null) {
+/** Call only with what the cloud just confirmed (or null to forget). Without a grant it can't be read back. */
+export function writeCachedStaff(staff: SignedInStaff | null, grant?: StaffGrant | null) {
   try {
-    if (staff) stampCachedStaff(staff, Date.now());
+    if (staff) window.localStorage.setItem(STAFF_CACHE, JSON.stringify(grant ? { ...staff, grant } : staff));
     else window.localStorage.removeItem(STAFF_CACHE);
   } catch { /* storage unavailable */ }
 }

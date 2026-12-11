@@ -3,7 +3,9 @@ import { supabase } from "@/lib/supabase-app";
 import { loginForEmail, type LoginRow } from "./staff-login-logic";
 import { AuthContext, type Membership, type SignedInStaff } from "./staff";
 import { chosenOutlet, pickActive } from "./active-outlet";
-import { clearAfterWithdrawal, membershipWithdrawn, readCachedStaff, writeCachedStaff } from "./staff-cache";
+import { clearAfterWithdrawal, membershipWithdrawn, readCachedStaff, storedGrant, writeCachedStaff } from "./staff-cache";
+import { getStaffGrant } from "./staff-grant.functions";
+import type { StaffGrant } from "./staff-grant";
 
 /*
  * The signed-in person and their role are remembered on this device, so the
@@ -17,6 +19,11 @@ function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
 function productOfBranding(branding: unknown): string | undefined {
   const p = branding && typeof branding === "object" ? (branding as { product?: unknown }).product : undefined;
   return typeof p === "string" && p ? p : undefined;
+}
+
+/** The cloud-signed roles to keep beside the remembered person; the last one when a new one can't be fetched. */
+async function freshGrant(): Promise<StaffGrant | null> {
+  try { return await withTimeout(getStaffGrant(), 8000); } catch { return storedGrant(); }
 }
 
 async function resolveStaff(id: string, email: string): Promise<SignedInStaff> {
@@ -63,8 +70,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const fresh = await withTimeout(resolveStaff(session.user.id, session.user.email ?? ""), 8000);
       // The cloud says this person no longer belongs anywhere: the restaurant's data leaves the device.
       if (membershipWithdrawn(cached, fresh)) await clearAfterWithdrawal();
-      writeCachedStaff(fresh);
       setUser(fresh);
+      setLoading(false);
+      writeCachedStaff(fresh, await freshGrant());
     } catch {
       // Offline or slow: keep the remembered role. A first sign-in on a new device needs the internet once.
       if (!cached) setUser({ id: session.user.id, email: session.user.email ?? "", displayName: session.user.email?.split("@")[0] ?? "Staff", role: "unknown", restaurantId: null, restaurantName: "", memberships: [], login: loginForEmail(session.user.email), loginRow: null });
@@ -87,7 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (event === "SIGNED_IN" && active) { if (cached) setUser(cached); else setLoading(true); }
       void resolveStaff(session.user.id, session.user.email ?? "").then(async (resolved) => {
         if (membershipWithdrawn(cached, resolved)) await clearAfterWithdrawal();
-        writeCachedStaff(resolved);
+        void freshGrant().then((grant) => writeCachedStaff(resolved, grant));
         if (active) setUser(resolved);
       }).catch(() => {
         // Offline: keep what we have, or a minimal signed-in person.
