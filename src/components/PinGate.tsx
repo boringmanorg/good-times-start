@@ -52,7 +52,7 @@ export function PinGate() {
     setTries(used);
     setCode("");
     if (used >= MAX_TRIES) { setError(""); request.resolve(false); return; }
-    setError(`That code isn't right or was already used. Ask for the code showing now. ${MAX_TRIES - used} tr${MAX_TRIES - used === 1 ? "y" : "ies"} left.`);
+    setError(`That code didn't work (wrong, expired or already used). Ask the admin for the new code and try again. ${MAX_TRIES - used} tr${MAX_TRIES - used === 1 ? "y" : "ies"} left.`);
   };
 
   return (

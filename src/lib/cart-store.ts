@@ -7,7 +7,7 @@ import type { CartLine, Kot, MenuItem, Order, OrderType, PaymentMode } from "./t
 import { computeTotals, settledValueProblem } from "./billing";
 import { getDb, markDirty } from "./db";
 import { allocateRestaurantNumber, allocatedNumberRequestId } from "./restaurant-numbering";
-import { additionsNotInShared, accumulateSubmittedQuantities, cancelledKitchenLines, guestDetailsError, linesAfterSharedChange, sentCovered, removeCancelled, reopenedLines, submittedQuantitiesFromKots, subtractSettledQuantities, subtractSubmittedQuantities, unsentKitchenLines } from "./kitchen-order";
+import { CANCEL_WAIT_MS, withCancelsRestored, additionsNotInShared, accumulateSubmittedQuantities, cancelledKitchenLines, guestDetailsError, linesAfterSharedChange, sentCovered, removeCancelled, reopenedLines, submittedQuantitiesFromKots, subtractSettledQuantities, subtractSubmittedQuantities, unsentKitchenLines } from "./kitchen-order";
 import { mergeSentLines, newUid, sameLines, type RecordKind } from "./sync-core";
 import { applyLocalStockSale } from "./cloud-sync";
 import { buildLine, priceFor } from "./menu-logic";
@@ -105,6 +105,10 @@ export function useCart(initialTableId?: string) {
     }
   }, [persistedSubmitted, activeOrder?.uid, submittedOverride]);
   const [draftReady, setDraftReady] = useState(false);
+  /** When the items now waiting for a cancel approval were first picked (see CANCEL_WAIT_MS). */
+  const [cancelSince, setCancelSince] = useState<number | undefined>();
+  /** The bill's amount with items waiting for a cancel approval still on it (set each render). */
+  const committedTotal = useRef(0);
   const settings = useRestaurantSettings();
   const { user } = useStaff();
   const staffName = user?.displayName ?? "";
@@ -141,6 +145,7 @@ export function useCart(initialTableId?: string) {
     const name = pick(dc?.name, oc?.name), phone = pick(dc?.phone, oc?.phone), gstin = pick(dc?.gstin, oc?.gstin);
     setCustomer({ ...(name ? { name } : {}), ...(phone ? { phone } : {}), ...(gstin ? { gstin } : {}) });
     setGuestCount(draft?.guestCount || openOrder?.guestCount);
+    setCancelSince(draft?.cancelSince);
     setReservationId(draft?.reservationId ?? openOrder?.reservationId);
     setActiveOrder(openOrder);
     if (id) setOrderType("dine-in");
@@ -157,9 +162,9 @@ export function useCart(initialTableId?: string) {
   useEffect(() => {
     if (!draftReady) return;
     const timeout = window.setTimeout(() => {
-      void getDb().drafts.put({ id: tableId ?? "walkin", tableId, reservationId, orderUid: activeOrder?.uid, sentQty: activeOrder?.kotSubmittedQty, baseLines: activeOrder?.lines ?? [], lines, discountPct, customer, guestCount, updatedAt: Date.now() });
+      void getDb().drafts.put({ id: tableId ?? "walkin", tableId, reservationId, orderUid: activeOrder?.uid, sentQty: activeOrder?.kotSubmittedQty, baseLines: activeOrder?.lines ?? [], lines, discountPct, customer, guestCount, cancelSince, updatedAt: Date.now() });
       if (tableId && lines.length) {
-        const total = computeTotals(lines, discountPct, serviceChargePct, tax).total;
+        const total = committedTotal.current;
         void getDb().restTables.get(tableId).then(async (table) => {
           if (!table) return;
           const now = Date.now();
@@ -183,7 +188,7 @@ export function useCart(initialTableId?: string) {
       }
     }, 150);
     return () => window.clearTimeout(timeout);
-  }, [draftReady, tableId, lines, discountPct, customer, guestCount, reservationId, serviceChargePct, activeOrder, tax, myDevice, staffName]);
+  }, [draftReady, tableId, lines, discountPct, customer, guestCount, reservationId, serviceChargePct, activeOrder, tax, myDevice, staffName, cancelSince]);
 
   // A bill starts at its first KOT (owner, 11 Dec 2026): leaving a table that never sent anything
   // to the kitchen clears its unsent dishes and frees the table, so nothing shows in Orders or on the
@@ -368,13 +373,37 @@ export function useCart(initialTableId?: string) {
     setDraftReady(true);
   }, [activeOrder, tableId]);
 
-  const totals = computeTotals(lines, discountPct, serviceChargePct, tax);
   const submitted = useMemo(() => submittedOverride !== null && submittedOverride.orderUid === activeOrder?.uid
     ? subtractSettledQuantities(submittedOverride.quantities, activeOrder?.kotSettledQty ?? {})
     : storedKots.length ? persistedEffectiveSubmitted : activeOrder?.kotSubmittedQty ?? {},
   [submittedOverride, activeOrder, storedKots.length, persistedEffectiveSubmitted]);
   const pendingKitchenLines = unsentKitchenLines(lines, submitted);
   const pendingCancelLines = cancelledKitchenLines(lines, submitted, activeOrder?.lines ?? []);
+  // Items picked for cancellation stay on the bill until the cancel is sent with the admin's
+  // approval (owner, 11 Dec 2026): the amount shown, printed and saved never drops before that.
+  const totals = computeTotals(withCancelsRestored(lines, pendingCancelLines), discountPct, serviceChargePct, tax);
+  committedTotal.current = totals.total;
+  const cancelKey = pendingCancelLines.map((l) => `${l.itemId}:${l.qty}`).join(",");
+  const cancelsRef = useRef(pendingCancelLines);
+  cancelsRef.current = pendingCancelLines;
+  useEffect(() => {
+    if (!draftReady) return;
+    if (!cancelKey) setCancelSince(undefined);
+    else setCancelSince((since) => since ?? Date.now());
+  }, [cancelKey, draftReady]);
+  // Not approved within 15 minutes: the items go back on the bill by themselves.
+  useEffect(() => {
+    if (!cancelKey || cancelSince === undefined) return;
+    const timer = window.setTimeout(() => {
+      const back = cancelsRef.current;
+      if (!back.length) return;
+      setLines((prev) => withCancelsRestored(prev, back));
+      setCancelSince(undefined);
+      const n = back.reduce((s, l) => s + l.qty, 0);
+      toast(`The cancel of ${n} ${n === 1 ? "item" : "items"} wasn't approved within 15 minutes, so ${n === 1 ? "it is" : "they are"} back on the bill.`);
+    }, Math.max(0, cancelSince + CANCEL_WAIT_MS - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [cancelKey, cancelSince]);
 
   /** Shared bookkeeping once a bill leaves the table: free the table, forget the draft, reset the screen. */
   const finishTable = useCallback(async (changes: [RecordKind, string][]) => {
@@ -541,9 +570,12 @@ export function useCart(initialTableId?: string) {
     if (Array.isArray(payment) && giftPaymentProblem(payment)) { toast.error(giftPaymentProblem(payment)); return null; }
     const detailsError = guestDetailsError(customer, guestCount, await tableCapacityOf(tableId), orderType);
     if (detailsError) { toast.error(detailsError); return null; }
+    // A cancel waiting for the admin's approval must be sent (or put back) before settling,
+    // even with auto-KOT: settling would otherwise send it without the code.
+    if (pendingCancelLines.length) { toast.error("Send the cancel with the admin code first, or put the items back."); return null; }
     let latest: Order | null;
     let billLines = lines;
-    const unsent = pendingKitchenLines.length > 0 || pendingCancelLines.length > 0;
+    const unsent = pendingKitchenLines.length > 0;
     if (unsent && options.autoKot) {
       // Quick-service flow: send what's left to the kitchen, then settle the bill it produced.
       const sent = await sendKitchenWithOrder();
@@ -621,6 +653,7 @@ export function useCart(initialTableId?: string) {
    */
   const settlePart = useCallback(async (quantities: Record<string, number>, payment: Payment[], closedBy?: string, roundTo?: { seen: number; pay: number }): Promise<Order | null> => {
     if (payment.some(p => p.mode === 'gift_card')) { toast.error('Use Whole bill with a gift card; the remaining amount can be paid by Cash, UPI or Card'); return null; }
+    if (pendingCancelLines.length) { toast.error("Send the cancel with the admin code first, or put the items back."); return null; }
     const latest = await checkStillOpen();
     if (latest === false) return null;
     if (!latest) { toast.error("This running bill is no longer available. Refresh the table before splitting payment."); return null; }
@@ -689,7 +722,7 @@ export function useCart(initialTableId?: string) {
     setLines(remaining);
     toast.success(`Bill ${part.billNo} settled; the rest stays on the table`);
     return part;
-  }, [checkStillOpen, customer, guestCount, discountPct, lines, orderType, serviceChargePct, settle, tableId, tax]);
+  }, [checkStillOpen, pendingCancelLines, customer, guestCount, discountPct, lines, orderType, serviceChargePct, settle, tableId, tax]);
 
   /** Cancel a running order (nothing was paid). Kept as a void bill with the reason. */
   const cancelOrder = useCallback(async (reason: string, closedBy?: string) => {
@@ -711,7 +744,7 @@ export function useCart(initialTableId?: string) {
   return {
     lines, orderType, setOrderType: changeOrderType, tableId, setTableId, discountPct, setDiscountPct, tax,
     serviceChargePct, setServiceChargePct, customer, setCustomer, guestCount, setGuestCount, addItem, setQty, setNote, clear, totals,
-    settle, settlePart, cancelOrder, sendKitchen, pendingKitchenLines, pendingCancelLines, activeOrder, openOrder, restoreLine,
+    settle, settlePart, cancelOrder, sendKitchen, pendingKitchenLines, pendingCancelLines, cancelSince, activeOrder, openOrder, restoreLine,
     hold, takeOver,
   };
 }

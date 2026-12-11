@@ -160,6 +160,8 @@ export interface CartDraft {
   sentQty?: Record<string, number> | undefined;
   /** Shared order lines when this local draft was saved; distinguishes local deltas from shared unsent items. */
   baseLines?: CartLine[] | undefined;
+  /** When items were first picked for cancellation and not yet sent; they go back after CANCEL_WAIT_MS. */
+  cancelSince?: number | undefined;
 }
 
 export interface InventoryItem {

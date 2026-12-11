@@ -173,3 +173,19 @@ export function linesAfterSharedChange(
 export function sentCovered(shared: Record<string, number>, own: Record<string, number>): boolean {
   return Object.entries(own).every(([id, qty]) => (shared[id] ?? 0) >= qty);
 }
+
+/**
+ * Items picked for cancellation stay on the bill until the cancel is sent with the admin's approval
+ * (owner, 11 Dec 2026): the bill's amount is worked out from the lines with them put back.
+ */
+export function withCancelsRestored(lines: CartLine[], cancelled: CartLine[]): CartLine[] {
+  let next = lines.map((l) => ({ ...l }));
+  for (const c of cancelled) {
+    const existing = next.find((l) => l.itemId === c.itemId);
+    next = existing ? next.map((l) => (l.itemId === c.itemId ? { ...l, qty: l.qty + c.qty } : l)) : [...next, { ...c }];
+  }
+  return next;
+}
+
+/** How long items may wait for the admin's approval before they go back on the bill by themselves. */
+export const CANCEL_WAIT_MS = 15 * 60_000;

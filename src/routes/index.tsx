@@ -32,7 +32,7 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { pressShortcut } from "@/lib/press-shortcut";
 import { Dropdown } from "@/components/Dropdown";
 import { lineFor, sentGroups, shortCode, since } from "@/lib/bill-view-logic";
-import { guestDetailsError } from "@/lib/kitchen-order";
+import { CANCEL_WAIT_MS, guestDetailsError } from "@/lib/kitchen-order";
 import { GuestDetailsFields } from "@/components/GuestDetailsFields";
 import { moveTable } from "@/lib/table-actions";
 import { cn } from "@/lib/utils";
@@ -291,7 +291,7 @@ function PosPage() {
   const cancelCount = cart.pendingCancelLines.reduce((sum, line) => sum + line.qty, 0);
 
   const hasDiscountOrCharge = cart.totals.discountAmt > 0 || cart.totals.serviceCharge > 0;
-  const blocked = !cart.lines.length || !!guestDetailsIssue || (!settings.autoKotOnSettle && (unsentCount > 0 || cancelCount > 0));
+  const blocked = !cart.lines.length || !!guestDetailsIssue || cancelCount > 0 || (!settings.autoKotOnSettle && unsentCount > 0);
   const tax = cart.totals.cgst + cart.totals.sgst;
   const currentTable = tables.find((t) => t.id === cart.tableId);
   /** A table's QR bill, opened on its own: guests' scanned orders, settled apart from the staff bill. */
@@ -379,7 +379,7 @@ function PosPage() {
               </BillGroup>
             ) : null}
             {cart.pendingCancelLines.length ? (
-              <BillGroup title="To cancel" tone="cancel" note="send to tell the kitchen">
+              <BillGroup title="To cancel" tone="cancel" note={`still on the bill until Send cancel with the admin code${cart.cancelSince ? ` · back by itself in ${Math.max(1, Math.ceil((cart.cancelSince + CANCEL_WAIT_MS - Date.now()) / 60_000))} min` : ""}`}>
                 {cart.pendingCancelLines.map((l) => (
                   <li key={l.itemId} className="flex items-center gap-2 px-4 py-2 text-[13px]">
                     <span className="min-w-0 flex-1 truncate text-destructive line-through">{l.name}</span>
