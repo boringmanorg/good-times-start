@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { toast } from "sonner";
-import { ArrowLeft, Bell, Check, ChefHat, LogOut, Minus, Plus, Printer, Search, Users } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, Bell, Check, ChefHat, Combine, LogOut, Minus, Plus, Printer, Search, Users, WifiOff } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase-app";
@@ -34,6 +34,9 @@ import { withReservations } from "@/lib/reservations";
 import { billLabel } from "@/lib/bill-numbering";
 import { signInPath } from "@/lib/login-doors";
 import { SILENT_PARAMS, silent } from "@/lib/silent-route";
+import { WAITER_OFFLINE, useOnline, waiterOnline } from "@/lib/use-online";
+import { mergeTables, moveTable } from "@/lib/table-actions";
+import { kotWhen } from "@/lib/dashboard-logic";
 
 export const Route = createFileRoute("/waiter/{-$sub}")({
   params: SILENT_PARAMS,
@@ -83,6 +86,7 @@ function WaiterApp() {
     return () => window.removeEventListener("pos:bookings", open);
   }, []);
   const bookings = useReservations();
+  const online = useOnline();
   const [, tick] = useState(0);
   useEffect(() => { const t = window.setInterval(() => tick((n) => n + 1), 30_000); return () => window.clearInterval(t); }, []);
 
@@ -115,6 +119,7 @@ function WaiterApp() {
         </div>
       </header>
       <Dialog open={showBookings} onOpenChange={setShowBookings}><DialogContent aria-label="Guest reservations" className="max-h-screen overflow-y-auto"><DialogTitle>Guest arrivals</DialogTitle><ReservationsPanel upcoming onOpenOrder={() => setShowBookings(false)} /></DialogContent></Dialog>
+      {!online ? <p role="alert" className="flex items-center gap-2 border-b border-destructive/40 bg-destructive/10 px-4 py-2 text-sm font-semibold text-destructive"><WifiOff className="size-4 shrink-0" />{WAITER_OFFLINE}</p> : null}
       {printStatus.pending ? <p role="status" className="border-b border-border px-4 py-2 text-sm">{printStatus.pending} print request{printStatus.pending === 1 ? '' : 's'} waiting for the counter{printStatus.error ? ` · ${printStatus.error}` : ''}</p> : null}
 
       <div className="flex min-h-0 flex-1">
@@ -182,7 +187,24 @@ function OrderPad({ tableId, onBack }: { tableId: string; onBack: () => void }) 
   };
 
   const { user } = useStaff();
+  const online = useOnline();
+  const offline = () => { toast.error(WAITER_OFFLINE); };
+  const [moving, setMoving] = useState<"" | "move" | "merge">("");
+  const floorTables = useLiveQuery(async () => withOpenBills(await getDb().restTables.toArray(), await getDb().orders.where("status").equals("held").toArray()), [], []);
+  const moveTargets = floorTables.filter((t) => t.id !== tableId && (moving === "move" ? t.status === "free" || t.status === "reserved" : t.status === "occupied" || t.status === "billed"));
+  const kotsSent = useLiveQuery(async () => (cart.activeOrder?.uid ? (await getDb().kots.where("orderUid").equals(cart.activeOrder.uid).toArray()).sort((a, b) => b.createdAt - a.createdAt) : []), [cart.activeOrder?.uid], []);
+  const moveTo = async (toId: string, label: string) => {
+    if (!waiterOnline()) { offline(); return; }
+    if (!(await allow(user, "tables.move", moving === "move" ? "Move the table" : "Merge the tables"))) return;
+    try {
+      if (moving === "move") await moveTable(tableId, toId); else await mergeTables(tableId, toId);
+      toast.success(moving === "move" ? `Moved to ${placeName(label)}` : `${placeName(table?.label ?? tableId)} merged into ${placeName(label)}`);
+      setMoving("");
+      onBack();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "That didn't work. Try again."); }
+  };
   const send = async () => {
+    if (!waiterOnline()) { offline(); return; }
     if (!(await allow(user, "kot.send", "Send the KOT"))) return;
     setSending(true);
     try {
@@ -194,6 +216,7 @@ function OrderPad({ tableId, onBack }: { tableId: string; onBack: () => void }) 
   };
 
   const askForBill = async () => {
+    if (!waiterOnline()) { offline(); return; }
     if (!(await allow(user, "bill.print", "Print the bill"))) return;
     // The guest gets the running bill at the table; the counter sees the table is ready to pay.
     if (!cart.activeOrder) return;
@@ -267,6 +290,12 @@ function OrderPad({ tableId, onBack }: { tableId: string; onBack: () => void }) 
         <div className="flex items-end justify-between gap-2 px-4 pb-3 pt-4">
           <div>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">{cart.activeOrder ? billLabel(cart.activeOrder) : "New order"}{cart.activeOrder ? <BillPrintButton order={cart.activeOrder} /> : null}</div>
+            {cart.activeOrder ? (
+              <div className="mt-1 flex gap-1">
+                <button type="button" onClick={() => setMoving("move")} className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold ring-1 ring-border"><ArrowRightLeft className="size-3" />Move</button>
+                <button type="button" onClick={() => setMoving("merge")} className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold ring-1 ring-border"><Combine className="size-3" />Merge</button>
+              </div>
+            ) : null}
             <div className="text-4xl font-extrabold leading-none">{table?.label ?? tableId}</div>
           </div>
           <div className="text-right">
@@ -310,20 +339,40 @@ function OrderPad({ tableId, onBack }: { tableId: string; onBack: () => void }) 
             );
           })}
         </ul>
+        {kotsSent.length ? (
+          <details className="mx-3 mb-2 rounded-xl bg-card px-3 py-2 text-xs">
+            <summary className="cursor-pointer font-semibold">{new Set(kotsSent.map((k) => k.kotNo || k.submissionId || k.uid)).size} sent to the kitchen · last {kotWhen(kotsSent[0]!.createdAt)}</summary>
+            <ul className="mt-2 space-y-1.5">
+              {kotsSent.slice(0, 12).map((k) => (
+                <li key={k.uid ?? k.id} className="flex justify-between gap-2"><span className="min-w-0">{k.kotNo || "KOT"} · {k.station}: {k.lines.map((l) => `${l.qty}× ${l.name}`).join(", ")}</span><span className="shrink-0 text-muted-foreground">{kotWhen(k.createdAt)}</span></li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
         <div className="space-y-2 border-t border-border p-3">
           {cancels ? <p className="text-xs font-semibold text-warning">{cancels} item{cancels === 1 ? "" : "s"} to cancel with the kitchen</p> : null}
-          <ConfirmButton id="waiter-send" onConfirm={send} disabled={sending || (!unsent && !cancels)}
+          <ConfirmButton id="waiter-send" onConfirm={send} disabled={sending || !online || (!unsent && !cancels)}
             className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary text-base font-extrabold text-primary-foreground transition-transform active:scale-[0.98] disabled:opacity-40"
             armedClassName="!bg-gold !text-gold-foreground" confirm={<><ChefHat className="size-5" />Tap again to send</>}>
             <ChefHat className="size-5" />{sending ? "Sending…" : unsent ? `Send ${unsent} to kitchen` : cancels ? "Send cancellation" : "Kitchen has everything"}
           </ConfirmButton>
-          <button onClick={() => void askForBill()} disabled={!cart.activeOrder || unsent > 0}
+          <button onClick={() => void askForBill()} disabled={!online || !cart.activeOrder || unsent > 0}
             className="flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold ring-1 ring-border disabled:opacity-40">
             <Printer className="size-4" />{table?.status === "billed" ? "Print bill again" : "Print bill"}
           </button>
         </div>
       </section>
 
+      <Dialog open={!!moving} onOpenChange={(o) => { if (!o) setMoving(""); }}>
+        <DialogContent className="max-w-sm">
+          <DialogTitle>{moving === "move" ? `Move ${placeName(table?.label ?? tableId)} to` : `Merge ${placeName(table?.label ?? tableId)} into`}</DialogTitle>
+          {moveTargets.length ? (
+            <div className="grid grid-cols-3 gap-2">
+              {moveTargets.map((t) => <button key={t.id} type="button" disabled={!online} onClick={() => void moveTo(t.id, t.label)} className="rounded-lg border border-border px-2 py-3 text-center font-bold hover:border-primary disabled:opacity-40">{t.label}</button>)}
+            </div>
+          ) : <p className="rounded-lg border border-dashed border-border p-4 text-center text-sm text-muted-foreground">{moving === "move" ? "No free tables right now." : "No other table has a running bill."}</p>}
+        </DialogContent>
+      </Dialog>
       <Dialog open={!!choosing} onOpenChange={(o) => { if (!o) setChoosing(null); }}>
         <DialogContent className="max-w-sm">
           {choosing ? <ItemOptions key={choosing.id} item={choosing} orderType="dine-in" onAdd={(v, a) => { cart.addItem(choosing, v, a); setChoosing(null); }} /> : null}
