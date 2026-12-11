@@ -1,4 +1,4 @@
-import type { Order } from "./types";
+import type { Kot, Order } from "./types";
 
 export type HistoryKind = "kots" | "settled" | "nc" | "cancelled";
 /** Payment filter for settled bills. */
@@ -63,4 +63,27 @@ export function openFor(createdAt: number, now = Date.now()): string {
   if (h < 24) return m ? `${h} h ${m} min` : `${h} h`;
   const d = Math.floor(h / 24), rh = h % 24;
   return `${d} ${d === 1 ? "day" : "days"}${rh ? ` ${rh} h` : ""}`;
+}
+
+/**
+ * When a running bill really started: its first KOT (owner, 11 Dec 2026: "from the first KOT
+ * punch to settlement"), not when someone first opened the table. Bills with no KOT on this
+ * device (a copy still syncing) fall back to the bill's own time.
+ */
+export function billStartedAt(order: Pick<Order, "uid" | "id" | "createdAt">, kots: Pick<Kot, "orderUid" | "orderId" | "createdAt" | "kind">[]): number {
+  let first = Infinity;
+  for (const k of kots) {
+    if (k.kind === "cancel") continue;
+    const mine = order.uid ? k.orderUid === order.uid : order.id !== undefined && k.orderId === order.id;
+    if (mine && k.createdAt < first) first = k.createdAt;
+  }
+  return Number.isFinite(first) ? first : order.createdAt;
+}
+
+/** Running bills with items, longest-open first by their first KOT. */
+export function runningBills<O extends Order>(held: O[], kots: Pick<Kot, "orderUid" | "orderId" | "createdAt" | "kind">[]): (O & { startedAt: number })[] {
+  return held
+    .filter((o) => o.status === "held" && o.lines.length > 0)
+    .map((o) => ({ ...o, startedAt: billStartedAt(o, kots) }))
+    .sort((a, b) => a.startedAt - b.startedAt);
 }

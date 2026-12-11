@@ -67,3 +67,18 @@ describe("newest first and open time", () => {
     expect(openFor(now + 60_000, now)).toBe("0 min");
   });
 });
+
+import { billStartedAt, runningBills } from "./orders-history";
+describe("running bills start at the first KOT (owner, 11 Dec 2026)", () => {
+  const order = (uid: string, createdAt: number, lines = 1) => ({ uid, createdAt, status: "held", lines: Array.from({ length: lines }, () => ({ qty: 1 })) }) as unknown as import("./types").Order;
+  it("times a bill from its first KOT, not from when the table was opened", () => {
+    const kots = [{ orderUid: "a", orderId: 1, createdAt: 5000, kind: "order" }, { orderUid: "a", orderId: 1, createdAt: 3000, kind: "order" }, { orderUid: "a", orderId: 1, createdAt: 1000, kind: "cancel" }] as never[];
+    expect(billStartedAt(order("a", 100), kots)).toBe(3000);
+    expect(billStartedAt(order("b", 100), kots)).toBe(100);
+  });
+  it("lists only bills with items, longest-open first", () => {
+    const kots = [{ orderUid: "late", createdAt: 9000, kind: "order" }, { orderUid: "early", createdAt: 2000, kind: "order" }] as never[];
+    const list = runningBills([order("late", 1), order("early", 5), order("empty", 0, 0)], kots);
+    expect(list.map((o) => [o.uid, o.startedAt])).toEqual([["early", 2000], ["late", 9000]]);
+  });
+});

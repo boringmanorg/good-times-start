@@ -4,7 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { reportOrders } from "@/lib/report-orders";
 import { getDb } from "@/lib/db";
 import { formatINR } from "@/lib/billing";
-import { closedAt, historyBills, openFor, paidBy, type HistoryKind, type PaymentFilter } from "@/lib/orders-history";
+import { closedAt, historyBills, openFor, paidBy, runningBills, type HistoryKind, type PaymentFilter } from "@/lib/orders-history";
 import { businessDayBounds as dayBounds, businessDateLabel as dateLabel } from "@/lib/business-day";
 import { Button } from "./ui/button";
 import { DialogTitle } from "./ui/dialog";
@@ -43,7 +43,14 @@ export function OrdersOverview({ onClose }: OrdersOverviewProps) {
   const [detail, setDetail] = useState<Order | KotSubmission | null>(null);
   const date = period === "custom" ? custom : dateLabel(period === "yesterday" ? -1 : period === "before" ? -2 : 0);
   const [start, end] = dayBounds(date);
-  const running = useLiveQuery(() => getDb().orders.where("status").equals("held").sortBy("createdAt"), [], []);
+  // Running = bills with a KOT, timed from their first KOT. A table someone opened and left
+  // without sending anything is not a bill and is not listed (owner, 11 Dec 2026).
+  const running = useLiveQuery(async () => {
+    const held = await getDb().orders.where("status").equals("held").toArray();
+    const uids = held.map((o) => o.uid).filter((u): u is string => !!u);
+    const kots = uids.length ? await getDb().kots.where("orderUid").anyOf(uids).toArray() : [];
+    return runningBills(held, kots);
+  }, [], []);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 30_000); return () => window.clearInterval(t); }, []);
   const tables = useLiveQuery(() => getDb().restTables.toArray(), [], []);
@@ -109,9 +116,8 @@ export function OrdersOverview({ onClose }: OrdersOverviewProps) {
     <Segmented className="shrink-0" ariaLabel="Orders view" stretch value={view} onChange={(v) => { setView(v); setDetail(null); }} options={[{ value: "running", label: "Running", badge: running.length }, { value: "history", label: "History" }]} />
     {view === "running" ? <div className="min-h-0 flex-1 divide-y divide-border overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
       {active.length ? <Button variant="outline" className="mb-3 w-full" onClick={() => { onClose(); window.dispatchEvent(new Event("pos:bookings")); }}>{active.length} guest booking{active.length === 1 ? "" : "s"} · View & start order</Button> : null}
-      {running.map((o) => <div key={o.uid ?? o.billNo} className="flex h-16 items-center gap-2"><Button variant="ghost" className="h-16 min-w-0 flex-1 justify-between gap-3 rounded-none text-left" onClick={() => open(o)}><span className="min-w-0"><span className="block truncate font-bold">{o.tableLabel ?? tables.find((t) => t.id === o.tableId)?.label ?? o.orderType}</span><span className="block truncate text-xs font-normal text-muted-foreground">{billLabel(o)} · {o.lines.reduce((n, l) => n + l.qty, 0)} items{o.customer?.name ? ` · ${o.customer.name}` : ""}</span></span><span className="flex shrink-0 flex-col items-end"><span>{formatINR(o.total, 0)}</span><span title={`Opened ${new Date(o.createdAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}`} className={`text-xs font-semibold tabular-nums ${now - o.createdAt >= 3 * 3_600_000 ? "text-warning" : "text-muted-foreground"}`}>Open {openFor(o.createdAt, now)}</span></span></Button><BillPrintButton order={o} className="shrink-0" /></div>)}
-      {tables.filter((t) => t.status === "occupied" && !running.some((o) => o.tableId === t.id)).map((t) => <div key={t.id} className="flex justify-between py-3 text-sm"><strong>{t.label}</strong><span>{t.heldBy ?? "Taking order"} · {formatINR(t.runningTotal, 0)}</span></div>)}
-      {!running.length && !tables.some((t) => t.status === "occupied") ? <p className="py-8 text-center text-sm text-muted-foreground">No running bills.</p> : null}
+      {running.map((o) => <div key={o.uid ?? o.billNo} className="flex h-16 items-center gap-2"><Button variant="ghost" className="h-16 min-w-0 flex-1 justify-between gap-3 rounded-none text-left" onClick={() => open(o)}><span className="min-w-0"><span className="block truncate font-bold">{o.tableLabel ?? tables.find((t) => t.id === o.tableId)?.label ?? o.orderType}</span><span className="block truncate text-xs font-normal text-muted-foreground">{billLabel(o)} · {o.lines.reduce((n, l) => n + l.qty, 0)} items{o.customer?.name ? ` · ${o.customer.name}` : ""}</span></span><span className="flex shrink-0 flex-col items-end"><span>{formatINR(o.total, 0)}</span><span title={`First KOT ${new Date(o.startedAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}`} className={`text-xs font-semibold tabular-nums ${now - o.startedAt >= 3 * 3_600_000 ? "text-warning" : "text-muted-foreground"}`}>Open {openFor(o.startedAt, now)}</span></span></Button><BillPrintButton order={o} className="shrink-0" /></div>)}
+      {!running.length ? <p className="py-8 text-center text-sm text-muted-foreground">No running bills.</p> : null}
     </div> : <>
       <Segmented className="shrink-0" ariaLabel="History dates" value={period} onChange={(v) => { setPeriod(v); setDetail(null); }} options={[{ value: "today", label: "Today" }, { value: "yesterday", label: "Yesterday" }, { value: "before", label: "Day before" }, { value: "custom", label: "Custom" }]} />
       {period === "custom" ? <label className="block text-sm">Date<input type="date" aria-label="History date" value={custom} onChange={(e) => { if (e.target.value) { setCustom(e.target.value); setDetail(null); } }} className="ml-3 rounded-md border border-input bg-card p-2" /></label> : null}

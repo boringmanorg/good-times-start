@@ -1,3 +1,4 @@
+import { HOLD_MINUTES, withoutHold } from "./table-hold";
 import { computeTotals } from "./billing";
 import { mergeSentLines } from "./sync-core";
 import type { Order, RestaurantTable } from "./types";
@@ -20,7 +21,7 @@ export type FloorTable = RestaurantTable & { qrTotal?: number; qrBill?: string; 
  * status record missed an update (a device that went offline mid-change, an old copy);
  * a table with only a QR bill is taken too. The QR bill is shown alongside, never mixed in.
  */
-export function withOpenBills(tables: RestaurantTable[], held: Order[], closed: Order[] = [], draftTableIds: string[] = []): FloorTable[] {
+export function withOpenBills(tables: RestaurantTable[], held: Order[], closed: Order[] = [], draftTableIds: string[] = [], now = Date.now()): FloorTable[] {
   const staff = new Map<string, Order>();
   const qr = new Map<string, Order>();
   const closedTables = new Set(closed.filter((o) => o.status === "settled" || o.status === "void").map((o) => o.tableId));
@@ -38,8 +39,12 @@ export function withOpenBills(tables: RestaurantTable[], held: Order[], closed: 
     const busy = t.status === "occupied" || t.status === "billed";
     // Old table mirrors can arrive after settlement. Correct only the displayed floor,
     // never financial history, and preserve new unsent orders and open room bills.
-    if (busy && !bill && !qrBill && closedTables.has(t.id) && !t.heldDevice && !drafts.has(t.id)) {
-      next = { ...t, status: "free", runningTotal: 0, since: undefined };
+    // A bill starts at its first KOT (owner, 11 Dec 2026). A table someone opened and left without
+    // sending anything is free: its hold has lapsed, or it shows ₹0 with no bill anywhere.
+    const liveHold = !!t.heldDevice && now - (t.heldAt ?? 0) <= HOLD_MINUTES * 60_000;
+    const stale = (closedTables.has(t.id) && !t.heldDevice) || (!!t.heldDevice && !liveHold) || (!t.heldDevice && !t.runningTotal);
+    if (busy && !bill && !qrBill && !drafts.has(t.id) && stale) {
+      next = { ...withoutHold(t), status: "free", runningTotal: 0, since: undefined };
     }
     if (bill && !busy) next = { ...t, status: "occupied", runningTotal: bill.total, since: bill.createdAt };
     // A table mirror can be reset to ₹0 (for example by closing another bill on it)

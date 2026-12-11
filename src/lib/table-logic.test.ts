@@ -62,7 +62,22 @@ describe("floor status", () => {
     expect(withOpenBills([stale], [bill("ROOM-7A", 80)], closed)[0]?.status).toBe("occupied");
     expect(withOpenBills([stale], [{ ...bill("ROOM-7A", 80), source: "qr" }], closed)[0]?.status).toBe("occupied");
     expect(withOpenBills([stale], [], closed, ["ROOM-7A"])[0]?.status).toBe("occupied");
-    expect(withOpenBills([{ ...stale, heldDevice: "waiter" }], [], closed)[0]?.status).toBe("occupied");
+    // Someone is on the table's screen right now (a hold under 20 minutes old): still taken.
+    expect(withOpenBills([{ ...stale, heldDevice: "waiter", heldAt: 1_000_000 }], [], closed, [], 1_000_000 + 5 * 60_000)[0]?.status).toBe("occupied");
+  });
+
+  it("frees a table that was opened but never sent a KOT (owner, 11 Dec 2026)", () => {
+    const now = 10_000_000;
+    // Room 8B: held by the Billdesk, ₹280 of dishes tapped, nothing sent, hold lapsed.
+    const room8b = withOpenBills([{ ...t("ROOM-8B", "occupied", 280), heldDevice: "billdesk", heldBy: "Billdesk", heldAt: now - 45 * 60_000 }], [], [], [], now)[0]!;
+    expect([room8b.status, room8b.runningTotal, room8b.heldBy]).toEqual(["free", 0, undefined]);
+    // D2 / Hut 1: "Taking order · ₹0" with no bill and no hold.
+    expect(withOpenBills([t("D2", "occupied", 0)], [], [], [], now)[0]?.status).toBe("free");
+    // A running amount from another counter whose bill hasn't synced here yet stays taken.
+    const elsewhere = withOpenBills([t("D3", "occupied", 450)], [], [], [], now)[0]!;
+    expect([elsewhere.status, elsewhere.awaitingBill]).toEqual(["occupied", true]);
+    // A bill with a KOT always keeps its table.
+    expect(withOpenBills([t("D4", "occupied", 0)], [bill("D4", 300)], [], [], now)[0]?.status).toBe("occupied");
   });
 
   it("keeps a table's QR bill apart from its staff bill", () => {

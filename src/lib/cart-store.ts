@@ -61,6 +61,25 @@ async function newBillNumber(requestId: string): Promise<string> {
 
 export { kotsForOrder };
 
+/**
+ * Drop a table's first order that never reached the kitchen: its draft and this device's hold.
+ * Never touches a table with a running bill (a KOT was sent here or on another device).
+ */
+export async function discardUnsentTable(tableId: string, myDevice: string): Promise<number> {
+  const db = getDb();
+  const [draft, bill] = await Promise.all([db.drafts.get(tableId), latestHeldOrder(tableId)]);
+  if (bill || draft?.orderUid) return 0;
+  const dropped = draft?.lines.reduce((n, l) => n + l.qty, 0) ?? 0;
+  if (draft) await db.drafts.delete(tableId);
+  const table = await db.restTables.get(tableId);
+  if (table && (table.status === "occupied" || table.status === "billed") && (table.heldDevice ? table.heldDevice === myDevice : !table.runningTotal)) {
+    await db.restTables.put({ ...withoutHold(table), status: "free", runningTotal: 0, since: undefined });
+    await markDirty(["table", tableId]);
+  }
+  if (dropped) toast(`${table?.label ?? "Table"}: nothing was sent to the kitchen, so ${dropped} unsent ${dropped === 1 ? "item was" : "items were"} cleared.`);
+  return dropped;
+}
+
 export function useCart(initialTableId?: string) {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [orderType, setOrderType] = useState<OrderType>("dine-in");
@@ -165,6 +184,20 @@ export function useCart(initialTableId?: string) {
     }, 150);
     return () => window.clearTimeout(timeout);
   }, [draftReady, tableId, lines, discountPct, customer, guestCount, reservationId, serviceChargePct, activeOrder, tax, myDevice, staffName]);
+
+  // A bill starts at its first KOT (owner, 11 Dec 2026): leaving a table that never sent anything
+  // to the kitchen clears its unsent dishes and frees the table, so nothing shows in Orders or on the
+  // floor. A reload or crash runs no cleanup, so a power cut still keeps the order being taken.
+  const leaving = useRef({ hasBill: false, myDevice: "" });
+  useEffect(() => { leaving.current = { hasBill: !!activeOrder, myDevice }; });
+  useEffect(() => {
+    if (!tableId) return;
+    return () => {
+      const { hasBill, myDevice: device } = leaving.current;
+      if (hasBill) return;
+      void discardUnsentTable(tableId, device);
+    };
+  }, [tableId]);
 
   // Who else is taking this table's first order, if anyone.
   const liveTable = useLiveQuery(async () => (tableId ? getDb().restTables.get(tableId) : undefined), [tableId]);
