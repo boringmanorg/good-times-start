@@ -194,7 +194,7 @@ export function QrKit({ slug, restaurantName, brand, ordering }: { slug: string;
             <div className="mt-2 flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => void copy()}><Copy />Copy link</Button>
             </div>
-            <div className="mt-2"><QrCardDownload url={shareUrl} slug={`${slug}-${source}`} text={{ name: restaurantName, address, headline: headline.trim() || HEADLINES[design], subline: subline.trim() }} accent={brand.color || undefined} defaultSize="social" /></div>
+            <div className="mt-2"><QrCardDownload url={shareUrl} slug={`${slug}-${source}`} text={{ name: restaurantName, address, headline: headline.trim() || HEADLINES[design], subline: subline.trim() }} defaultSize="social" /></div>
             <p className="mt-2 text-xs text-muted-foreground">WhatsApp / Instagram size for stories and status; A4 and A5 to print. Every card carries your name and address.</p>
           </> : null}
         </aside>
@@ -244,7 +244,7 @@ function EntryQrCodes({ slug, restaurantName, brand, theme, urls }: { slug: stri
               <p className="mt-2 truncate font-mono text-[11px] text-muted-foreground" title={item.url}>{item.url}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button size="sm" onClick={() => void print(item)}><Printer />Print poster</Button>
-                <QrCardDownload url={item.url} slug={`${slug}-${item.id}`} text={{ name: restaurantName, address, headline: item.headline, subline: item.subline }} accent={brand.color || undefined} defaultSize="a5" compact />
+                <QrCardDownload url={item.url} slug={`${slug}-${item.id}`} text={{ name: restaurantName, address, headline: item.headline, subline: item.subline }} defaultSize="a5" compact />
                 <Button size="sm" variant="outline" onClick={() => void copy(item.url)}><Copy />Copy link</Button>
               </div>
             </div>
