@@ -96,3 +96,17 @@ export function extFor(mime: string): string {
 export function prepaidRequired(channel: string, orderType: string | null | undefined): boolean {
   return channel === "online" && (orderType === "takeaway" || orderType === "delivery");
 }
+
+/**
+ * Every QR order waits for payment (owner, 11 Dec 2026). The bill desk or admin may accept on
+ * "Pay later" instead, a choice only the outlet sees, for guests already on the property: room
+ * and table QRs, and public dine-in. Takeaway and delivery are always paid first.
+ */
+export function payLaterAllowed(channel: string, orderType: string | null | undefined): boolean {
+  return !prepaidRequired(channel, orderType);
+}
+
+/** The payment step is done: paid and checked, chosen "Pay later" by staff, or an older order with nothing to collect. */
+export function paymentStepDone(pay: PayState, payLater: boolean): boolean {
+  return pay === "paid" || pay === "none" || payLater;
+}

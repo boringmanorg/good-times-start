@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { placeName } from "@/lib/table-logic";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BellRing, CalendarClock, Check, ChefHat, Clock, IndianRupee, MapPin, Phone, Send, ShoppingBag, Smartphone, Truck, Users, UtensilsCrossed, X } from "lucide-react";
+import { BellRing, CalendarClock, Check, ChefHat, Clock, Combine, IndianRupee, MapPin, Phone, Send, ShoppingBag, Smartphone, Truck, Users, UtensilsCrossed, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase-app";
 import { Button } from "@/components/ui/button";
@@ -18,15 +18,14 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { getDb } from "@/lib/db";
 import { useAccount } from "@/lib/use-account";
 import { formatINR } from "@/lib/billing";
-import { acceptGuestOrder, isActiveGuestOrder, loadGuestOrders, requestGuestPayment, setGuestOrderStatus } from "@/lib/guest-order-actions";
-import { maskedPhone, roomBillMatch, sortGuestOrders, splitMapPin, type GuestOrder, guestOrderClosing, needsTableOnAccept, seatingChoices, type RoomChoice } from "@/lib/guest-order-logic";
-import { isRoomSection } from "@/lib/room-logic";
+import { acceptGuestOrder, isActiveGuestOrder, loadGuestOrders, roomMergePreview, setGuestOrderStatus } from "@/lib/guest-order-actions";
+import { maskedPhone, qrSeriesLabel, sortGuestOrders, splitMapPin, type GuestOrder, guestOrderClosing, needsTableOnAccept, seatingChoices, type RoomChoice } from "@/lib/guest-order-logic";
 import { Segmented } from "@/components/Segmented";
 import { fillTemplate, waLink } from "@/lib/marketing-logic";
 import { useRestaurantSettings } from "@/lib/use-settings";
 import { cn } from "@/lib/utils";
 import { guestPaymentProofLink } from "@/lib/guest-payment.functions";
-import { acceptBlockedReason, canConfirmForPayment, isPayState, payLabel, prepaidRequired, type PayState } from "@/lib/guest-payment-logic";
+import { canConfirmForPayment, isPayState, payLabel, payLaterAllowed, paymentStepDone, type PayState } from "@/lib/guest-payment-logic";
 import { sendOrderReadyMessage } from "@/lib/whatsapp.functions";
 import { can } from "@/lib/permissions";
 import { OrdersOverview } from "./OrdersOverview";
@@ -254,33 +253,24 @@ function GuestOrderCard({ order, onOpenBill }: { order: GuestOrder; onOpenBill: 
   };
   // Public dine-in guests are seated by staff: pick the table before accepting.
   const seatNeeded = needsTableOnAccept(order) && order.status === "new";
-  // In-house room order: check its mobile against the room's running bill (roomBillMatch).
-  const roomMatch = useLiveQuery(async () => {
-    if (order.status !== "new" || order.channel !== "table" || !order.table_id) return null;
-    const room = await getDb().restTables.get(order.table_id);
-    if (!room || !isRoomSection(room.section)) return null;
-    const held = await getDb().orders.where("[tableId+status]").equals([order.table_id, "held"]).toArray();
-    return { label: room.label, match: roomBillMatch(order.customer_phone, held) };
-  }, [order.status, order.channel, order.table_id, order.customer_phone]);
-  const roomAsk = roomMatch?.match.kind === "ask" ? roomMatch.match : null;
+  // A room order whose room already has a running bill: the desk confirms the merge, seeing both amounts.
+  const room = useLiveQuery(() => roomMergePreview(order), [order.status, order.channel, order.table_id, order.customer_phone, order.lines]) ?? null;
   const [roomChoice, setRoomChoice] = useState<RoomChoice | "">("");
-  const pickSeat = seatNeeded || (!!roomAsk && roomChoice === "seat");
+  const pickSeat = seatNeeded || (!!room && roomChoice === "seat");
   const floor = useLiveQuery(async () => (pickSeat ? await getDb().restTables.toArray() : []), [pickSeat]);
   // Public dine-in seats at dining tables; a room guest may also be moved to another room.
-  const seats = useMemo(() => (roomAsk
+  const seats = useMemo(() => (room
     ? seatingChoices((floor ?? []).map((t) => ({ ...t, section: "" })))
-    : seatingChoices(floor ?? [])).filter((t) => t.id !== order.table_id), [floor, order.table_id, roomAsk]);
+    : seatingChoices(floor ?? [])).filter((t) => t.id !== order.table_id), [floor, order.table_id, room]);
   const [seatAt, setSeatAt] = useState("");
   const delivery = order.channel === "online" && order.order_type === "delivery";
   const publicDineIn = order.channel === "online" && order.order_type === "dine-in";
-  // Prepaid orders: the guest pays only after we confirm, and the kitchen waits for the money.
+  // Every QR order waits for payment; the outlet may choose "Pay later" for guests on the property.
   const pay: PayState = isPayState(order.pay_state) ? order.pay_state : "none";
-  const payBlocked = acceptBlockedReason(pay, prepaidRequired(order.channel, order.order_type));
-  const roomBlocked = roomAsk && (!roomChoice || (roomChoice === "seat" && !seatAt));
-  const askToPay = () => run(async () => {
-    await requestGuestPayment(order);
-    toast.success(`${order.code}: the guest is asked to pay on the QR page`);
-  });
+  const [payLater, setPayLater] = useState(false);
+  const canPayLater = payLaterAllowed(order.channel, order.order_type);
+  const payDone = paymentStepDone(pay, payLater && canPayLater);
+  const placeBlocked = (seatNeeded && !seatAt) || (!!room && (!roomChoice || (roomChoice === "seat" && !seatAt)));
   const confirmForPayment = () => run(async () => {
     const { error } = await (supabase.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null }>)("confirm_guest_order_payment", { _id: order.id });
     if (error) throw new Error(error.message);
@@ -299,10 +289,10 @@ function GuestOrderCard({ order, onOpenBill }: { order: GuestOrder; onOpenBill: 
     setTimeout(() => URL.revokeObjectURL(href), 60_000);
   });
   const accept = () => run(async () => {
-    const result = await acceptGuestOrder(order, staff, seatAt || undefined, roomAsk && roomChoice ? roomChoice : undefined);
+    const result = await acceptGuestOrder(order, staff, seatAt || undefined, room && roomChoice ? roomChoice : undefined);
     if (!result) { toast.error(`Order ${order.code} was already handled on another device`); return; }
     void printKots(result.kots, "sent");
-    toast.success(`${order.code} accepted: ${result.kots.length} KOT${result.kots.length === 1 ? "" : "s"} sent${result.order.billNo ? `, bill ${result.order.billNo}` : " to the running bill"}`);
+    toast.success(`${order.code} ${room && roomChoice === "merge" ? `merged into ${placeName(room.roomLabel)}'s bill` : "accepted"}: ${result.kots.length} KOT${result.kots.length === 1 ? "" : "s"} sent${payLater && pay !== "paid" ? " · pay later" : ""}`);
     if (result.missing.length) toast.warning(`Not on this device's menu: ${result.missing.join(", ")}. Added at the guest's price; check the bill.`);
   });
   const status = (next: GuestOrder["status"], why = "") => run(() => setGuestOrderStatus(order, next, staff, why));
@@ -358,33 +348,29 @@ function GuestOrderCard({ order, onOpenBill }: { order: GuestOrder; onOpenBill: 
           {where.pin ? <a href={where.pin} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-primary underline">Open location pin in Google Maps</a> : null}</span></div>;
       })() : null}
       {order.note ? <p className="mt-2 rounded-lg bg-secondary px-3 py-2 text-sm">“{order.note}”</p> : null}
-      {seatNeeded && can(user, "guestOrders.handle") ? (
-        <label className="mt-3 block text-sm font-semibold">Seat at
-          <select value={seatAt} onChange={(e) => setSeatAt(e.target.value)} className="mt-1 block h-10 w-full rounded-lg border border-input bg-card px-3 text-sm font-normal">
-            <option value="">Choose a table…</option>
-            {seats.map((t) => <option key={t.id} value={t.id}>{placeName(t.label)}{t.busy ? " (has a bill)" : ""}{t.seats ? ` · ${t.seats} seats` : ""}</option>)}
-          </select>
-        </label>
-      ) : null}
-      {roomMatch?.match.kind === "match" ? (
-        <p className="mt-2 rounded-lg bg-success/10 px-3 py-2 text-xs font-semibold text-success">Mobile matches the running bill on {placeName(roomMatch.label)}: accepting adds this order to it.</p>
-      ) : null}
-      {roomAsk && can(user, "guestOrders.handle") ? (
+      {order.status === "new" && payDone && room && can(user, "guestOrders.handle") ? (
         <div className="mt-3 rounded-lg border border-gold bg-gold/10 p-3 text-sm">
-          <p className="font-semibold text-warning">{placeName(roomMatch?.label ?? "")} has a running bill {roomAsk.reason === "no_phone" ? "with no mobile number" : `for ${maskedPhone(roomAsk.billPhone)}`}; this order is from {maskedPhone((order.customer_phone ?? "").replace(/\D/g, "").slice(-10))}.</p>
+          <p className="font-semibold text-warning">{placeName(room.roomLabel)} has a running bill · {formatINR(room.billTotal, 0)}{room.billName ? ` · ${room.billName}` : ""}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{room.phoneMatches ? "Same mobile as this QR order." : room.billPhone ? `Bill mobile ${maskedPhone(room.billPhone)}, this order ${maskedPhone((order.customer_phone ?? "").replace(/\D/g, "").slice(-10))}.` : "The running bill has no mobile number."}</p>
           <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Where this order goes">
-            {([["merge", `Add to ${placeName(roomMatch?.label ?? "")}'s bill`], ["seat", "Seat at another table or room"]] as const).map(([v, l]) => (
+            {([["merge", `Add to ${placeName(room.roomLabel)}'s bill`], ["seat", "Seat at another table or room"]] as const).map(([v, l]) => (
               <button key={v} type="button" role="radio" aria-checked={roomChoice === v} onClick={() => setRoomChoice(v)} className={cn("rounded-full px-3 py-1.5 text-xs font-semibold ring-1", roomChoice === v ? "bg-primary text-primary-foreground ring-primary" : "bg-card ring-border")}>{l}</button>
             ))}
-            {pay === "none" ? <button type="button" disabled={busy} onClick={() => void askToPay()} className="rounded-full bg-card px-3 py-1.5 text-xs font-semibold ring-1 ring-border"><IndianRupee className="mr-1 inline size-3" />Ask the guest to pay first</button> : null}
           </div>
+          {roomChoice === "merge" ? (
+            <dl className="mt-3 space-y-1 rounded-lg bg-card p-3 text-sm tabular-nums">
+              <div className="flex justify-between"><dt>Running bill</dt><dd>{formatINR(room.billTotal, 0)}</dd></div>
+              <div className="flex justify-between"><dt>This QR order{order.qr_no ? ` · ${qrSeriesLabel(order.qr_no)}` : ""}</dt><dd>+ {formatINR(room.orderTotal, 0)}</dd></div>
+              <div className="flex justify-between border-t border-border pt-1 font-bold"><dt>After merge</dt><dd>{formatINR(room.mergedTotal, 0)}</dd></div>
+            </dl>
+          ) : null}
         </div>
       ) : null}
-      {pickSeat && !seatNeeded && can(user, "guestOrders.handle") ? (
+      {pickSeat && can(user, "guestOrders.handle") && payDone ? (
         <label className="mt-3 block text-sm font-semibold">Seat at
           <select value={seatAt} onChange={(e) => setSeatAt(e.target.value)} className="mt-1 block h-10 w-full rounded-lg border border-input bg-card px-3 text-sm font-normal">
-            <option value="">Choose a table or room…</option>
-            {seats.map((t) => <option key={t.id} value={t.id}>{placeName(t.label)}{t.busy ? " (has a bill)" : ""}</option>)}
+            <option value="">{room ? "Choose a table or room…" : "Choose a table…"}</option>
+            {seats.map((t) => <option key={t.id} value={t.id}>{placeName(t.label)}{t.busy ? " (has a bill)" : ""}{t.seats ? ` · ${t.seats} seats` : ""}</option>)}
           </select>
         </label>
       ) : null}
@@ -405,13 +391,22 @@ function GuestOrderCard({ order, onOpenBill }: { order: GuestOrder; onOpenBill: 
       ) : (
         <div className="mt-3 flex flex-wrap gap-2">
           {order.status === "new" && can(user, "guestOrders.handle") ? <>
-            {pay === "proof_sent"
-              ? <Button disabled={busy} onClick={() => void verifyPayment()}><Check />{busy ? "Saving…" : "Payment received"}</Button>
-              : canConfirmForPayment(order.status, pay)
-              ? <Button disabled={busy} onClick={() => void confirmForPayment()}><IndianRupee />{busy ? "Confirming…" : "Confirm — ask for payment"}</Button>
-              : <ConfirmButton id={`accept-${order.id}`} disabled={busy || !!payBlocked || (seatNeeded && !seatAt) || !!roomBlocked} onConfirm={accept} className={buttonVariants()} armedClassName="!bg-gold !text-gold-foreground" confirm={<><ChefHat />Tap again to accept</>}><ChefHat />{busy ? "Accepting…" : "Accept & send KOT"}</ConfirmButton>}
+            {!payDone ? <>
+              {/* Step 1: payment. Every QR order waits for it; "Pay later" is the outlet's choice for guests on the property. */}
+              {pay === "proof_sent"
+                ? <Button disabled={busy} onClick={() => void verifyPayment()}><Check />{busy ? "Saving…" : "Payment received"}</Button>
+                : canConfirmForPayment(order.status, pay)
+                ? <Button disabled={busy} onClick={() => void confirmForPayment()}><IndianRupee />{busy ? "Confirming…" : "Confirm — ask for payment"}</Button>
+                : <p className="w-full text-xs text-muted-foreground">Waiting for the guest to pay and send the screenshot.</p>}
+              {canPayLater ? <Button variant="outline" disabled={busy} onClick={() => setPayLater(true)}><Clock />Pay later</Button> : null}
+            </> : <>
+              {/* Step 2: placement. A room with a running bill needs the merge confirmed with both amounts in view. */}
+              {payLater && pay !== "paid" && pay !== "none" ? <p className="w-full text-xs font-semibold text-warning">Pay later: collect it on the bill. <button type="button" className="underline underline-offset-2" onClick={() => setPayLater(false)}>Undo</button></p> : null}
+              {room && roomChoice === "merge"
+                ? <Button disabled={busy} onClick={() => void accept()}><Combine />{busy ? "Merging…" : `Confirm merge & send KOT`}</Button>
+                : <ConfirmButton id={`accept-${order.id}`} disabled={busy || placeBlocked} onConfirm={accept} className={buttonVariants()} armedClassName="!bg-gold !text-gold-foreground" confirm={<><ChefHat />Tap again to accept</>}><ChefHat />{busy ? "Accepting…" : "Accept & send KOT"}</ConfirmButton>}
+            </>}
             <Button variant="ghost" className="text-destructive" disabled={busy} onClick={() => setRejecting(true)}><X />Reject</Button>
-            {payBlocked && !canConfirmForPayment(order.status, pay) ? <p className="w-full text-xs text-muted-foreground">{payBlocked}</p> : null}
           </> : null}
           {order.status === "accepted" && order.channel === "online" && !publicDineIn ? <ConfirmButton id={`ready-${order.id}`} disabled={busy} onConfirm={markReady} className={buttonVariants()} armedClassName="!bg-gold !text-gold-foreground" confirm={delivery ? "Tap again: tell guest it's on the way" : "Tap again: tell guest it's ready"}>{delivery ? <Truck /> : <Check />}{delivery ? "Out for delivery" : "Ready for pickup"}</ConfirmButton> : null}
           {order.status === "ready" && order.customer_phone ? <Button variant="outline" asChild><a href={waLink(order.customer_phone, readyText)} target="_blank" rel="noreferrer"><Send />WhatsApp guest</a></Button> : null}

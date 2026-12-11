@@ -343,7 +343,7 @@ function OrderPad({ tableId, onBack }: { tableId: string; onBack: () => void }) 
             <summary className="cursor-pointer font-semibold">{new Set(kotsSent.map((k) => k.kotNo || k.submissionId || k.uid)).size} sent to the kitchen · last {kotWhen(kotsSent[0]!.createdAt)}</summary>
             <ul className="mt-2 space-y-1.5">
               {kotsSent.slice(0, 12).map((k) => (
-                <li key={k.uid ?? k.id} className="flex justify-between gap-2"><span className="min-w-0">{k.kotNo || "KOT"} · {k.station}: {k.lines.map((l) => `${l.qty}× ${l.name}`).join(", ")}</span><span className="shrink-0 text-muted-foreground">{kotWhen(k.createdAt)}</span></li>
+                <li key={k.uid ?? k.id} className="flex justify-between gap-2"><span className="min-w-0">{k.kotNo || "KOT"}{k.qrNo ? ` · ${k.qrNo}` : ""} · {k.station}: {k.lines.map((l) => `${l.qty}× ${l.name}`).join(", ")}</span><span className="shrink-0 text-muted-foreground">{kotWhen(k.createdAt)}</span></li>
               ))}
             </ul>
           </details>

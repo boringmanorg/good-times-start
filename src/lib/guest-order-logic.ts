@@ -405,6 +405,22 @@ export function publicOrderNote(guest: Pick<GuestOrder, "code" | "channel" | "or
   return `${guest.code} pickup${at}${extra}`;
 }
 
+/**
+ * The order-level note for its KOT and bill, without the order code: the QR number prints at the
+ * top of the ticket (Kot.qrNo) and item notes stay on their items (owner, 11 Dec 2026).
+ */
+export function qrOrderNote(guest: Pick<GuestOrder, "channel" | "order_type" | "pickup_at" | "note" | "delivery_address" | "delivery_landmark">): string {
+  const said = guest.note?.trim() ?? "";
+  if (guest.channel !== "online") return said;
+  if (guest.order_type === "delivery") {
+    const where = [splitMapPin(guest.delivery_address).address, guest.delivery_landmark ? `near ${guest.delivery_landmark}` : ""].filter(Boolean).join(", ");
+    return [`Delivery to ${where}`, said].filter(Boolean).join(" · ");
+  }
+  if (guest.order_type === "dine-in") return said;
+  const at = guest.pickup_at ? ` at ${new Date(guest.pickup_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}` : "";
+  return [`Pickup${at}`, said].filter(Boolean).join(" · ");
+}
+
 /** A public dine-in order has no table yet: staff pick one when accepting. */
 export function needsTableOnAccept(guest: Pick<GuestOrder, "channel" | "order_type">): boolean {
   return guest.channel === "online" && guest.order_type === "dine-in";

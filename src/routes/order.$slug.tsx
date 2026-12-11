@@ -432,7 +432,10 @@ function Checkout({ store, channel, publicType, stay, roomTable, tableId, tableL
   const [phone, setPhone] = useState(saved.phone ?? "");
   const [note, setNote] = useState("");
   const roomBillAllowed = canPayOnRoomBill(channel, stay || roomTable);
-  const [payment, setPayment] = useState<"counter" | "upi">(roomBillAllowed ? "counter" : "upi");
+  // Every QR order is paid by UPI once the restaurant confirms it (owner, 11 Dec 2026); the outlet
+  // may accept a guest on the property on "Pay later", a choice only staff see. An outlet with no
+  // UPI set up still takes room orders, collected on the bill.
+  const payment: "counter" | "upi" = store.upiVpa ? "upi" : roomBillAllowed ? "counter" : "upi";
   const paymentUnavailable = !roomBillAllowed && !store.upiVpa;
   // Takeaway guests pick when they'll arrive: a real time, not "as soon as possible".
   const slots = useMemo(() => pickupChoices(new Date(), store.prepMinutes).filter((c) => c.at), [store.prepMinutes]);
@@ -500,7 +503,7 @@ function Checkout({ store, channel, publicType, stay, roomTable, tableId, tableL
     try {
       const base = {
         _slug: store.slug, _channel: channel, _table_id: placeId ?? "", _name: name.trim(), _phone: phone.trim(), _note: fullNote,
-        _lines: guestOrderPayload(cart) as never, _payment: roomBillAllowed ? payment : "upi", ...(kind === "takeaway" && pickup ? { _pickup_at: pickup } : {}),
+        _lines: guestOrderPayload(cart) as never, _payment: payment, ...(kind === "takeaway" && pickup ? { _pickup_at: pickup } : {}),
       };
       let { data, error: failure } = await supabase.rpc("place_guest_order_v2" as never, {
         ...base, _order_type: kind ?? "", _address: kind === "delivery" ? withMapPin(address, pin) : "", _landmark: kind === "delivery" ? landmark.trim() : "",
@@ -626,16 +629,8 @@ function Checkout({ store, channel, publicType, stay, roomTable, tableId, tableL
         <label className="block text-sm font-medium">Anything the kitchen should know?
           <textarea value={note} maxLength={240} rows={2} onChange={(e) => setNote(e.target.value)} placeholder="Less spicy, no onion, allergies…" className="mt-1 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm" />
         </label>
-        {store.upiVpa ? (
-          <fieldset>
-            <legend className="text-sm font-medium">Payment</legend>
-            <div className={`mt-1 grid gap-2 ${roomBillAllowed ? "grid-cols-2" : "grid-cols-1"}`} role="radiogroup" aria-label="Payment">
-              {([["counter", "Add to room bill", Store], ["upi", "Pay by UPI after confirmation", Smartphone]] as const).filter(([v]) => v === "upi" || roomBillAllowed).map(([v, l, Icon]) => (
-                <Button key={v} type="button" variant="outline" role="radio" aria-checked={payment === v} onClick={() => setPayment(v)}
-                  className={`h-auto justify-start whitespace-normal px-3 py-2.5 text-left ${payment === v ? "border-primary bg-primary-tint" : "border-border"}`}><Icon className="size-4 shrink-0" />{l}</Button>
-              ))}
-            </div>
-          </fieldset>
+        {payment === "upi" ? (
+          <p className="flex items-start gap-2 rounded-lg bg-secondary px-3 py-2.5 text-sm"><Smartphone className="mt-0.5 size-4 shrink-0" />Pay by UPI once the restaurant confirms your order. Don't pay before that.</p>
         ) : null}
       </div>
 

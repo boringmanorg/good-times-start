@@ -202,10 +202,12 @@ export function kotSlip(kots: Kot[], layout: PaperOrLayout, header = "", large =
   const when = dateTime(first.createdAt);
   if (first.billNo) L.push({ text: plain(`Bill: ${first.billNo}`) });
   if (first.kotNo) for (const text of wrap(first.kotNo, cols)) L.push({ text, bold: true });
+  if (first.qrNo) for (const text of wrap(`QR ORDER: ${first.qrNo}`, cols)) L.push({ text, bold: true, size: "big" });
   if (first.tableSection) for (const text of wrap(`Section: ${first.tableSection}`, cols)) L.push({ text, bold: true });
   // Date and time on their own lines when they don't both fit, so neither is ever cut.
   const stamp = `Date: ${when.date}  Time: ${when.time}`;
   for (const t of stamp.length <= cols ? [stamp] : [`Date: ${when.date}`, `Time: ${when.time}`]) L.push({ text: t });
+  if (first.orderNote) for (const t of wrap(`ORDER NOTE: ${first.orderNote}`, cols)) L.push({ text: t, bold: true });
   L.push(rule(cols));
   // Quantity first, on the left ("4 x Tawa Roti"): the kitchen reads it first, and a printer that
   // clips the right edge of the paper can never hide it.

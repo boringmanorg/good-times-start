@@ -5,10 +5,11 @@ import { allocateRestaurantNumber } from "./restaurant-numbering";
 import { newUid, type RecordKind } from "./sync-core";
 import { latestHeldOrder } from "./table-actions";
 import { taxOptionsFor } from "./billing-config";
+import { computeTotals } from "./billing";
 import { withCustomerId } from "./customer-logic";
 import { rememberCustomer } from "./customer-actions";
 import { setWhatsappConsent } from "./marketing-actions";
-import { billWithGuestLines, cartLinesFromGuest, needsTableOnAccept, orderTypeFor, publicOrderNote, qrSeriesLabel, roomBillMatch, splitMapPin, type GuestOrder, type GuestStatus, type RoomChoice } from "./guest-order-logic";
+import { billWithGuestLines, cartLinesFromGuest, needsTableOnAccept, orderTypeFor, qrOrderNote, qrSeriesLabel, roomBillMatch, splitMapPin, type GuestOrder, type GuestStatus, type RoomChoice } from "./guest-order-logic";
 import { isRoomSection } from "./room-logic";
 import { orderingSaveError } from "./qr-ordering";
 import { syncCloudData } from "./cloud-sync";
@@ -93,10 +94,46 @@ async function roomPlacement(guest: GuestOrder, seatAt?: string, roomChoice?: Ro
   const held = await db.orders.where("[tableId+status]").equals([guest.table_id, "held"]).toArray();
   const match = roomBillMatch(guest.customer_phone, held);
   if (match.kind === "new") return { tableId: guest.table_id, base: null };
-  if (match.kind === "match") return { tableId: guest.table_id, base: held.find((b) => b.uid === match.billUid) ?? null };
+  // A room with a running bill: the bill desk always confirms the merge, seeing both amounts
+  // (owner, 11 Dec 2026), even when the mobile matches.
   if (roomChoice === "merge") return { tableId: guest.table_id, base: held.find((b) => b.uid === match.billUid) ?? null };
   if (roomChoice === "seat" && seatAt) return { tableId: seatAt, base: await latestHeldOrder(seatAt, "qr") };
-  throw new Error(`${room.label} already has a running bill ${match.reason === "no_phone" ? "with no mobile number" : "for another mobile number"}. Add this order to it or seat the guest elsewhere.`);
+  throw new Error(`${room.label} has a running bill. Confirm adding this order to it, or seat the guest elsewhere.`);
+}
+
+export interface RoomMergePreview {
+  roomLabel: string;
+  billUid: string;
+  billName?: string | undefined;
+  /** The running bill's mobile (masked by the screen); empty when the bill has none. */
+  billPhone: string;
+  phoneMatches: boolean;
+  billTotal: number;
+  orderTotal: number;
+  mergedTotal: number;
+}
+
+/** What merging this room QR order into the room's running bill would do, for the desk to confirm. Null when the room has no running bill. */
+export async function roomMergePreview(guest: GuestOrder): Promise<RoomMergePreview | null> {
+  if (guest.status !== "new" || guest.channel !== "table" || !guest.table_id) return null;
+  const db = getDb();
+  const room = await db.restTables.get(guest.table_id);
+  if (!room || !isRoomSection(room.section)) return null;
+  const held = await db.orders.where("[tableId+status]").equals([guest.table_id, "held"]).toArray();
+  const match = roomBillMatch(guest.customer_phone, held);
+  if (match.kind === "new") return null;
+  const base = held.find((b) => b.uid === match.billUid);
+  if (!base) return null;
+  const [menu, settings] = await Promise.all([db.menu.toArray(), getSettings()]);
+  const orderType = orderTypeFor(guest.channel, guest.order_type);
+  const { lines } = cartLinesFromGuest(guest.lines, menu, guest.channel, guest.order_type, orderType);
+  const orderTotal = computeTotals(lines, 0, 0, taxOptionsFor(settings, orderType)).total;
+  const merged = billWithGuestLines(base, lines, {} as never, guest.code);
+  return {
+    roomLabel: room.label, billUid: match.billUid, billName: base.customer?.name,
+    billPhone: (base.customer?.phone ?? "").replace(/\D/g, "").slice(-10), phoneMatches: match.kind === "match",
+    billTotal: base.total, orderTotal, mergedTotal: merged.total,
+  };
 }
 
 /** Bill desk: ask an in-house guest to pay for this order first, on the QR page (screenshot, then Payment received). */
@@ -146,7 +183,8 @@ async function openBillFor(guest: GuestOrder, seatAt?: string, roomChoice?: Room
 
   const byStation = new Map<string, CartLine[]>();
   for (const line of lines) byStation.set(line.station, [...(byStation.get(line.station) ?? []), line]);
-  const pickupNote = publicOrderNote(guest);
+  const orderNote = qrOrderNote(guest);
+  const qrLabel = qrNo ?? guest.code;
 
   let kots: Kot[] = [];
   // A guest order UUID is stable across acceptance retries and cloud response loss.
@@ -159,7 +197,8 @@ async function openBillFor(guest: GuestOrder, seatAt?: string, roomChoice?: Room
     kots = Array.from(byStation, ([station, stationLines], index): Kot => ({
       uid: newUid(), submissionId, numberRequestId: submissionId, kotNo, tableSection: order.tableSection, orderId: id, orderUid: order.uid ?? "", billNo: order.billNo, station, kind: "order",
       tableId: order.tableId, tableLabel: order.tableLabel ?? (guest.channel === "online" ? `${guest.code} ${guest.customer_name}`.trim() : undefined), orderType,
-      lines: stationLines.map((l, i) => ({ itemId: l.itemId, name: l.name, qty: l.qty, note: index === 0 && i === 0 && pickupNote ? [l.note, pickupNote].filter(Boolean).join(" · ") : l.note })),
+      qrNo: qrLabel, ...(orderNote ? { orderNote } : {}),
+      lines: stationLines.map((l) => ({ itemId: l.itemId, name: l.name, qty: l.qty, note: l.note })),
       status: "new", createdAt: now,
     }));
     await db.kots.bulkAdd(kots);

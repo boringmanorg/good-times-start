@@ -18,6 +18,9 @@ export interface SentGroup {
   at: number;
   cancel: boolean;
   station: string;
+  /** Guest QR order number and the order's own note, shown at the top of the group. */
+  qrNo?: string;
+  orderNote?: string;
   kots: Kot[];
   lines: { itemId?: string | undefined; name: string; qty: number; note?: string | undefined }[];
 }
@@ -55,6 +58,8 @@ export function sentGroups(kots: Kot[]): SentGroup[] {
     groups.set(submissionKey, {
       key: submissionKey,
       ...(k.kotNo ? { kotNo: k.kotNo } : {}),
+      ...(k.qrNo ? { qrNo: k.qrNo } : {}),
+      ...(k.orderNote ? { orderNote: k.orderNote } : {}),
       number: legacyNumber,
       at: k.createdAt,
       cancel,

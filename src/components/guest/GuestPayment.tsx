@@ -32,6 +32,15 @@ export function GuestPayment({ store, order, total, token, onPaid }: {
   const pick = useRef<HTMLInputElement>(null);
 
   if (pay === "none") return null;
+  // Accepted by the restaurant on "Pay later" (a choice only the outlet sees): nothing to pay here now.
+  if (order.status !== "new" && (pay === "awaiting_confirm" || pay === "awaiting_payment")) {
+    return (
+      <div className="mt-3 rounded-2xl border border-border bg-card p-5">
+        <p className="flex items-center gap-2 font-semibold"><Check className="size-4 text-success" />Order confirmed</p>
+        <p className="mt-1 text-sm text-muted-foreground">{store.name} has started your order. Pay when you settle your bill with them.</p>
+      </div>
+    );
+  }
 
   const send = async () => {
     const problem = proofProblem(file);

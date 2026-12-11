@@ -209,6 +209,10 @@ export interface Kot {
   station: string;
   /** "cancel" tickets tell the station to stop making these items. */
   kind?: "order" | "cancel";
+  /** Guest QR order this ticket came from (QR/0023), printed at the top, never on an item. */
+  qrNo?: string | undefined;
+  /** The order's own note (pickup time, delivery address, the guest's message); item notes stay on items. */
+  orderNote?: string | undefined;
   lines: { itemId?: string; name: string; qty: number; note?: string | undefined }[];
   status: KotStatus;
   createdAt: number;
