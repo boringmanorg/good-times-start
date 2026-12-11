@@ -3,27 +3,13 @@ import { supabase } from "@/lib/supabase-app";
 import { loginForEmail, type LoginRow } from "./staff-login-logic";
 import { AuthContext, type Membership, type SignedInStaff } from "./staff";
 import { chosenOutlet, pickActive } from "./active-outlet";
+import { clearAfterWithdrawal, membershipWithdrawn, readCachedStaff, writeCachedStaff } from "./staff-cache";
 
 /*
  * The signed-in person and their role are remembered on this device, so the
  * app opens instantly and keeps enforcing roles when the internet is down.
- * The cloud copy refreshes it whenever there's a connection.
+ * The cloud copy refreshes it whenever there's a connection (rules: staff-cache.ts).
  */
-// Each app (Restaurant POS, Hostel POS) keeps its own signed-in person (app-space.ts).
-const STAFF_CACHE = "xtsy-pos-staff";
-function readCachedStaff(id: string): SignedInStaff | null {
-  try {
-    const raw = window.localStorage.getItem(STAFF_CACHE);
-    const parsed = raw ? (JSON.parse(raw) as SignedInStaff) : null;
-    return parsed && parsed.id === id ? parsed : null;
-  } catch { return null; }
-}
-function writeCachedStaff(staff: SignedInStaff | null) {
-  try {
-    if (staff) window.localStorage.setItem(STAFF_CACHE, JSON.stringify(staff));
-    else window.localStorage.removeItem(STAFF_CACHE);
-  } catch { /* storage unavailable */ }
-}
 function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
   return Promise.race([work, new Promise<T>((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))]);
 }
@@ -75,6 +61,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (cached) { setUser(cached); setLoading(false); }
     try {
       const fresh = await withTimeout(resolveStaff(session.user.id, session.user.email ?? ""), 8000);
+      // The cloud says this person no longer belongs anywhere: the restaurant's data leaves the device.
+      if (membershipWithdrawn(cached, fresh)) await clearAfterWithdrawal();
       writeCachedStaff(fresh);
       setUser(fresh);
     } catch {
@@ -97,7 +85,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // so they never mistake "signing in" for "signed out" and bounce back to the login page.
       const cached = readCachedStaff(session.user.id);
       if (event === "SIGNED_IN" && active) { if (cached) setUser(cached); else setLoading(true); }
-      void resolveStaff(session.user.id, session.user.email ?? "").then((resolved) => {
+      void resolveStaff(session.user.id, session.user.email ?? "").then(async (resolved) => {
+        if (membershipWithdrawn(cached, resolved)) await clearAfterWithdrawal();
         writeCachedStaff(resolved);
         if (active) setUser(resolved);
       }).catch(() => {

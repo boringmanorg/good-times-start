@@ -48,6 +48,9 @@ export async function sendPaymentProof(input: SendProof): Promise<{ payState: st
   return { payState: "proof_sent" };
 }
 
+/** Who may open a payment screenshot: the same roles the cloud lets confirm a guest payment. */
+export const PROOF_ROLES = ["owner", "manager", "cashier", "captain"];
+
 /** Staff open the screenshot: a signed link, after checking they belong to the restaurant. */
 export async function proofLink(userId: string, orderId: string): Promise<{ url: string }> {
   const { data: row } = await admin().from("guest_orders")
@@ -56,7 +59,9 @@ export async function proofLink(userId: string, orderId: string): Promise<{ url:
   if (!order?.pay_proof) throw new Error("No screenshot on this order.");
   const { data: member } = await admin().from("restaurant_members")
     .select("role").eq("restaurant_id", order.restaurant_id).eq("user_id", userId).maybeSingle();
-  if (!member) throw new Error("Not permitted.");
+  // Only the roles that handle guest orders; kitchen logins never see a guest's payment screenshot.
+  const role = (member as { role?: string } | null)?.role;
+  if (!role || !PROOF_ROLES.includes(role)) throw new Error("Not permitted.");
 
   // Send the image itself after the membership check, never a bearer link that outlives it.
   const { data, error } = await admin().storage.from(BUCKET).download(order.pay_proof);

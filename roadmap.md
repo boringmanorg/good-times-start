@@ -201,3 +201,9 @@
 - [x] In-app recipe editor in the dish editor (Pro Lite+, syncs with menu)
 - [x] WhatsApp review prompt → Google profile + Instagram (Pro+, feedback)
 - [x] Gift cards across outlets, managed on /brand (gift_cards)
+
+## Security findings, 11 Dec 2026
+- [x] Blocked or waiting terminals can no longer change records (push must name its terminal; rule saved, applies on push to GitHub).
+- [x] Payment screenshots open only for owner, manager, cashier and captain.
+- [x] Remembered sign-in lasts 7 days without the cloud; a removed login clears the device.
+- [ ] Owner to decide: ignore "staff can edit their saved role" (needs approval in chat).
