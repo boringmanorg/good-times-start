@@ -27,7 +27,7 @@ export const POLICY_ACTIONS: { id: PolicyAction; label: string; hint: string; ro
   { id: "moveTable", label: "Change table", hint: "Move a running bill to another table", roles: ["cashier"], group: "Bill" },
   { id: "settle", label: "Settle bill", hint: "Take payment and close the bill", roles: ["cashier"], group: "Bill" },
   { id: "kotPrint", label: "Send KOT", hint: "Send new items to the kitchen", roles: ["cashier", "captain"], group: "KOT and printing" },
-  { id: "kotEdit", label: "KOT edit", hint: "Cancel items the kitchen already has", roles: ["cashier", "captain"], group: "KOT and printing" },
+  { id: "kotEdit", label: "KOT edit", hint: "Cancel items the kitchen already has. With admin code: pick the items freely, the code is asked once on Send cancel", roles: ["cashier", "captain"], group: "KOT and printing" },
   { id: "kotReprint", label: "KOT reprint", hint: "Print a sent KOT again", roles: ["cashier"], group: "KOT and printing" },
   { id: "billPrint", label: "Bill print", hint: "Print the running bill for the table", roles: ["cashier", "captain"], group: "KOT and printing" },
   { id: "billReprint", label: "Bill reprint", hint: "Print the receipt again after settling", roles: ["cashier"], group: "KOT and printing" },

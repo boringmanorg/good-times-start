@@ -253,7 +253,10 @@ function PosPage() {
   const sendToKitchen = async () => {
     const detailsError = guestDetailsError(cart.customer, cart.guestCount, undefined, cart.orderType);
     if (detailsError) { toast.error(detailsError); return; }
-    if (!(await allow(user, "kot.send", "Send the KOT"))) return;
+    // Cancelling items the kitchen has: pick any number with no code; the admin code (when Roles
+    // asks for one) is asked once here, for the whole cancel (owner, 11 Dec 2026).
+    if (cancelCount && !(await allow(user, "kot.edit", `Send cancel of ${cancelCount} ${cancelCount === 1 ? "item" : "items"} the kitchen has`))) return;
+    if (unsentCount && !(await allow(user, "kot.send", "Send the KOT"))) return;
     const tickets = await cart.sendKitchen();
     if (tickets.length) void printKots(tickets, "sent");
   };
@@ -394,7 +397,7 @@ function PosPage() {
                   return (
                     <li key={`${sl.itemId ?? sl.name}-${i}`} className="flex items-center gap-2 px-4 py-1 text-[13px]">
                       {line && can(user, "kot.edit") ? (
-                        <button type="button" aria-label={`Cancel one ${sl.name}`} title="Cancel one" onClick={() => void allow(user, "kot.edit", `Cancel one ${sl.name} the kitchen has`).then((ok) => { if (ok) cart.setQty(line.itemId, line.qty - 1); })} className="grid size-6 shrink-0 place-items-center rounded-md text-destructive/80 hover:bg-destructive/10"><Minus className="size-3" /></button>
+                        <button type="button" aria-label={`Cancel one ${sl.name}`} title="Cancel one" onClick={() => cart.setQty(line.itemId, line.qty - 1)} className="grid size-6 shrink-0 place-items-center rounded-md text-destructive/80 hover:bg-destructive/10"><Minus className="size-3" /></button>
                       ) : <span className="size-6 shrink-0" />}
                       <span className={cn("min-w-0 flex-1 truncate", g.cancel && "text-muted-foreground line-through")}>{sl.name}{sl.note ? <span className="block truncate text-[11px] text-muted-foreground">{sl.note}</span> : null}</span>
                       <span className="w-6 text-center tabular-nums text-muted-foreground">{sl.qty}</span>

@@ -16,6 +16,7 @@ import { InstallButton } from "@/components/AppInstall";
 import { queueCounterPrint } from "@/lib/counter-print";
 import { useStaff } from "@/lib/staff";
 import { allow } from "@/lib/pin-gate";
+import { can } from "@/lib/permissions";
 import { useCart } from "@/lib/cart-store";
 import { getDb, markDirty } from "@/lib/db";
 import { safeToSignOut } from "@/lib/unsent";
@@ -205,7 +206,9 @@ function OrderPad({ tableId, onBack }: { tableId: string; onBack: () => void }) 
   };
   const send = async () => {
     if (!waiterOnline()) { offline(); return; }
-    if (!(await allow(user, "kot.send", "Send the KOT"))) return;
+    // Cancelling items the kitchen has: the admin code is asked once, for the whole cancellation.
+    if (cancels && !(await allow(user, "kot.edit", `Send cancellation of ${cancels} ${cancels === 1 ? "item" : "items"} the kitchen has`))) return;
+    if (unsent && !(await allow(user, "kot.send", "Send the KOT"))) return;
     setSending(true);
     try {
       const kots = await cart.sendKitchen();
@@ -324,11 +327,7 @@ function OrderPad({ tableId, onBack }: { tableId: string; onBack: () => void }) 
                     </div>
                   </div>
                   <div className="flex items-center rounded-lg bg-secondary">
-                    <button aria-label={`Fewer ${l.name}`} onClick={() => {
-                      // Taking away something the kitchen already has is a KOT edit.
-                      if (l.qty - 1 < kitchenHas) void allow(user, "kot.edit", `Cancel one ${l.name} the kitchen has`).then((ok) => { if (ok) cart.setQty(l.itemId, l.qty - 1); });
-                      else cart.setQty(l.itemId, l.qty - 1);
-                    }} className="p-2.5"><Minus className="size-4" /></button>
+                    <button aria-label={`Fewer ${l.name}`} disabled={l.qty - 1 < kitchenHas && !can(user, "kot.edit")} onClick={() => cart.setQty(l.itemId, l.qty - 1)} className="p-2.5 disabled:opacity-30"><Minus className="size-4" /></button>
                     <span className="w-6 text-center font-bold">{l.qty}</span>
                     <button aria-label={`More ${l.name}`} onClick={() => cart.setQty(l.itemId, l.qty + 1)} className="p-2.5"><Plus className="size-4" /></button>
                   </div>
