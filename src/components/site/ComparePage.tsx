@@ -21,7 +21,7 @@ export function ComparePage({ which, plans, faq }: { which: keyof typeof COMPETI
     ["Tables and dine-in", "Both plans", c.tables],
     ["Waiter ordering on phones", "Basic 2 devices, Pro unlimited", c.waiters],
     ["Offline billing", "Yes, one unbroken bill series", c.offline],
-    ["Swiggy and Zomato", "Not integrated yet", c.aggregators],
+    ["Swiggy and Zomato", "Not integrated; your own QR ordering for dine-in, takeaway and delivery instead, no commission (Pro)", c.aggregators],
     ["Recipe and food costing", "Pro", c.recipes],
     ["Purchases approved by the owner", "Both plans", "Check with the vendor"],
     ["Setup", "Done for you by the XTSY team", c.setup],
@@ -29,7 +29,7 @@ export function ComparePage({ which, plans, faq }: { which: keyof typeof COMPETI
   const better = which === "zoho"
     ? ["Your outlet bills under ₹12 lakh a year and one counter is enough: Zoho's free plan costs nothing.", "Most orders come through Swiggy and Zomato and you want them in the POS.", "You already run Zoho Books or other Zoho apps."]
     : ["You run a chain and want many marketplace integrations (Swiggy, Zomato and more).", "You want a large partner network and on-site visits."];
-  const ours = ["You want waiters ordering from their phones on the entry plan (Basic includes 2 devices).", "You want a published price per outlet, monthly or yearly, with no demo call to learn it.", "You want the XTSY team to set up your menu, tables, logins and devices before your first service.", "You want purchases entered at the counter and approved by the owner, and a 30-second admin code for discounts and cancellations."];
+  const ours = ["You want to build your own brand: your own QR ordering for dine-in, takeaway and delivery, paid to your own UPI, with no commission to XTSY.", "You want a price that stays the same: outlets already subscribed keep the price they joined at when list prices change.", "You want waiters ordering from their phones on the entry plan (Basic includes 2 devices).", "You want a published price per outlet, monthly or yearly, with no demo call to learn it.", "You want the XTSY team to set up your menu, tables, logins and devices before your first service.", "You want purchases entered at the counter and approved by the owner, and a 30-second admin code for discounts and cancellations."];
   return (
     <GuidePage
       eyebrow="Compare"

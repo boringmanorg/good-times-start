@@ -15,7 +15,7 @@ const FAQ = [
   { q: "What is the best restaurant POS in India?", a: "There is no single best: it depends on size and needs. Zoho POS for Restaurants is free for outlets billing up to ₹12 lakh a year. Petpooja suits chains that want many marketplace integrations and quote-based plans. XTSY POS suits independent restaurants and cafés that want billing, KOTs, waiter ordering, purchases and reports set up for them at a fixed published price per outlet." },
   { q: "Which restaurant POS is cheapest in India?", a: "Zoho POS for Restaurants has a free plan for outlets billing up to ₹12 lakh a year, with 1 register and 1 user. Among paid plans that include waiter ordering, XTSY POS Basic is ₹299 a month per outlet (₹2,990 a year) with 2 waiter devices; Zoho's waiter devices start on its Signature plan." },
   { q: "Which restaurant billing software works offline?", a: "XTSY POS, Zoho POS for Restaurants and Petpooja all offer offline billing. Check that bill numbers stay in one unbroken series after the connection returns, which GST invoices need." },
-  { q: "Does XTSY POS connect to Swiggy and Zomato?", a: "Not yet. Zoho POS and Petpooja list Swiggy and Zomato integrations. If most of your orders come through the food apps, weigh that before choosing XTSY POS." },
+  { q: "Does XTSY POS connect to Swiggy and Zomato?", a: "Not yet. Zoho POS and Petpooja list Swiggy and Zomato integrations. Instead, Restaurant POS Pro gives you your own QR ordering for dine-in, takeaway and delivery, paid to your own UPI with no commission to XTSY. If most of your orders come through the food apps today, weigh that before choosing." },
 ];
 
 export const Route = createFileRoute("/guides/best-restaurant-pos-india/{-$sub}")({
@@ -40,7 +40,8 @@ function BestPos() {
     ["Tables and dine-in", "Both plans", z.tables, pp.tables],
     ["Waiter ordering on phones", "Both plans: Basic 2 devices, Pro unlimited", z.waiters, pp.waiters],
     ["Offline billing", "Yes, both plans, one unbroken bill series", z.offline, pp.offline],
-    ["Swiggy and Zomato", "Not integrated yet", z.aggregators, pp.aggregators],
+    ["Swiggy and Zomato", "Not integrated; your own QR ordering for dine-in, takeaway and delivery instead, no commission (Pro)", z.aggregators, pp.aggregators],
+    ["Price for current clients", "Kept at the price they joined at when list prices change", "Not stated on its pricing page", "Not published"],
     ["Recipe and food costing", "Pro", z.recipes, pp.recipes],
     ["Setup", "Done for you by the XTSY team", z.setup, pp.setup],
   ];
@@ -77,7 +78,8 @@ function BestPos() {
       <ul>
         <li><strong>A small counter billing under ₹12 lakh a year</strong> that sets itself up: Zoho POS's free plan is hard to beat.</li>
         <li><strong>A chain living on Swiggy and Zomato</strong> that wants many marketplace apps: Petpooja or Zoho, both of which integrate with the platforms.</li>
-        <li><strong>An independent restaurant or café</strong> that wants waiters on phones, purchases approved by the owner and the outlet set up for it, at a published price: XTSY POS.</li>
+        <li><strong>An independent restaurant or café</strong> that wants waiters on phones, purchases approved by the owner and the outlet set up for it, at a published price that stays the same: XTSY POS.</li>
+        <li><strong>A restaurant building its own brand</strong> rather than living on food-app commissions: XTSY POS Pro, with its own QR ordering for dine-in, takeaway and delivery.</li>
       </ul>
 
       <h2>Questions</h2>

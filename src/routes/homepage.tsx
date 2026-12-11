@@ -65,7 +65,7 @@ const INCLUDED = [
   ["GST-ready from the first bill", "Your GSTIN on every invoice, tax reports and exports for your accountant."],
   ["Your records remain yours", "Export sales, purchases and guests to Excel at any time."],
   ["Support seven days a week", "The XTSY team answers on WhatsApp every day, except national holidays."],
-  ["Change plans on request", "Move between Basic and Pro when your outlet needs it; every device follows at once."],
+  ["Your price stays the same", "When list prices change, outlets already subscribed keep the price they joined at for as long as they stay on that plan."],
 ] as const;
 
 const RESTAURANT_FOR = [
@@ -82,6 +82,17 @@ const RESTAURANT_FEATURES = [
   ["Purchases with approval", "Supplier bills entered at the counter, verified and approved by the owner, with Pay later and supplier returns."],
   ["Sales reports", "Today's sales live, then by day, item and payment mode, with cancellations and discounts shown plainly."],
   ["Owner controls", "Staff roles, approved devices and a 30-second admin code for sensitive actions. Pro adds an audit log of every change."],
+  ["Dish costing (Pro)", "Recipes priced from your own purchase bills: food cost, margin and menu engineering for every dish, with a \u201ctry a price\u201d check."],
+  ["Accounts (Pro)", "Profit and loss, expenses, money in and out by mode, vendor dues and a day book, with an Excel export for your accountant."],
+  ["Several outlets (Pro)", "Sales together, menus pushed from one outlet to the others, and stock moved between outlets."],
+] as const;
+
+/** Owner, 11 Dec 2026: a restaurant does not need the food apps to sell or to build its brand. Pro features. */
+const OWN_BRAND = [
+  ["Your own ordering menu", "Guests scan your QR code to order dine-in, takeaway or delivery, with a Google Maps pin, from a menu in your name and colours."],
+  ["The money comes straight to you", "Guests pay at your counter or to your own UPI. XTSY takes no commission on any order; you pay only the plan."],
+  ["Your guests stay yours", "Every guest's name, mobile and visits stay in your guest book, with loyalty points, standing discounts and gift cards."],
+  ["Bring them back", "WhatsApp offers to guests who agreed to hear from you, feedback after each QR order, and printed QR cards for every table."],
 ] as const;
 
 const STEPS = [
@@ -107,10 +118,10 @@ function HomePage() {
       <section className="px-4 pb-14 pt-10 md:pb-20 md:pt-16">
         <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-start gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
           <div className="lg:pt-6">
-            <p className="xt-eyebrow text-primary">Restaurant POS by XTSY™ · Live</p>
+            <p className="xt-eyebrow text-primary">Restaurant POS by XTSY™ · Restaurant management software</p>
             <h1 className="mt-2 text-[3.3rem] leading-[0.9] sm:text-7xl lg:text-[5.6rem]">{homeHeadline(kw)}</h1>
             <p className="mt-6 max-w-[36rem] text-lg leading-relaxed text-muted-foreground">
-              Table and counter billing, kitchen order tickets, GST invoices, UPI and card payments, supplier purchases and daily sales reports, in one cloud-based installable software for restaurants, cafés, cloud kitchens and food stalls. Billing continues when the internet does not.
+              Not just a POS: restaurant management software. Billing, KOTs and GST invoices, waiters on their phones, purchases, dish costing, accounts and your own QR ordering, in one installable software for restaurants, cafés, cloud kitchens and food stalls. Billing continues when the internet does not.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <a href="#plans" className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-extrabold text-primary-foreground hover:opacity-90">Plans from ₹{range.low} a month</a>
@@ -126,9 +137,9 @@ function HomePage() {
         </div>
       </section>
 
-      <Ticker words={["Table billing", "KOTs to every station", "GST invoices", "UPI, card and cash", "Split bills", "Waiter orders", "Guest QR ordering", "Purchases and Pay later", "Sales reports", "Works offline"]} />
+      <Ticker words={["Table billing", "KOTs to every station", "GST invoices", "UPI, card and cash", "Split bills", "Waiter orders", "Your own QR ordering", "Purchases and Pay later", "Dish costing", "Accounts", "Sales reports", "Works offline"]} />
 
-      <SiteSection id="restaurant" eyebrow="Restaurant POS · Live" title="One system for the counter, the kitchen and the owner" intro="Start with a single billing counter and add waiters, guest QR ordering, purchases and accounts as your outlet needs them.">
+      <SiteSection id="restaurant" eyebrow="Restaurant POS · Live" title="Restaurant management software, not just a POS" intro="One system for the counter, the kitchen, the stores and the owner. Start with a single billing counter and add waiters, purchases, costing, accounts and your own ordering as your outlet grows.">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {RESTAURANT_FOR.map(([t, d]) => (
             <div key={t} className="rounded-3xl bg-[#1F2230] p-6 text-[#FAF7F2]">
@@ -146,6 +157,15 @@ function HomePage() {
           ))}
         </div>
         <a href="/restaurant-pos" className="mt-8 inline-flex items-center gap-1 font-extrabold text-primary hover:underline">See every Restaurant POS feature and demo<ArrowRight className="size-4" /></a>
+      </SiteSection>
+
+      <SiteSection id="own-brand" eyebrow="Skip Swiggy and Zomato" title="Start your own restaurant brand" tone="ink" intro="A restaurant does not need a food app to make sales or to build a name. Restaurant POS Pro gives you your own ordering, your own guest list and your own way to bring guests back.">
+        <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+          {OWN_BRAND.map(([t, d]) => (
+            <div key={t} className="border-t border-[#FAF7F2]/20 pt-4"><p className="text-lg font-extrabold">{t}</p><p className="mt-1 text-sm text-[#FAF7F2]/75">{d}</p></div>
+          ))}
+        </div>
+        <a href="#plans" className="mt-8 inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-extrabold text-primary-foreground hover:opacity-90">See what Pro includes</a>
       </SiteSection>
 
       <SiteSection eyebrow="Recorded on the live software" title="See a table billed" tone="sand" intro="POS Billdesk opens a table, sends the KOT to the kitchen and takes a UPI payment. Further demos are on the Restaurant POS page.">

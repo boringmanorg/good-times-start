@@ -109,6 +109,40 @@ export const LANDING_PAGES: LandingPage[] = [
       { q: "Does the café POS support loyalty points?", a: "Yes, on both plans: guests earn points on cash, UPI and card payments and can redeem them on later bills." },
     ],
   },
+  {
+    path: "/restaurant-management-software",
+    keywords: ["restaurant management software", "restaurant management software in india", "restaurant management system"],
+    eyebrow: "Restaurant management software",
+    h1: "Restaurant management software, not just a POS",
+    title: "Restaurant management software for India | XTSY POS",
+    description: "Billing, KOTs, waiters, purchases, dish costing, accounts and your own QR ordering in one restaurant management software. Set up by the XTSY team.",
+    answer: "XTSY POS Restaurant POS is restaurant management software, not just a billing counter. It runs billing, KOTs and GST invoices, waiters' orders, supplier purchases with owner approval, dish costing, accounts, guest loyalty and your own QR ordering for dine-in, takeaway and delivery, across one outlet or several.",
+    sections: [
+      { h2: "The counter and the floor", body: [
+        "Billing, KOTs to every kitchen station, GST invoices, UPI, card and cash, offline billing.",
+        "Waiters order from their phones; tables, sections and running bills at a glance.",
+      ] },
+      { h2: "The stores and the money", body: [
+        "Supplier purchases entered at the counter and approved by the owner, with Pay later and supplier returns.",
+        "Dish costing from your own purchase bills: food cost, margin and menu engineering (Pro).",
+        "Accounts: profit and loss, expenses, vendor dues and a day book (Pro).",
+      ] },
+      { h2: "Your own brand, without the food apps", body: [
+        "Your own QR menu for dine-in, takeaway and delivery, paid at your counter or to your own UPI, with no commission to XTSY (Pro).",
+        "Guest book with loyalty points, standing discounts, gift cards, feedback and WhatsApp offers to guests who agreed.",
+      ] },
+      { h2: "The owner's control", body: [
+        "Staff roles, approved devices and a 30-second admin code for discounts, cancellations and reprints.",
+        "Audit log of every change and several outlets under one brand (Pro).",
+        "When list prices change, outlets already subscribed keep the price they joined at.",
+      ] },
+    ],
+    faq: [
+      { q: "What is the difference between a POS and restaurant management software?", a: "A POS bills and prints. Restaurant management software also runs what happens around the bill: purchases and vendors, recipe costing, accounts, staff controls, guests and your own ordering. XTSY POS covers both in one system." },
+      { q: "Do I need Swiggy or Zomato to sell online?", a: "No. Restaurant POS Pro gives you your own QR menu for takeaway and delivery orders, paid at your counter or to your own UPI, with no commission to XTSY on any order." },
+      { q: "Does it suit several outlets?", a: "Yes. Pro covers several outlets under one brand, with sales together, menus pushed from one outlet to the others and stock moved between outlets." },
+    ],
+  },
 ];
 
 /** Published facts about each competitor, with where and when they were read. */
@@ -148,6 +182,8 @@ export const HOME_HEADLINES = {
   "billing-app": "The restaurant billing app for counter, waiters and owner.",
   "cafe-pos": "Café POS and billing, built for a busy counter.",
   "restaurant-pos": "Restaurant POS for India, built for service.",
+  "management-software": "Restaurant management software, not just a POS.",
+  "own-brand": "Skip the food apps. Start your own restaurant brand.",
 } as const;
 
 export type HeadlineKey = keyof typeof HOME_HEADLINES;

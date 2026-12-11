@@ -143,6 +143,7 @@ function SiteFooter() {
           <p className="font-bold">Restaurant POS</p>
           <ul className="mt-3 space-y-2 text-muted-foreground">
             {SITE_LINKS.map((l) => <li key={l.href}><a href={l.href} className="hover:text-foreground">{l.label}</a></li>)}
+            <li><a href="/restaurant-management-software" className="hover:text-foreground">Restaurant management software</a></li>
             <li><a href="/restaurant-billing-software" className="hover:text-foreground">Restaurant billing software</a></li>
             <li><a href="/restaurant-billing-app" className="hover:text-foreground">Restaurant billing app</a></li>
             <li><a href="/cafe-pos" className="hover:text-foreground">Café POS</a></li>

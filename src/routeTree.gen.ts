@@ -41,6 +41,7 @@ import { Route as RefundsChar123SubChar125RouteImport } from './routes/refunds.{
 import { Route as ReportsChar123SubChar125RouteImport } from './routes/reports.{-$sub}'
 import { Route as RestaurantBillingAppChar123SubChar125RouteImport } from './routes/restaurant-billing-app.{-$sub}'
 import { Route as RestaurantBillingSoftwareChar123SubChar125RouteImport } from './routes/restaurant-billing-software.{-$sub}'
+import { Route as RestaurantManagementSoftwareChar123SubChar125RouteImport } from './routes/restaurant-management-software.{-$sub}'
 import { Route as SetPasswordChar123SubChar125RouteImport } from './routes/set-password.{-$sub}'
 import { Route as SettingsChar123SubChar125RouteImport } from './routes/settings.{-$sub}'
 import { Route as SetupChar123SubChar125RouteImport } from './routes/setup.{-$sub}'
@@ -233,6 +234,12 @@ const RestaurantBillingSoftwareChar123SubChar125Route =
     path: '/restaurant-billing-software/{-$sub}',
     getParentRoute: () => rootRouteImport,
   } as any)
+const RestaurantManagementSoftwareChar123SubChar125Route =
+  RestaurantManagementSoftwareChar123SubChar125RouteImport.update({
+    id: '/restaurant-management-software/{-$sub}',
+    path: '/restaurant-management-software/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const SetPasswordChar123SubChar125Route =
   SetPasswordChar123SubChar125RouteImport.update({
     id: '/set-password/{-$sub}',
@@ -375,6 +382,7 @@ export interface FileRoutesByFullPath {
   '/reports/{-$sub}': typeof ReportsChar123SubChar125Route
   '/restaurant-billing-app/{-$sub}': typeof RestaurantBillingAppChar123SubChar125Route
   '/restaurant-billing-software/{-$sub}': typeof RestaurantBillingSoftwareChar123SubChar125Route
+  '/restaurant-management-software/{-$sub}': typeof RestaurantManagementSoftwareChar123SubChar125Route
   '/set-password/{-$sub}': typeof SetPasswordChar123SubChar125Route
   '/settings/{-$sub}': typeof SettingsChar123SubChar125Route
   '/setup/{-$sub}': typeof SetupChar123SubChar125Route
@@ -427,6 +435,7 @@ export interface FileRoutesByTo {
   '/reports/{-$sub}': typeof ReportsChar123SubChar125Route
   '/restaurant-billing-app/{-$sub}': typeof RestaurantBillingAppChar123SubChar125Route
   '/restaurant-billing-software/{-$sub}': typeof RestaurantBillingSoftwareChar123SubChar125Route
+  '/restaurant-management-software/{-$sub}': typeof RestaurantManagementSoftwareChar123SubChar125Route
   '/set-password/{-$sub}': typeof SetPasswordChar123SubChar125Route
   '/settings/{-$sub}': typeof SettingsChar123SubChar125Route
   '/setup/{-$sub}': typeof SetupChar123SubChar125Route
@@ -481,6 +490,7 @@ export interface FileRoutesById {
   '/reports/{-$sub}': typeof ReportsChar123SubChar125Route
   '/restaurant-billing-app/{-$sub}': typeof RestaurantBillingAppChar123SubChar125Route
   '/restaurant-billing-software/{-$sub}': typeof RestaurantBillingSoftwareChar123SubChar125Route
+  '/restaurant-management-software/{-$sub}': typeof RestaurantManagementSoftwareChar123SubChar125Route
   '/set-password/{-$sub}': typeof SetPasswordChar123SubChar125Route
   '/settings/{-$sub}': typeof SettingsChar123SubChar125Route
   '/setup/{-$sub}': typeof SetupChar123SubChar125Route
@@ -535,6 +545,7 @@ export interface FileRouteTypes {
     | '/reports/{-$sub}'
     | '/restaurant-billing-app/{-$sub}'
     | '/restaurant-billing-software/{-$sub}'
+    | '/restaurant-management-software/{-$sub}'
     | '/set-password/{-$sub}'
     | '/settings/{-$sub}'
     | '/setup/{-$sub}'
@@ -587,6 +598,7 @@ export interface FileRouteTypes {
     | '/reports/{-$sub}'
     | '/restaurant-billing-app/{-$sub}'
     | '/restaurant-billing-software/{-$sub}'
+    | '/restaurant-management-software/{-$sub}'
     | '/set-password/{-$sub}'
     | '/settings/{-$sub}'
     | '/setup/{-$sub}'
@@ -640,6 +652,7 @@ export interface FileRouteTypes {
     | '/reports/{-$sub}'
     | '/restaurant-billing-app/{-$sub}'
     | '/restaurant-billing-software/{-$sub}'
+    | '/restaurant-management-software/{-$sub}'
     | '/set-password/{-$sub}'
     | '/settings/{-$sub}'
     | '/setup/{-$sub}'
@@ -694,6 +707,7 @@ export interface RootRouteChildren {
   ReportsChar123SubChar125Route: typeof ReportsChar123SubChar125Route
   RestaurantBillingAppChar123SubChar125Route: typeof RestaurantBillingAppChar123SubChar125Route
   RestaurantBillingSoftwareChar123SubChar125Route: typeof RestaurantBillingSoftwareChar123SubChar125Route
+  RestaurantManagementSoftwareChar123SubChar125Route: typeof RestaurantManagementSoftwareChar123SubChar125Route
   SetPasswordChar123SubChar125Route: typeof SetPasswordChar123SubChar125Route
   SettingsChar123SubChar125Route: typeof SettingsChar123SubChar125Route
   SetupChar123SubChar125Route: typeof SetupChar123SubChar125Route
@@ -937,6 +951,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RestaurantBillingSoftwareChar123SubChar125RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/restaurant-management-software/{-$sub}': {
+      id: '/restaurant-management-software/{-$sub}'
+      path: '/restaurant-management-software/{-$sub}'
+      fullPath: '/restaurant-management-software/{-$sub}'
+      preLoaderRoute: typeof RestaurantManagementSoftwareChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/set-password/{-$sub}': {
       id: '/set-password/{-$sub}'
       path: '/set-password/{-$sub}'
@@ -1128,6 +1149,8 @@ const rootRouteChildren: RootRouteChildren = {
     RestaurantBillingAppChar123SubChar125Route,
   RestaurantBillingSoftwareChar123SubChar125Route:
     RestaurantBillingSoftwareChar123SubChar125Route,
+  RestaurantManagementSoftwareChar123SubChar125Route:
+    RestaurantManagementSoftwareChar123SubChar125Route,
   SetPasswordChar123SubChar125Route: SetPasswordChar123SubChar125Route,
   SettingsChar123SubChar125Route: SettingsChar123SubChar125Route,
   SetupChar123SubChar125Route: SetupChar123SubChar125Route,

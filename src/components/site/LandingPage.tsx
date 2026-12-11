@@ -45,7 +45,7 @@ export function LandingPage({ page, plans }: { page: Landing; plans: PublicPlan[
           <nav aria-label="Related" className="rounded-2xl bg-white p-5 text-sm">
             <p className="font-bold">Related</p>
             <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
-              {[["/restaurant-pos", "Restaurant POS: features, demos and plans"], ["/guides/best-restaurant-pos-india", "Best restaurant POS in India: an honest comparison"], ["/compare/xtsy-pos-vs-petpooja", "XTSY POS vs Petpooja"], ["/compare/xtsy-pos-vs-zoho-pos", "XTSY POS vs Zoho POS"], ["/tools/food-cost-calculator", "Free food cost calculator"], ["/guides/gst-on-restaurant-bills", "GST on restaurant bills"]]
+              {[["/restaurant-pos", "Restaurant POS: features, demos and plans"], ["/restaurant-management-software", "Restaurant management software"], ["/guides/best-restaurant-pos-india", "Best restaurant POS in India: an honest comparison"], ["/compare/xtsy-pos-vs-petpooja", "XTSY POS vs Petpooja"], ["/compare/xtsy-pos-vs-zoho-pos", "XTSY POS vs Zoho POS"], ["/tools/food-cost-calculator", "Free food cost calculator"], ["/guides/gst-on-restaurant-bills", "GST on restaurant bills"]]
                 .map(([href, label]) => <li key={href}><a href={href} className="text-primary underline underline-offset-4">{label}</a></li>)}
             </ul>
           </nav>

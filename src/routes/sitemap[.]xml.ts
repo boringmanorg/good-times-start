@@ -5,6 +5,7 @@ import { isMarketingHost } from "@/lib/site-config";
 export const SITEMAP: { path: string; modified: string }[] = [
   { path: "/", modified: "2026-12-11" },
   { path: "/restaurant-pos", modified: "2026-12-10" },
+  { path: "/restaurant-management-software", modified: "2026-12-11" },
   { path: "/restaurant-billing-software", modified: "2026-12-11" },
   { path: "/restaurant-billing-app", modified: "2026-12-11" },
   { path: "/cafe-pos", modified: "2026-12-11" },
