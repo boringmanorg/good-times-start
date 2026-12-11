@@ -72,7 +72,8 @@ export function outsideEntryPage(): string {
  * coming-soon note). Old links and search results get a permanent redirect to the home page,
  * website to website, instead of a 404.
  */
-const RETIRED = /^\/(hostel|hotel|resort|tourism)-pos\/?$/;
+// The public QR card maker was withdrawn the day it launched (owner, 11 Dec 2026): designer QR cards are a Pro feature.
+const RETIRED = /^\/((hostel|hotel|resort|tourism)-pos|tools\/qr-code-menu-card-maker)\/?$/;
 export function retiredPage(pathname: string): string | null {
   return RETIRED.test(pathname) ? "/" : null;
 }

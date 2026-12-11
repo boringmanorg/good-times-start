@@ -43,13 +43,3 @@ describe("qrCardFileName", () => {
   });
 });
 
-import { cardLinkProblem } from "./tools-logic";
-describe("cardLinkProblem", () => {
-  it("accepts web links only", () => {
-    expect(cardLinkProblem("https://example.com/menu.pdf")).toBe("");
-    expect(cardLinkProblem("")).not.toBe("");
-    expect(cardLinkProblem("javascript:alert(1)")).not.toBe("");
-    expect(cardLinkProblem("upi://pay?pa=x")).not.toBe("");
-    expect(cardLinkProblem("menu")).not.toBe("");
-  });
-});

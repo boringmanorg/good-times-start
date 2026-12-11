@@ -210,7 +210,6 @@ function SiteFooter() {
           <p className="font-bold">Help</p>
           <ul className="mt-3 space-y-2 text-muted-foreground">
             <li><Link to="/tools/food-cost-calculator/{-$sub}" className="hover:text-foreground">Food cost calculator</Link></li>
-            <li><Link to="/tools/qr-code-menu-card-maker/{-$sub}" className="hover:text-foreground">QR menu card maker</Link></li>
             <li><Link to="/guides/gst-on-restaurant-bills/{-$sub}" className="hover:text-foreground">GST on restaurant bills</Link></li>
             <li><a href={RENEW_GUIDE_PATH} className="hover:text-foreground">Before you renew your POS</a></li>
             <li><a href="mailto:admin@xtsy.one" className="hover:text-foreground">admin@xtsy.one</a></li>

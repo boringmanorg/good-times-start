@@ -7,7 +7,7 @@ const arrive = (pathname: string, fetchSite: string | null, extra: Partial<Param
 
 describe("retired model pages", () => {
   it("send old hostel, hotel, resort and tourism links home, and nothing else", () => {
-    for (const p of ["/hostel-pos", "/hotel-pos", "/resort-pos/", "/tourism-pos"]) expect(retiredPage(p), p).toBe("/");
+    for (const p of ["/hostel-pos", "/hotel-pos", "/resort-pos/", "/tourism-pos", "/tools/qr-code-menu-card-maker"]) expect(retiredPage(p), p).toBe("/");
     for (const p of ["/restaurant-pos", "/", "/pos/bar", "/hostel-pos/x"]) expect(retiredPage(p), p).toBeNull();
   });
 });
