@@ -1,3 +1,4 @@
+import { readCachedStaff } from '@/lib/staff-cache';
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import QRCode from "qrcode";
@@ -112,9 +113,8 @@ async function routeWirelessPrint(kind: 'bill' | 'kot', payload: Order | Kot[]):
   const id = data.session?.user.id;
   if (!id) { toast.error('Sign in to send printing to the counter'); return true; }
   // Cached membership enables the durable local queue during outages.
-  const cached = window.localStorage.getItem('xtsy-pos-staff');
-  const staff = cached ? JSON.parse(cached) as { id: string; restaurantId: string | null } : null;
-  if (!staff?.restaurantId || staff.id !== id) { toast.error('Restaurant access is unavailable'); return true; }
+  const staff = readCachedStaff(id);
+  if (!staff?.restaurantId) { toast.error('Restaurant access is unavailable'); return true; }
   await queueCounterPrint(staff.restaurantId, kind, payload);
   toast.success('Print request saved for the counter');
   return true;
