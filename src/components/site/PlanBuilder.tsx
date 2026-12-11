@@ -30,7 +30,7 @@ export function PlanBuilder({ plans, initial = "" }: { plans: PublicPlan[]; init
         {plans.map((p) => (
           <button key={p.id} type="button" role="radio" aria-checked={p.id === plan?.id} onClick={() => setPlanId(p.id)}
             className={cn("flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left ring-1", p.id === plan?.id ? "bg-[#A12444] ring-[#A12444]" : "ring-[#FAF7F2]/15 hover:ring-[#FAF7F2]/40")}>
-            <span className="min-w-0"><span className="font-brand block text-2xl leading-none">{p.name}</span><span className="mt-0.5 block text-xs opacity-75">{p.tagline}</span>{bestFor(p.id) ? <span className="mt-1 block text-[11px] font-semibold opacity-90">Best for: {bestFor(p.id).toLowerCase()}</span> : null}</span>
+            <span className="min-w-0"><span className="font-brand block text-2xl leading-none">{p.name}</span><span className="mt-0.5 block text-xs opacity-75">{p.tagline}</span>{bestFor(p.id) ? <span className="mt-1 block text-[11px] font-semibold opacity-90">Best for: {bestFor(p.id)}</span> : null}</span>
             <span className="shrink-0 text-right font-bold tabular-nums">{p.price == null ? "Quote" : `₹${periodPrice(p.price, billing).toLocaleString("en-IN")}`}<span className="block text-[11px] font-normal opacity-75">{periodWord(billing)} per outlet</span></span>
           </button>
         ))}

@@ -16,7 +16,7 @@ describe("POS model menu (outlet types)", () => {
   it("puts the owner's four outlet types on Basic and four on Pro", () => {
     expect(OUTLET_TYPES.filter((t) => t.plan === "basic").map((t) => t.name)).toEqual(["Cafés and coffee shops", "Small restaurants", "Cake shops and bakeries", "Street food and stalls"]);
     expect(OUTLET_TYPES.filter((t) => t.plan === "pro").map((t) => t.name)).toEqual(["Pubs and bars", "Hotels with a restaurant", "Hostels with a café", "Brands with several outlets"]);
-    expect(bestFor("basic")).toBe("Cafés and coffee shops, small restaurants, cake shops and bakeries and street food and stalls");
+    expect(bestFor("basic")).toBe("Cafés and coffee shops · Small restaurants · Cake shops and bakeries · Street food and stalls");
     expect(bestFor("enterprise")).toBe("");
   });
   it("every type opens a page that exists, with its plan matching the menu", () => {

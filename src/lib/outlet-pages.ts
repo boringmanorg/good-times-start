@@ -35,10 +35,9 @@ export const OUTLET_TYPES: OutletType[] = [
 
 export const PLAN_FIT_NAME: Record<PlanFit, string> = { basic: "Basic", pro: "Pro" };
 
-/** "Cafés and coffee shops, small restaurants, …" for a plan's "best for" line. */
+/** "Cafés and coffee shops · Small restaurants · …" for a plan's "best for" line. */
 export function bestFor(plan: string): string {
-  const names = OUTLET_TYPES.filter((t) => t.plan === plan).map((t, i) => (i ? t.name.charAt(0).toLowerCase() + t.name.slice(1) : t.name));
-  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0] ?? "";
+  return OUTLET_TYPES.filter((t) => t.plan === plan).map((t) => t.name).join(" · ");
 }
 
 const OFFLINE = "Billing and KOTs carry on without internet and sync when the connection returns, with no gaps in the bill series.";

@@ -57,7 +57,7 @@ function PlanBill({ model, plan: p, before, billing, onPick }: { model: SiteMode
       </div>
       <h3 className="mt-1 text-[2rem] leading-none" style={{ fontFamily: "var(--font-brand)" }}>{p.name}</h3>
       {p.tagline ? <p className="mt-1.5 text-xs leading-snug">{p.tagline}</p> : null}
-      {bestFor(p.id) ? <p className="mt-2 text-xs leading-snug"><span className="font-bold">BEST FOR:</span> {bestFor(p.id).toLowerCase()}</p> : null}
+      {bestFor(p.id) ? <p className="mt-2 text-xs leading-snug"><span className="font-bold">BEST FOR:</span> {bestFor(p.id)}</p> : null}
       {rule}
       <dl className="space-y-1 text-[13px]">
         {seats.map(([a, label]) => (
