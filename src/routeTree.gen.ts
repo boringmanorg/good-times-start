@@ -30,6 +30,7 @@ import { Route as CafePosChar123SubChar125RouteImport } from './routes/cafe-pos.
 import { Route as ConsoleChar123SubChar125RouteImport } from './routes/console.{-$sub}'
 import { Route as CustomersChar123SubChar125RouteImport } from './routes/customers.{-$sub}'
 import { Route as DashboardChar123SubChar125RouteImport } from './routes/dashboard.{-$sub}'
+import { Route as IntegrationFreeRestaurantPosChar123SubChar125RouteImport } from './routes/integration-free-restaurant-pos.{-$sub}'
 import { Route as KitchenChar123SubChar125RouteImport } from './routes/kitchen.{-$sub}'
 import { Route as LoginChar123SubChar125RouteImport } from './routes/login.{-$sub}'
 import { Route as ManagerChar123SubChar125RouteImport } from './routes/manager.{-$sub}'
@@ -169,6 +170,12 @@ const DashboardChar123SubChar125Route =
   DashboardChar123SubChar125RouteImport.update({
     id: '/dashboard/{-$sub}',
     path: '/dashboard/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const IntegrationFreeRestaurantPosChar123SubChar125Route =
+  IntegrationFreeRestaurantPosChar123SubChar125RouteImport.update({
+    id: '/integration-free-restaurant-pos/{-$sub}',
+    path: '/integration-free-restaurant-pos/{-$sub}',
     getParentRoute: () => rootRouteImport,
   } as any)
 const KitchenChar123SubChar125Route =
@@ -371,6 +378,7 @@ export interface FileRoutesByFullPath {
   '/console/{-$sub}': typeof ConsoleChar123SubChar125Route
   '/customers/{-$sub}': typeof CustomersChar123SubChar125Route
   '/dashboard/{-$sub}': typeof DashboardChar123SubChar125Route
+  '/integration-free-restaurant-pos/{-$sub}': typeof IntegrationFreeRestaurantPosChar123SubChar125Route
   '/kitchen/{-$sub}': typeof KitchenChar123SubChar125Route
   '/login/{-$sub}': typeof LoginChar123SubChar125Route
   '/manager/{-$sub}': typeof ManagerChar123SubChar125Route
@@ -424,6 +432,7 @@ export interface FileRoutesByTo {
   '/console/{-$sub}': typeof ConsoleChar123SubChar125Route
   '/customers/{-$sub}': typeof CustomersChar123SubChar125Route
   '/dashboard/{-$sub}': typeof DashboardChar123SubChar125Route
+  '/integration-free-restaurant-pos/{-$sub}': typeof IntegrationFreeRestaurantPosChar123SubChar125Route
   '/kitchen/{-$sub}': typeof KitchenChar123SubChar125Route
   '/login/{-$sub}': typeof LoginChar123SubChar125Route
   '/manager/{-$sub}': typeof ManagerChar123SubChar125Route
@@ -479,6 +488,7 @@ export interface FileRoutesById {
   '/console/{-$sub}': typeof ConsoleChar123SubChar125Route
   '/customers/{-$sub}': typeof CustomersChar123SubChar125Route
   '/dashboard/{-$sub}': typeof DashboardChar123SubChar125Route
+  '/integration-free-restaurant-pos/{-$sub}': typeof IntegrationFreeRestaurantPosChar123SubChar125Route
   '/kitchen/{-$sub}': typeof KitchenChar123SubChar125Route
   '/login/{-$sub}': typeof LoginChar123SubChar125Route
   '/manager/{-$sub}': typeof ManagerChar123SubChar125Route
@@ -534,6 +544,7 @@ export interface FileRouteTypes {
     | '/console/{-$sub}'
     | '/customers/{-$sub}'
     | '/dashboard/{-$sub}'
+    | '/integration-free-restaurant-pos/{-$sub}'
     | '/kitchen/{-$sub}'
     | '/login/{-$sub}'
     | '/manager/{-$sub}'
@@ -587,6 +598,7 @@ export interface FileRouteTypes {
     | '/console/{-$sub}'
     | '/customers/{-$sub}'
     | '/dashboard/{-$sub}'
+    | '/integration-free-restaurant-pos/{-$sub}'
     | '/kitchen/{-$sub}'
     | '/login/{-$sub}'
     | '/manager/{-$sub}'
@@ -641,6 +653,7 @@ export interface FileRouteTypes {
     | '/console/{-$sub}'
     | '/customers/{-$sub}'
     | '/dashboard/{-$sub}'
+    | '/integration-free-restaurant-pos/{-$sub}'
     | '/kitchen/{-$sub}'
     | '/login/{-$sub}'
     | '/manager/{-$sub}'
@@ -696,6 +709,7 @@ export interface RootRouteChildren {
   ConsoleChar123SubChar125Route: typeof ConsoleChar123SubChar125Route
   CustomersChar123SubChar125Route: typeof CustomersChar123SubChar125Route
   DashboardChar123SubChar125Route: typeof DashboardChar123SubChar125Route
+  IntegrationFreeRestaurantPosChar123SubChar125Route: typeof IntegrationFreeRestaurantPosChar123SubChar125Route
   KitchenChar123SubChar125Route: typeof KitchenChar123SubChar125Route
   LoginChar123SubChar125Route: typeof LoginChar123SubChar125Route
   ManagerChar123SubChar125Route: typeof ManagerChar123SubChar125Route
@@ -872,6 +886,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard/{-$sub}'
       fullPath: '/dashboard/{-$sub}'
       preLoaderRoute: typeof DashboardChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/integration-free-restaurant-pos/{-$sub}': {
+      id: '/integration-free-restaurant-pos/{-$sub}'
+      path: '/integration-free-restaurant-pos/{-$sub}'
+      fullPath: '/integration-free-restaurant-pos/{-$sub}'
+      preLoaderRoute: typeof IntegrationFreeRestaurantPosChar123SubChar125RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/kitchen/{-$sub}': {
@@ -1136,6 +1157,8 @@ const rootRouteChildren: RootRouteChildren = {
   ConsoleChar123SubChar125Route: ConsoleChar123SubChar125Route,
   CustomersChar123SubChar125Route: CustomersChar123SubChar125Route,
   DashboardChar123SubChar125Route: DashboardChar123SubChar125Route,
+  IntegrationFreeRestaurantPosChar123SubChar125Route:
+    IntegrationFreeRestaurantPosChar123SubChar125Route,
   KitchenChar123SubChar125Route: KitchenChar123SubChar125Route,
   LoginChar123SubChar125Route: LoginChar123SubChar125Route,
   ManagerChar123SubChar125Route: ManagerChar123SubChar125Route,

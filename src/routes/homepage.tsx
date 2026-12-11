@@ -9,7 +9,7 @@ import { loadCatalogue, plansByModelFrom, priceRange, publicPlansFrom } from "@/
 import { SITE_DESCRIPTION, SITE_TITLE, faqFor } from "@/lib/site-content";
 import { siteUrl } from "@/lib/site-config";
 import { SITE_MODELS } from "@/lib/site-models";
-import { homeHeadline } from "@/lib/landing-pages";
+import { SEGMENTS, homeHeadline } from "@/lib/landing-pages";
 
 /*
  * The XTSY POS home page: Restaurant POS first (the only model launched), in the xtsy.one look.
@@ -68,12 +68,7 @@ const INCLUDED = [
   ["Your price stays the same", "When list prices change, outlets already subscribed keep the price they joined at for as long as they stay on that plan."],
 ] as const;
 
-const RESTAURANT_FOR = [
-  ["Restaurants", "Tables and sections, running bills, and KOTs routed to each kitchen station."],
-  ["Cafés", "A fast counter, a compact menu, UPI at the till and the day's sales on your phone."],
-  ["Cloud kitchens", "Takeaway and delivery bills, kitchen tickets and purchase costs in one place."],
-  ["Food stalls", "Bill in seconds on a laptop or tablet, with or without internet."],
-] as const;
+const RESTAURANT_FOR = SEGMENTS;
 
 const RESTAURANT_FEATURES = [
   ["Billing and KOTs", "Dine-in, takeaway and delivery bills. KOTs print at each kitchen station. Split bills, part payments and round-off are handled at the counter."],
@@ -118,7 +113,7 @@ function HomePage() {
       <section className="px-4 pb-14 pt-10 md:pb-20 md:pt-16">
         <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-start gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
           <div className="lg:pt-6">
-            <p className="xt-eyebrow text-primary">Restaurant POS by XTSY™ · Restaurant management software</p>
+            <p className="xt-eyebrow text-primary">Restaurant POS by XTSY™ · Integration-free restaurant management software</p>
             <h1 className="mt-2 text-[3.3rem] leading-[0.9] sm:text-7xl lg:text-[5.6rem]">{homeHeadline(kw)}</h1>
             <p className="mt-6 max-w-[36rem] text-lg leading-relaxed text-muted-foreground">
               Not just a POS: restaurant management software. Billing, KOTs and GST invoices, waiters on their phones, purchases, dish costing, accounts and your own QR ordering, in one installable software for restaurants, cafés, cloud kitchens and food stalls. Billing continues when the internet does not.
@@ -139,7 +134,7 @@ function HomePage() {
 
       <Ticker words={["Table billing", "KOTs to every station", "GST invoices", "UPI, card and cash", "Split bills", "Waiter orders", "Your own QR ordering", "Purchases and Pay later", "Dish costing", "Accounts", "Sales reports", "Works offline"]} />
 
-      <SiteSection id="restaurant" eyebrow="Restaurant POS · Live" title="Restaurant management software, not just a POS" intro="One system for the counter, the kitchen, the stores and the owner. Start with a single billing counter and add waiters, purchases, costing, accounts and your own ordering as your outlet grows.">
+      <SiteSection id="restaurant" eyebrow="Who it’s for" title="Restaurant management software, not just a POS" intro="One system for the counter, the kitchen, the stores and the owner. Start with a single billing counter and add waiters, purchases, costing, accounts and your own ordering as your outlet grows.">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {RESTAURANT_FOR.map(([t, d]) => (
             <div key={t} className="rounded-3xl bg-[#1F2230] p-6 text-[#FAF7F2]">
@@ -159,13 +154,13 @@ function HomePage() {
         <a href="/restaurant-pos" className="mt-8 inline-flex items-center gap-1 font-extrabold text-primary hover:underline">See every Restaurant POS feature and demo<ArrowRight className="size-4" /></a>
       </SiteSection>
 
-      <SiteSection id="own-brand" eyebrow="Skip Swiggy and Zomato" title="Start your own restaurant brand" tone="ink" intro="A restaurant does not need a food app to make sales or to build a name. Restaurant POS Pro gives you your own ordering, your own guest list and your own way to bring guests back.">
+      <SiteSection id="own-brand" eyebrow="Skip Swiggy and Zomato" title="Start your own restaurant brand" tone="ink" intro="A restaurant does not need a food app to make sales or to build a name: online delivery is about one rupee in nine of India’s food business. Restaurant POS is integration-free, and Pro gives you your own ordering, your own guest list and your own way to bring guests back.">
         <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
           {OWN_BRAND.map(([t, d]) => (
             <div key={t} className="border-t border-[#FAF7F2]/20 pt-4"><p className="text-lg font-extrabold">{t}</p><p className="mt-1 text-sm text-[#FAF7F2]/75">{d}</p></div>
           ))}
         </div>
-        <a href="#plans" className="mt-8 inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-extrabold text-primary-foreground hover:opacity-90">See what Pro includes</a>
+        <div className="mt-8 flex flex-wrap gap-3"><a href="#plans" className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-extrabold text-primary-foreground hover:opacity-90">See what Pro includes</a><a href="/integration-free-restaurant-pos" className="inline-flex min-h-12 items-center gap-2 rounded-full px-6 font-extrabold ring-1 ring-[#FAF7F2]/30 hover:bg-[#FAF7F2]/10">Why integration-free<ArrowRight className="size-4" /></a></div>
       </SiteSection>
 
       <SiteSection eyebrow="Recorded on the live software" title="See a table billed" tone="sand" intro="POS Billdesk opens a table, sends the KOT to the kitchen and takes a UPI payment. Further demos are on the Restaurant POS page.">

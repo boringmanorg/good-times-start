@@ -22,6 +22,8 @@ export interface LandingPage {
   answer: string;
   sections: { h2: string; body: string[] }[];
   faq: { q: string; a: string }[];
+  /** Figures quoted on the page, each with where it comes from. */
+  facts?: { text: string; source: { href: string; label: string } }[];
 }
 
 const FEATURES_ANSWER = "table and counter billing, kitchen order tickets (KOTs), GST invoices, UPI, card and cash payments, waiter ordering, supplier purchases and daily sales reports";
@@ -69,7 +71,7 @@ export const LANDING_PAGES: LandingPage[] = [
     answer: "XTSY POS is a restaurant billing app that installs on Android, iPhone, iPad, Windows and Mac. The counter bills on POS Billdesk, waiters take orders on Waiter Pro from their phones, and the owner sees sales live on POS Manager. All three stay in sync and keep working offline.",
     sections: [
       { h2: "Three apps, one software", body: [
-        "POS Billdesk on the counter PC or tablet: tables, bills, KOTs, payments and printing.",
+        "POS Billdesk on the counter's Windows or Mac computer: tables, bills, KOTs, payments and printing.",
         "Waiter Pro on waiters' phones: take the order at the table and send the KOT straight to the kitchen.",
         "POS Manager on the owner's phone: today's sales, reports, purchases to approve and staff controls.",
       ] },
@@ -143,6 +145,53 @@ export const LANDING_PAGES: LandingPage[] = [
       { q: "Does it suit several outlets?", a: "Yes. Pro covers several outlets under one brand, with sales together, menus pushed from one outlet to the others and stock moved between outlets." },
     ],
   },
+  {
+    path: "/integration-free-restaurant-pos",
+    keywords: ["integration free restaurant pos", "restaurant pos without swiggy zomato", "restaurant software for own brand"],
+    eyebrow: "Integration-free restaurant POS",
+    h1: "Integration-free restaurant POS for own-brand outlets",
+    title: "Integration-free restaurant POS without Swiggy or Zomato",
+    description: "Restaurant management software for outlets that sell on their own name: billing, KOTs, your own QR ordering and guest book. No food-app integration needed.",
+    answer: "XTSY POS is integration-free restaurant management software: it runs the whole outlet on its own, with no Swiggy or Zomato connection to set up or pay for. It is built for cafés, coffee shops, small restaurants, cake shops, street food stalls, pubs and bars, and hotels and hostels with an in-house restaurant that sell from their own counter and build their own name.",
+    sections: [
+      { h2: "Why integration-free", body: [
+        "Most of India's food business is sold at the counter, not through an app: online delivery is about one rupee in nine of the food services market.",
+        "Bars and pubs cannot send liquor through food apps in most states, and most street vendors are not on them at all.",
+        "Without an integration there is nothing extra to set up, sync or pay for, and the POS never stops because a partner's system changed.",
+      ] },
+      { h2: "Your own channel instead", body: [
+        "Your own QR menu for dine-in, takeaway and delivery, with a Google Maps pin for delivery (Pro).",
+        "Guests pay at your counter or to your own UPI; XTSY takes no commission on any order.",
+        "Every guest stays in your guest book: loyalty points, standing discounts, gift cards, feedback and WhatsApp offers to guests who agreed (Pro for gift cards, feedback and offers).",
+      ] },
+    ],
+    faq: [
+      { q: "What is integration-free restaurant software?", a: "Software that runs the whole outlet on its own, without connecting to Swiggy, Zomato or other food apps. XTSY POS covers billing, KOTs, GST, waiters, purchases, costing, accounts and the restaurant's own QR ordering in one system." },
+      { q: "Can I still be on Swiggy or Zomato?", a: "Yes. Many outlets keep the food apps for new guests and take those orders on the partner's tablet; XTSY POS runs everything else, and your own QR menu brings returning guests straight to you." },
+      { q: "Which outlets is it for?", a: "Cafés, coffee shops, small restaurants, cake shops and bakeries, street food stalls, pubs and bars, hotels with a restaurant, hostels with a café, and brands with several outlets." },
+    ],
+    facts: [
+      { text: "Online food delivery is about 11% of India's food services market (FY26), expected to reach 18% by FY31.", source: { href: "https://redseer.com/reports/state-of-indias-food-services-market/", label: "Redseer, State of India's Food Services Market 2026" } },
+      { text: "Unorganised outlets (dhabas, stalls, roadside eateries) held about 58% of the industry's value in FY23.", source: { href: "https://www.multibagg.ai/market-pulse/articles/ipo/food-services-industry-organised-share-rhp-cmue79s4r0016dgqtlsyks6ow", label: "NRAI estimate, as cited in an IPO prospectus summary" } },
+      { text: "Of about 53.8 lakh identified street vendors, roughly 9,400 street food vendors had been onboarded to Swiggy and Zomato under the government's programme.", source: { href: "https://www.newsonair.gov.in/55-lakh-identifies-street-vendors-and-1-lakh-loans-disbursed-by-private-sector-banks-under-pm-svanidhi-scheme-union-minister-hardeep-singh-puri", label: "Lok Sabha reply, Ministry of Housing and Urban Affairs (All India Radio)" } },
+      { text: "Home delivery of liquor through apps has been allowed in only a few states, such as Odisha and West Bengal, so bars and pubs sell from their own premises.", source: { href: "https://www.oneindia.com/india/alcohol-home-delivery-in-these-states-now-your-favourite-liquor-at-your-doorstep-3879979.html", label: "Oneindia, 2024" } },
+      { text: "Restaurants pay food apps commission plus platform fees and GST, reported at 18% to 26% of the order depending on scale.", source: { href: "https://yourstory.com/2025/07/zomato-swiggy-vs-restaurants-online-food-delivery-ondc-rapido", label: "YourStory, July 2025" } },
+    ],
+  },
+];
+
+/** Who Restaurant POS is for (owner, 11 Dec 2026): outlets that sell from their own counter and
+ * build their own name. Each line says only what the product does today.
+ */
+export const SEGMENTS: [string, string][] = [
+  ["Cafés and coffee shops", "A quick counter, item options for size, milk and add-ons, separate tickets for the coffee bar and kitchen, loyalty for regulars."],
+  ["Small restaurants", "Tables and running bills, waiters ordering from their phones, KOTs to every station, purchases approved by the owner."],
+  ["Cake shops and bakeries", "Fast takeaway billing, item options for flavour and size, and takeaway pre-orders from your own QR menu with a pickup time."],
+  ["Street food and stalls", "Bill on a laptop at the stall with a thermal printer, UPI at the counter, and billing that carries on without internet."],
+  ["Pubs and bars", "Food and drinks on one running tab, KOTs to the bar and kitchen, staff limits on discounts and cancellations. Liquor sold under state VAT is not billed separately yet."],
+  ["Hotels with a restaurant", "In-house guests order from a QR code in the room and the bill goes on their room, settled before check-out."],
+  ["Hostels with a café", "Guests order from the room QR or at the counter; the café runs as its own outlet with its own sales and stock."],
+  ["Brands with several outlets", "Sales together, menus pushed from one outlet to the others, and stock moved between outlets (Pro)."],
 ];
 
 /** Published facts about each competitor, with where and when they were read. */
@@ -184,6 +233,7 @@ export const HOME_HEADLINES = {
   "restaurant-pos": "Restaurant POS for India, built for service.",
   "management-software": "Restaurant management software, not just a POS.",
   "own-brand": "Skip the food apps. Start your own restaurant brand.",
+  "integration-free": "Integration-free restaurant management software.",
 } as const;
 
 export type HeadlineKey = keyof typeof HOME_HEADLINES;

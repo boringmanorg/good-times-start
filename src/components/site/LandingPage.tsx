@@ -38,6 +38,16 @@ export function LandingPage({ page, plans }: { page: Landing; plans: PublicPlan[
               </div>
             ))}
           </div>
+          {page.facts?.length ? (
+            <div className="rounded-2xl bg-[#1F2230] p-6 text-[#FAF7F2]">
+              <h2 className="font-sans text-2xl font-extrabold normal-case">The numbers</h2>
+              <ul className="mt-4 space-y-3">
+                {page.facts.map((f) => (
+                  <li key={f.text} className="border-l-2 border-[#e8b4c0] pl-3 leading-relaxed">{f.text} <a href={f.source.href} rel="noopener" className="text-sm text-[#FAF7F2]/70 underline underline-offset-4">{f.source.label}</a></li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           <div>
             <h2 className="font-sans text-2xl font-extrabold normal-case">Questions</h2>
             <div className="mt-4"><Faq items={page.faq} /></div>
@@ -45,7 +55,7 @@ export function LandingPage({ page, plans }: { page: Landing; plans: PublicPlan[
           <nav aria-label="Related" className="rounded-2xl bg-white p-5 text-sm">
             <p className="font-bold">Related</p>
             <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
-              {[["/restaurant-pos", "Restaurant POS: features, demos and plans"], ["/restaurant-management-software", "Restaurant management software"], ["/guides/best-restaurant-pos-india", "Best restaurant POS in India: an honest comparison"], ["/compare/xtsy-pos-vs-petpooja", "XTSY POS vs Petpooja"], ["/compare/xtsy-pos-vs-zoho-pos", "XTSY POS vs Zoho POS"], ["/tools/food-cost-calculator", "Free food cost calculator"], ["/guides/gst-on-restaurant-bills", "GST on restaurant bills"]]
+              {[["/restaurant-pos", "Restaurant POS: features, demos and plans"], ["/restaurant-management-software", "Restaurant management software"], ["/integration-free-restaurant-pos", "Integration-free restaurant POS"], ["/guides/best-restaurant-pos-india", "Best restaurant POS in India: an honest comparison"], ["/compare/xtsy-pos-vs-petpooja", "XTSY POS vs Petpooja"], ["/compare/xtsy-pos-vs-zoho-pos", "XTSY POS vs Zoho POS"], ["/tools/food-cost-calculator", "Free food cost calculator"], ["/guides/gst-on-restaurant-bills", "GST on restaurant bills"]]
                 .map(([href, label]) => <li key={href}><a href={href} className="text-primary underline underline-offset-4">{label}</a></li>)}
             </ul>
           </nav>
