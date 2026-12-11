@@ -796,3 +796,10 @@ turned solid (orange text on solid orange, solid red alerts). Fixed at build tim
 - A new public path must be added to ALL of: site-boundary WEBSITE, cache-policy PUBLIC_PAGES, site-config PASS_THROUGH, public-paths isPublicPath, robots ALLOW, sitemap SITEMAP (with its real last-changed date), and llms.txt.
 - Coming-soon model pages are `noindex, follow` until their status is "live"; the sitemap lists only live pages, always on www.
 - GST facts must cite the notification/circular; re-check dates before changing rates.
+
+## Keyword pages, comparisons and ad headlines (owner, 11 Dec 2026)
+- One page per search phrase, each with its own H1 (data in `src/lib/landing-pages.ts`, tested): /restaurant-billing-software, /restaurant-billing-app, /cafe-pos (`LandingPage`), the buyer's guide /guides/best-restaurant-pos-india, and /compare/xtsy-pos-vs-petpooja, /compare/xtsy-pos-vs-zoho-pos (`ComparePage`). Prices come from the live catalogue.
+- "Best" appears only on the buyer's guide, which compares named products on published facts, says we make XTSY POS, and says where a competitor is the better pick. Never put an unqualified "best" / "No. 1" claim about XTSY POS in an H1, title or answer (test enforces it).
+- Competitor facts live in `COMPETITORS` with source and date read (Zoho POS for Restaurants pricing page; Petpooja publishes no rupee prices). Re-read the sources before changing them; update `checked`.
+- Home page H1 is keyword-led by default; ads may land on `/?kw=billing-software|billing-app|cafe-pos|restaurant-pos` (allow-listed `HOME_HEADLINES`), canonical stays "/". Never render free text from the URL.
+- Not built: Swiggy/Zomato integration. Pages say "not integrated yet"; keep that true.

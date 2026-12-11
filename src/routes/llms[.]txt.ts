@@ -8,6 +8,14 @@ export const LLMS_TXT = (origin: string) => `# XTSY POS
 ## Product
 - [Restaurant POS](${origin}/restaurant-pos): features, plans and prices (before GST), FAQ
 - [About XTSY POS](${origin}/about): who makes it and where it is used
+- [Restaurant billing software](${origin}/restaurant-billing-software): GST bills, KOTs, UPI, offline billing
+- [Restaurant billing app](${origin}/restaurant-billing-app): counter, waiters' phones and the owner's phone
+- [Café POS](${origin}/cafe-pos): quick counter, UPI, loyalty
+
+## Comparisons (published facts only, dated)
+- [Best restaurant POS in India](${origin}/guides/best-restaurant-pos-india): XTSY POS, Zoho POS for Restaurants and Petpooja side by side, and which fits which outlet
+- [XTSY POS vs Petpooja](${origin}/compare/xtsy-pos-vs-petpooja)
+- [XTSY POS vs Zoho POS](${origin}/compare/xtsy-pos-vs-zoho-pos)
 
 ## Free tools and guides
 - [Food cost calculator](${origin}/tools/food-cost-calculator): dish cost, food cost % and suggested menu price

@@ -26,6 +26,7 @@ import { Route as AccountsChar123SubChar125RouteImport } from './routes/accounts
 import { Route as AuthChar123SubChar125RouteImport } from './routes/auth.{-$sub}'
 import { Route as BookSlugRouteImport } from './routes/book.$slug'
 import { Route as BrandChar123SubChar125RouteImport } from './routes/brand.{-$sub}'
+import { Route as CafePosChar123SubChar125RouteImport } from './routes/cafe-pos.{-$sub}'
 import { Route as ConsoleChar123SubChar125RouteImport } from './routes/console.{-$sub}'
 import { Route as CustomersChar123SubChar125RouteImport } from './routes/customers.{-$sub}'
 import { Route as DashboardChar123SubChar125RouteImport } from './routes/dashboard.{-$sub}'
@@ -38,6 +39,8 @@ import { Route as OrderSlugRouteImport } from './routes/order.$slug'
 import { Route as PrivacyChar123SubChar125RouteImport } from './routes/privacy.{-$sub}'
 import { Route as RefundsChar123SubChar125RouteImport } from './routes/refunds.{-$sub}'
 import { Route as ReportsChar123SubChar125RouteImport } from './routes/reports.{-$sub}'
+import { Route as RestaurantBillingAppChar123SubChar125RouteImport } from './routes/restaurant-billing-app.{-$sub}'
+import { Route as RestaurantBillingSoftwareChar123SubChar125RouteImport } from './routes/restaurant-billing-software.{-$sub}'
 import { Route as SetPasswordChar123SubChar125RouteImport } from './routes/set-password.{-$sub}'
 import { Route as SettingsChar123SubChar125RouteImport } from './routes/settings.{-$sub}'
 import { Route as SetupChar123SubChar125RouteImport } from './routes/setup.{-$sub}'
@@ -48,6 +51,9 @@ import { Route as TermsChar123SubChar125RouteImport } from './routes/terms.{-$su
 import { Route as WaiterChar123SubChar125RouteImport } from './routes/waiter.{-$sub}'
 import { Route as XtsyPosChar123SubChar125RouteImport } from './routes/xtsy-pos.{-$sub}'
 import { Route as BistroTabBistroChar123SubChar125RouteImport } from './routes/_bistro.tab-bistro.{-$sub}'
+import { Route as CompareXtsyPosVsPetpoojaChar123SubChar125RouteImport } from './routes/compare.xtsy-pos-vs-petpooja.{-$sub}'
+import { Route as CompareXtsyPosVsZohoPosChar123SubChar125RouteImport } from './routes/compare.xtsy-pos-vs-zoho-pos.{-$sub}'
+import { Route as GuidesBestRestaurantPosIndiaChar123SubChar125RouteImport } from './routes/guides.best-restaurant-pos-india.{-$sub}'
 import { Route as GuidesGstOnRestaurantBillsChar123SubChar125RouteImport } from './routes/guides.gst-on-restaurant-bills.{-$sub}'
 import { Route as RestaurantLoginChar123SubChar125RouteImport } from './routes/restaurant.login.{-$sub}'
 import { Route as ToolsFoodCostCalculatorChar123SubChar125RouteImport } from './routes/tools.food-cost-calculator.{-$sub}'
@@ -140,6 +146,12 @@ const BrandChar123SubChar125Route = BrandChar123SubChar125RouteImport.update({
   path: '/brand/{-$sub}',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CafePosChar123SubChar125Route =
+  CafePosChar123SubChar125RouteImport.update({
+    id: '/cafe-pos/{-$sub}',
+    path: '/cafe-pos/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ConsoleChar123SubChar125Route =
   ConsoleChar123SubChar125RouteImport.update({
     id: '/console/{-$sub}',
@@ -209,6 +221,18 @@ const ReportsChar123SubChar125Route =
     path: '/reports/{-$sub}',
     getParentRoute: () => rootRouteImport,
   } as any)
+const RestaurantBillingAppChar123SubChar125Route =
+  RestaurantBillingAppChar123SubChar125RouteImport.update({
+    id: '/restaurant-billing-app/{-$sub}',
+    path: '/restaurant-billing-app/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const RestaurantBillingSoftwareChar123SubChar125Route =
+  RestaurantBillingSoftwareChar123SubChar125RouteImport.update({
+    id: '/restaurant-billing-software/{-$sub}',
+    path: '/restaurant-billing-software/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const SetPasswordChar123SubChar125Route =
   SetPasswordChar123SubChar125RouteImport.update({
     id: '/set-password/{-$sub}',
@@ -264,6 +288,24 @@ const BistroTabBistroChar123SubChar125Route =
     path: '/tab-bistro/{-$sub}',
     getParentRoute: () => BistroRoute,
   } as any)
+const CompareXtsyPosVsPetpoojaChar123SubChar125Route =
+  CompareXtsyPosVsPetpoojaChar123SubChar125RouteImport.update({
+    id: '/compare/xtsy-pos-vs-petpooja/{-$sub}',
+    path: '/compare/xtsy-pos-vs-petpooja/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const CompareXtsyPosVsZohoPosChar123SubChar125Route =
+  CompareXtsyPosVsZohoPosChar123SubChar125RouteImport.update({
+    id: '/compare/xtsy-pos-vs-zoho-pos/{-$sub}',
+    path: '/compare/xtsy-pos-vs-zoho-pos/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const GuidesBestRestaurantPosIndiaChar123SubChar125Route =
+  GuidesBestRestaurantPosIndiaChar123SubChar125RouteImport.update({
+    id: '/guides/best-restaurant-pos-india/{-$sub}',
+    path: '/guides/best-restaurant-pos-india/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const GuidesGstOnRestaurantBillsChar123SubChar125Route =
   GuidesGstOnRestaurantBillsChar123SubChar125RouteImport.update({
     id: '/guides/gst-on-restaurant-bills/{-$sub}',
@@ -318,6 +360,7 @@ export interface FileRoutesByFullPath {
   '/auth/{-$sub}': typeof AuthChar123SubChar125Route
   '/book/$slug': typeof BookSlugRoute
   '/brand/{-$sub}': typeof BrandChar123SubChar125Route
+  '/cafe-pos/{-$sub}': typeof CafePosChar123SubChar125Route
   '/console/{-$sub}': typeof ConsoleChar123SubChar125Route
   '/customers/{-$sub}': typeof CustomersChar123SubChar125Route
   '/dashboard/{-$sub}': typeof DashboardChar123SubChar125Route
@@ -330,6 +373,8 @@ export interface FileRoutesByFullPath {
   '/privacy/{-$sub}': typeof PrivacyChar123SubChar125Route
   '/refunds/{-$sub}': typeof RefundsChar123SubChar125Route
   '/reports/{-$sub}': typeof ReportsChar123SubChar125Route
+  '/restaurant-billing-app/{-$sub}': typeof RestaurantBillingAppChar123SubChar125Route
+  '/restaurant-billing-software/{-$sub}': typeof RestaurantBillingSoftwareChar123SubChar125Route
   '/set-password/{-$sub}': typeof SetPasswordChar123SubChar125Route
   '/settings/{-$sub}': typeof SettingsChar123SubChar125Route
   '/setup/{-$sub}': typeof SetupChar123SubChar125Route
@@ -340,6 +385,9 @@ export interface FileRoutesByFullPath {
   '/waiter/{-$sub}': typeof WaiterChar123SubChar125Route
   '/xtsy-pos/{-$sub}': typeof XtsyPosChar123SubChar125Route
   '/tab-bistro/{-$sub}': typeof BistroTabBistroChar123SubChar125Route
+  '/compare/xtsy-pos-vs-petpooja/{-$sub}': typeof CompareXtsyPosVsPetpoojaChar123SubChar125Route
+  '/compare/xtsy-pos-vs-zoho-pos/{-$sub}': typeof CompareXtsyPosVsZohoPosChar123SubChar125Route
+  '/guides/best-restaurant-pos-india/{-$sub}': typeof GuidesBestRestaurantPosIndiaChar123SubChar125Route
   '/guides/gst-on-restaurant-bills/{-$sub}': typeof GuidesGstOnRestaurantBillsChar123SubChar125Route
   '/restaurant/login/{-$sub}': typeof RestaurantLoginChar123SubChar125Route
   '/tools/food-cost-calculator/{-$sub}': typeof ToolsFoodCostCalculatorChar123SubChar125Route
@@ -364,6 +412,7 @@ export interface FileRoutesByTo {
   '/auth/{-$sub}': typeof AuthChar123SubChar125Route
   '/book/$slug': typeof BookSlugRoute
   '/brand/{-$sub}': typeof BrandChar123SubChar125Route
+  '/cafe-pos/{-$sub}': typeof CafePosChar123SubChar125Route
   '/console/{-$sub}': typeof ConsoleChar123SubChar125Route
   '/customers/{-$sub}': typeof CustomersChar123SubChar125Route
   '/dashboard/{-$sub}': typeof DashboardChar123SubChar125Route
@@ -376,6 +425,8 @@ export interface FileRoutesByTo {
   '/privacy/{-$sub}': typeof PrivacyChar123SubChar125Route
   '/refunds/{-$sub}': typeof RefundsChar123SubChar125Route
   '/reports/{-$sub}': typeof ReportsChar123SubChar125Route
+  '/restaurant-billing-app/{-$sub}': typeof RestaurantBillingAppChar123SubChar125Route
+  '/restaurant-billing-software/{-$sub}': typeof RestaurantBillingSoftwareChar123SubChar125Route
   '/set-password/{-$sub}': typeof SetPasswordChar123SubChar125Route
   '/settings/{-$sub}': typeof SettingsChar123SubChar125Route
   '/setup/{-$sub}': typeof SetupChar123SubChar125Route
@@ -386,6 +437,9 @@ export interface FileRoutesByTo {
   '/waiter/{-$sub}': typeof WaiterChar123SubChar125Route
   '/xtsy-pos/{-$sub}': typeof XtsyPosChar123SubChar125Route
   '/tab-bistro/{-$sub}': typeof BistroTabBistroChar123SubChar125Route
+  '/compare/xtsy-pos-vs-petpooja/{-$sub}': typeof CompareXtsyPosVsPetpoojaChar123SubChar125Route
+  '/compare/xtsy-pos-vs-zoho-pos/{-$sub}': typeof CompareXtsyPosVsZohoPosChar123SubChar125Route
+  '/guides/best-restaurant-pos-india/{-$sub}': typeof GuidesBestRestaurantPosIndiaChar123SubChar125Route
   '/guides/gst-on-restaurant-bills/{-$sub}': typeof GuidesGstOnRestaurantBillsChar123SubChar125Route
   '/restaurant/login/{-$sub}': typeof RestaurantLoginChar123SubChar125Route
   '/tools/food-cost-calculator/{-$sub}': typeof ToolsFoodCostCalculatorChar123SubChar125Route
@@ -412,6 +466,7 @@ export interface FileRoutesById {
   '/auth/{-$sub}': typeof AuthChar123SubChar125Route
   '/book/$slug': typeof BookSlugRoute
   '/brand/{-$sub}': typeof BrandChar123SubChar125Route
+  '/cafe-pos/{-$sub}': typeof CafePosChar123SubChar125Route
   '/console/{-$sub}': typeof ConsoleChar123SubChar125Route
   '/customers/{-$sub}': typeof CustomersChar123SubChar125Route
   '/dashboard/{-$sub}': typeof DashboardChar123SubChar125Route
@@ -424,6 +479,8 @@ export interface FileRoutesById {
   '/privacy/{-$sub}': typeof PrivacyChar123SubChar125Route
   '/refunds/{-$sub}': typeof RefundsChar123SubChar125Route
   '/reports/{-$sub}': typeof ReportsChar123SubChar125Route
+  '/restaurant-billing-app/{-$sub}': typeof RestaurantBillingAppChar123SubChar125Route
+  '/restaurant-billing-software/{-$sub}': typeof RestaurantBillingSoftwareChar123SubChar125Route
   '/set-password/{-$sub}': typeof SetPasswordChar123SubChar125Route
   '/settings/{-$sub}': typeof SettingsChar123SubChar125Route
   '/setup/{-$sub}': typeof SetupChar123SubChar125Route
@@ -434,6 +491,9 @@ export interface FileRoutesById {
   '/waiter/{-$sub}': typeof WaiterChar123SubChar125Route
   '/xtsy-pos/{-$sub}': typeof XtsyPosChar123SubChar125Route
   '/_bistro/tab-bistro/{-$sub}': typeof BistroTabBistroChar123SubChar125Route
+  '/compare/xtsy-pos-vs-petpooja/{-$sub}': typeof CompareXtsyPosVsPetpoojaChar123SubChar125Route
+  '/compare/xtsy-pos-vs-zoho-pos/{-$sub}': typeof CompareXtsyPosVsZohoPosChar123SubChar125Route
+  '/guides/best-restaurant-pos-india/{-$sub}': typeof GuidesBestRestaurantPosIndiaChar123SubChar125Route
   '/guides/gst-on-restaurant-bills/{-$sub}': typeof GuidesGstOnRestaurantBillsChar123SubChar125Route
   '/restaurant/login/{-$sub}': typeof RestaurantLoginChar123SubChar125Route
   '/tools/food-cost-calculator/{-$sub}': typeof ToolsFoodCostCalculatorChar123SubChar125Route
@@ -460,6 +520,7 @@ export interface FileRouteTypes {
     | '/auth/{-$sub}'
     | '/book/$slug'
     | '/brand/{-$sub}'
+    | '/cafe-pos/{-$sub}'
     | '/console/{-$sub}'
     | '/customers/{-$sub}'
     | '/dashboard/{-$sub}'
@@ -472,6 +533,8 @@ export interface FileRouteTypes {
     | '/privacy/{-$sub}'
     | '/refunds/{-$sub}'
     | '/reports/{-$sub}'
+    | '/restaurant-billing-app/{-$sub}'
+    | '/restaurant-billing-software/{-$sub}'
     | '/set-password/{-$sub}'
     | '/settings/{-$sub}'
     | '/setup/{-$sub}'
@@ -482,6 +545,9 @@ export interface FileRouteTypes {
     | '/waiter/{-$sub}'
     | '/xtsy-pos/{-$sub}'
     | '/tab-bistro/{-$sub}'
+    | '/compare/xtsy-pos-vs-petpooja/{-$sub}'
+    | '/compare/xtsy-pos-vs-zoho-pos/{-$sub}'
+    | '/guides/best-restaurant-pos-india/{-$sub}'
     | '/guides/gst-on-restaurant-bills/{-$sub}'
     | '/restaurant/login/{-$sub}'
     | '/tools/food-cost-calculator/{-$sub}'
@@ -506,6 +572,7 @@ export interface FileRouteTypes {
     | '/auth/{-$sub}'
     | '/book/$slug'
     | '/brand/{-$sub}'
+    | '/cafe-pos/{-$sub}'
     | '/console/{-$sub}'
     | '/customers/{-$sub}'
     | '/dashboard/{-$sub}'
@@ -518,6 +585,8 @@ export interface FileRouteTypes {
     | '/privacy/{-$sub}'
     | '/refunds/{-$sub}'
     | '/reports/{-$sub}'
+    | '/restaurant-billing-app/{-$sub}'
+    | '/restaurant-billing-software/{-$sub}'
     | '/set-password/{-$sub}'
     | '/settings/{-$sub}'
     | '/setup/{-$sub}'
@@ -528,6 +597,9 @@ export interface FileRouteTypes {
     | '/waiter/{-$sub}'
     | '/xtsy-pos/{-$sub}'
     | '/tab-bistro/{-$sub}'
+    | '/compare/xtsy-pos-vs-petpooja/{-$sub}'
+    | '/compare/xtsy-pos-vs-zoho-pos/{-$sub}'
+    | '/guides/best-restaurant-pos-india/{-$sub}'
     | '/guides/gst-on-restaurant-bills/{-$sub}'
     | '/restaurant/login/{-$sub}'
     | '/tools/food-cost-calculator/{-$sub}'
@@ -553,6 +625,7 @@ export interface FileRouteTypes {
     | '/auth/{-$sub}'
     | '/book/$slug'
     | '/brand/{-$sub}'
+    | '/cafe-pos/{-$sub}'
     | '/console/{-$sub}'
     | '/customers/{-$sub}'
     | '/dashboard/{-$sub}'
@@ -565,6 +638,8 @@ export interface FileRouteTypes {
     | '/privacy/{-$sub}'
     | '/refunds/{-$sub}'
     | '/reports/{-$sub}'
+    | '/restaurant-billing-app/{-$sub}'
+    | '/restaurant-billing-software/{-$sub}'
     | '/set-password/{-$sub}'
     | '/settings/{-$sub}'
     | '/setup/{-$sub}'
@@ -575,6 +650,9 @@ export interface FileRouteTypes {
     | '/waiter/{-$sub}'
     | '/xtsy-pos/{-$sub}'
     | '/_bistro/tab-bistro/{-$sub}'
+    | '/compare/xtsy-pos-vs-petpooja/{-$sub}'
+    | '/compare/xtsy-pos-vs-zoho-pos/{-$sub}'
+    | '/guides/best-restaurant-pos-india/{-$sub}'
     | '/guides/gst-on-restaurant-bills/{-$sub}'
     | '/restaurant/login/{-$sub}'
     | '/tools/food-cost-calculator/{-$sub}'
@@ -601,6 +679,7 @@ export interface RootRouteChildren {
   AuthChar123SubChar125Route: typeof AuthChar123SubChar125Route
   BookSlugRoute: typeof BookSlugRoute
   BrandChar123SubChar125Route: typeof BrandChar123SubChar125Route
+  CafePosChar123SubChar125Route: typeof CafePosChar123SubChar125Route
   ConsoleChar123SubChar125Route: typeof ConsoleChar123SubChar125Route
   CustomersChar123SubChar125Route: typeof CustomersChar123SubChar125Route
   DashboardChar123SubChar125Route: typeof DashboardChar123SubChar125Route
@@ -613,6 +692,8 @@ export interface RootRouteChildren {
   PrivacyChar123SubChar125Route: typeof PrivacyChar123SubChar125Route
   RefundsChar123SubChar125Route: typeof RefundsChar123SubChar125Route
   ReportsChar123SubChar125Route: typeof ReportsChar123SubChar125Route
+  RestaurantBillingAppChar123SubChar125Route: typeof RestaurantBillingAppChar123SubChar125Route
+  RestaurantBillingSoftwareChar123SubChar125Route: typeof RestaurantBillingSoftwareChar123SubChar125Route
   SetPasswordChar123SubChar125Route: typeof SetPasswordChar123SubChar125Route
   SettingsChar123SubChar125Route: typeof SettingsChar123SubChar125Route
   SetupChar123SubChar125Route: typeof SetupChar123SubChar125Route
@@ -622,6 +703,9 @@ export interface RootRouteChildren {
   TermsChar123SubChar125Route: typeof TermsChar123SubChar125Route
   WaiterChar123SubChar125Route: typeof WaiterChar123SubChar125Route
   XtsyPosChar123SubChar125Route: typeof XtsyPosChar123SubChar125Route
+  CompareXtsyPosVsPetpoojaChar123SubChar125Route: typeof CompareXtsyPosVsPetpoojaChar123SubChar125Route
+  CompareXtsyPosVsZohoPosChar123SubChar125Route: typeof CompareXtsyPosVsZohoPosChar123SubChar125Route
+  GuidesBestRestaurantPosIndiaChar123SubChar125Route: typeof GuidesBestRestaurantPosIndiaChar123SubChar125Route
   GuidesGstOnRestaurantBillsChar123SubChar125Route: typeof GuidesGstOnRestaurantBillsChar123SubChar125Route
   RestaurantLoginChar123SubChar125Route: typeof RestaurantLoginChar123SubChar125Route
   ToolsFoodCostCalculatorChar123SubChar125Route: typeof ToolsFoodCostCalculatorChar123SubChar125Route
@@ -748,6 +832,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BrandChar123SubChar125RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cafe-pos/{-$sub}': {
+      id: '/cafe-pos/{-$sub}'
+      path: '/cafe-pos/{-$sub}'
+      fullPath: '/cafe-pos/{-$sub}'
+      preLoaderRoute: typeof CafePosChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/console/{-$sub}': {
       id: '/console/{-$sub}'
       path: '/console/{-$sub}'
@@ -832,6 +923,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReportsChar123SubChar125RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/restaurant-billing-app/{-$sub}': {
+      id: '/restaurant-billing-app/{-$sub}'
+      path: '/restaurant-billing-app/{-$sub}'
+      fullPath: '/restaurant-billing-app/{-$sub}'
+      preLoaderRoute: typeof RestaurantBillingAppChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/restaurant-billing-software/{-$sub}': {
+      id: '/restaurant-billing-software/{-$sub}'
+      path: '/restaurant-billing-software/{-$sub}'
+      fullPath: '/restaurant-billing-software/{-$sub}'
+      preLoaderRoute: typeof RestaurantBillingSoftwareChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/set-password/{-$sub}': {
       id: '/set-password/{-$sub}'
       path: '/set-password/{-$sub}'
@@ -901,6 +1006,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/tab-bistro/{-$sub}'
       preLoaderRoute: typeof BistroTabBistroChar123SubChar125RouteImport
       parentRoute: typeof BistroRoute
+    }
+    '/compare/xtsy-pos-vs-petpooja/{-$sub}': {
+      id: '/compare/xtsy-pos-vs-petpooja/{-$sub}'
+      path: '/compare/xtsy-pos-vs-petpooja/{-$sub}'
+      fullPath: '/compare/xtsy-pos-vs-petpooja/{-$sub}'
+      preLoaderRoute: typeof CompareXtsyPosVsPetpoojaChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compare/xtsy-pos-vs-zoho-pos/{-$sub}': {
+      id: '/compare/xtsy-pos-vs-zoho-pos/{-$sub}'
+      path: '/compare/xtsy-pos-vs-zoho-pos/{-$sub}'
+      fullPath: '/compare/xtsy-pos-vs-zoho-pos/{-$sub}'
+      preLoaderRoute: typeof CompareXtsyPosVsZohoPosChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guides/best-restaurant-pos-india/{-$sub}': {
+      id: '/guides/best-restaurant-pos-india/{-$sub}'
+      path: '/guides/best-restaurant-pos-india/{-$sub}'
+      fullPath: '/guides/best-restaurant-pos-india/{-$sub}'
+      preLoaderRoute: typeof GuidesBestRestaurantPosIndiaChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/guides/gst-on-restaurant-bills/{-$sub}': {
       id: '/guides/gst-on-restaurant-bills/{-$sub}'
@@ -985,6 +1111,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthChar123SubChar125Route: AuthChar123SubChar125Route,
   BookSlugRoute: BookSlugRoute,
   BrandChar123SubChar125Route: BrandChar123SubChar125Route,
+  CafePosChar123SubChar125Route: CafePosChar123SubChar125Route,
   ConsoleChar123SubChar125Route: ConsoleChar123SubChar125Route,
   CustomersChar123SubChar125Route: CustomersChar123SubChar125Route,
   DashboardChar123SubChar125Route: DashboardChar123SubChar125Route,
@@ -997,6 +1124,10 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyChar123SubChar125Route: PrivacyChar123SubChar125Route,
   RefundsChar123SubChar125Route: RefundsChar123SubChar125Route,
   ReportsChar123SubChar125Route: ReportsChar123SubChar125Route,
+  RestaurantBillingAppChar123SubChar125Route:
+    RestaurantBillingAppChar123SubChar125Route,
+  RestaurantBillingSoftwareChar123SubChar125Route:
+    RestaurantBillingSoftwareChar123SubChar125Route,
   SetPasswordChar123SubChar125Route: SetPasswordChar123SubChar125Route,
   SettingsChar123SubChar125Route: SettingsChar123SubChar125Route,
   SetupChar123SubChar125Route: SetupChar123SubChar125Route,
@@ -1006,6 +1137,12 @@ const rootRouteChildren: RootRouteChildren = {
   TermsChar123SubChar125Route: TermsChar123SubChar125Route,
   WaiterChar123SubChar125Route: WaiterChar123SubChar125Route,
   XtsyPosChar123SubChar125Route: XtsyPosChar123SubChar125Route,
+  CompareXtsyPosVsPetpoojaChar123SubChar125Route:
+    CompareXtsyPosVsPetpoojaChar123SubChar125Route,
+  CompareXtsyPosVsZohoPosChar123SubChar125Route:
+    CompareXtsyPosVsZohoPosChar123SubChar125Route,
+  GuidesBestRestaurantPosIndiaChar123SubChar125Route:
+    GuidesBestRestaurantPosIndiaChar123SubChar125Route,
   GuidesGstOnRestaurantBillsChar123SubChar125Route:
     GuidesGstOnRestaurantBillsChar123SubChar125Route,
   RestaurantLoginChar123SubChar125Route: RestaurantLoginChar123SubChar125Route,

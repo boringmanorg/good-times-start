@@ -60,3 +60,19 @@ export function pageHead(o: { path: string; title: string; description: string; 
     scripts: [{ type: "application/ld+json", children: JSON.stringify({ "@context": "https://schema.org", "@graph": graph }) }],
   };
 }
+
+/** Head for a keyword landing page: SoftwareApplication with the live price range, breadcrumbs and FAQ. */
+export function landingHead(p: { path: string; title: string; description: string; faq: { q: string; a: string }[] }, plans: PublicPlan[]) {
+  const head = pageHead({ path: p.path, title: p.title, description: p.description, type: "Article", modified: "2026-12-11", faq: p.faq });
+  const url = `${APP_ORIGIN}${p.path}`;
+  const prices = plans.map((x) => x.price).filter((x): x is number => x !== null);
+  const app: Record<string, unknown> = {
+    "@type": "SoftwareApplication", name: "XTSY POS", alternateName: "POS by XTSY", applicationCategory: "BusinessApplication",
+    operatingSystem: "Web, Windows, macOS, Android, iOS", description: p.description, url,
+    publisher: { "@type": "Organization", name: "XTSY Ventures Private Limited", url: "https://xtsy.one" },
+  };
+  if (prices.length) app["offers"] = { "@type": "AggregateOffer", priceCurrency: "INR", lowPrice: Math.min(...prices), highPrice: Math.max(...prices), offerCount: prices.length };
+  const graph = [app, { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "XTSY POS", item: `${APP_ORIGIN}/` }, { "@type": "ListItem", position: 2, name: p.title, item: url }] },
+    { "@type": "FAQPage", mainEntity: p.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }];
+  return { ...head, meta: head.meta.map((m) => ("property" in m && m.property === "og:type" ? { ...m, content: "website" } : m)), scripts: [{ type: "application/ld+json", children: JSON.stringify({ "@context": "https://schema.org", "@graph": graph }) }] };
+}

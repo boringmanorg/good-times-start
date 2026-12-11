@@ -1,0 +1,174 @@
+/*
+ * Keyword pages and headlines for search and answer engines (owner, 11 Dec 2026): each search
+ * phrase people type gets its own page with its own H1, title and answer, instead of one page
+ * that swaps its heading. Pure data plus small helpers; tested in landing-pages.test.ts.
+ *
+ * Rules:
+ * - An H1 says what the page is, in the words people search with. "Best" is used only on the
+ *   buyer's guide, which compares named products on published facts, never as a bare claim about
+ *   XTSY POS (unprovable superlatives mislead buyers and are what Google and answer engines skip).
+ * - Competitor facts carry their source and the day they were read. Re-check before changing.
+ */
+
+export interface LandingPage {
+  path: string;
+  /** The search phrases this page is written for. */
+  keywords: string[];
+  eyebrow: string;
+  h1: string;
+  title: string;
+  description: string;
+  /** The first answer on the page: what answer engines lift. Plain text. */
+  answer: string;
+  sections: { h2: string; body: string[] }[];
+  faq: { q: string; a: string }[];
+}
+
+const FEATURES_ANSWER = "table and counter billing, kitchen order tickets (KOTs), GST invoices, UPI, card and cash payments, waiter ordering, supplier purchases and daily sales reports";
+
+export const LANDING_PAGES: LandingPage[] = [
+  {
+    path: "/restaurant-billing-software",
+    keywords: ["restaurant billing software", "restaurant billing software in india", "best restaurant billing software in india"],
+    eyebrow: "Restaurant billing software",
+    h1: "Restaurant billing software for India",
+    title: "Restaurant billing software for India: GST, KOT, UPI | XTSY POS",
+    description: "Restaurant billing software with GST invoices, KOTs, UPI and offline billing. Plans per outlet a month, yearly with 2 months free. Set up by the XTSY team.",
+    answer: `XTSY POS is restaurant billing software made in India. It covers ${FEATURES_ANSWER}, and keeps billing when the internet drops. It runs every day at TAB Bistro by XTSY in New Shillong, and the XTSY team sets up each outlet.`,
+    sections: [
+      { h2: "What the billing covers", body: [
+        "Dine-in, takeaway and delivery bills, with split bills, part payments and round-off at the counter.",
+        "KOTs print at each kitchen station the moment an order is sent, so the kitchen and the bill always match.",
+        "Your GSTIN on every invoice, 5% restaurant GST worked out on each bill, and a GSTR-1 export for your accountant.",
+        "UPI QR, cash and card on one bill, and a cashier round-off that never changes the tax.",
+      ] },
+      { h2: "Built for Indian counters", body: [
+        "Bills and KOTs keep running offline and sync when the connection returns, with no duplicate bill numbers.",
+        "Works on Windows and Mac counters (including older Windows 7 PCs with Chrome 109), Android and iPhone.",
+        "58 mm and 80 mm thermal printers over USB or Bluetooth.",
+      ] },
+      { h2: "What owners get", body: [
+        "Sales live on the owner's phone, then by day, item and payment mode, with cancellations and discounts shown plainly.",
+        "Staff roles and a 30-second admin code for discounts, item cancellations and reprints.",
+        "Supplier purchases entered at the counter and approved by the owner.",
+      ] },
+    ],
+    faq: [
+      { q: "What is the best restaurant billing software in India?", a: "It depends on the outlet. A very small outlet that bills under ₹12 lakh a year can start on Zoho POS's free restaurant plan. Large chains often choose Petpooja for its integrations. XTSY POS suits independent restaurants and cafés that want billing, KOTs, waiter ordering, purchases and reports set up for them, at a fixed monthly price per outlet. Our buyer's guide compares them on published facts." },
+      { q: "Does the billing software work without internet?", a: "Yes. Bills and KOTs keep running offline on the counter and sync when the connection returns, keeping the bill-number series in order." },
+      { q: "Does it make GST bills?", a: "Yes. Every invoice carries your GSTIN, and the software works out 5% restaurant GST (2.5% CGST + 2.5% SGST) and exports GSTR-1 data for your accountant." },
+    ],
+  },
+  {
+    path: "/restaurant-billing-app",
+    keywords: ["restaurant billing app", "best restaurant billing app", "restaurant billing app for android"],
+    eyebrow: "Restaurant billing app",
+    h1: "Restaurant billing app for phone, tablet and PC",
+    title: "Restaurant billing app for Android, iPhone and PC | XTSY POS",
+    description: "One restaurant billing app for the counter, waiters' phones and the owner: KOTs, GST bills, UPI, offline billing. On Android, iPhone, Windows and Mac.",
+    answer: "XTSY POS is a restaurant billing app that installs on Android, iPhone, iPad, Windows and Mac. The counter bills on POS Billdesk, waiters take orders on Waiter Pro from their phones, and the owner sees sales live on POS Manager. All three stay in sync and keep working offline.",
+    sections: [
+      { h2: "Three apps, one software", body: [
+        "POS Billdesk on the counter PC or tablet: tables, bills, KOTs, payments and printing.",
+        "Waiter Pro on waiters' phones: take the order at the table and send the KOT straight to the kitchen.",
+        "POS Manager on the owner's phone: today's sales, reports, purchases to approve and staff controls.",
+      ] },
+      { h2: "Installs like an app, updates by itself", body: [
+        "Install from the browser on any device; no app store download or licence key.",
+        "Every device updates to the latest version on its own, between services.",
+        "Each new device waits for the owner's approval before it can bill.",
+      ] },
+    ],
+    faq: [
+      { q: "Which is the best restaurant billing app for Android?", a: "Look for an app that keeps billing offline, sends KOTs to the kitchen, prints to your thermal printer and lets waiters order from their phones. XTSY POS does all of these on Android, iPhone, Windows and Mac. Our buyer's guide compares it with Zoho POS and Petpooja." },
+      { q: "Can waiters take orders on their own phones?", a: "Yes. Waiter Pro runs on Android and iPhone and is part of both plans: Basic includes 2 waiter devices, Pro has no limit." },
+      { q: "Does the app need internet?", a: "Billing and KOTs keep running offline and sync when the connection returns." },
+    ],
+  },
+  {
+    path: "/cafe-pos",
+    keywords: ["cafe pos", "best cafe pos in india", "cafe billing software"],
+    eyebrow: "Café POS",
+    h1: "Café POS and billing software for India",
+    title: "Café POS and billing software for India | XTSY POS",
+    description: "Café POS for India: a quick counter, UPI at the till, KOTs to the coffee bar and kitchen, GST bills and the day's sales on your phone. Works offline.",
+    answer: "XTSY POS is café billing software for India: a quick counter with a compact menu, UPI at the till, KOTs to the coffee bar and kitchen, GST bills, guest loyalty, and the day's sales on the owner's phone. It keeps billing when the internet drops.",
+    sections: [
+      { h2: "Made for a quick counter", body: [
+        "Takeaway and dine-in from one screen, with item options for size, milk and add-ons.",
+        "Separate KOTs for the coffee bar and the kitchen.",
+        "Regular guests found by name or mobile, with loyalty points and their standing discount.",
+      ] },
+      { h2: "Grows with the café", body: [
+        "Guest QR ordering, gift cards, feedback and recipe costing on Pro.",
+        "Several cafés under one brand on Pro, with sales together and menus pushed from one outlet to the others.",
+      ] },
+    ],
+    faq: [
+      { q: "What is the best café POS in India?", a: "For a café, check speed at the counter, UPI, separate tickets for the bar and kitchen, loyalty and offline billing. XTSY POS covers each of these from its Basic plan. Zoho POS has a free plan for outlets billing under ₹12 lakh a year; Petpooja quotes on a demo call. Our buyer's guide sets them side by side." },
+      { q: "Does the café POS support loyalty points?", a: "Yes, on both plans: guests earn points on cash, UPI and card payments and can redeem them on later bills." },
+    ],
+  },
+];
+
+/** Published facts about each competitor, with where and when they were read. */
+export const COMPETITORS = {
+  zoho: {
+    name: "Zoho POS for Restaurants",
+    checked: "11 December 2026",
+    source: { href: "https://www.zoho.com/en-in/pos/restaurants/pricing.html", label: "Zoho POS for Restaurants pricing (India)" },
+    price: "Free for outlets billing up to ₹12 lakh a year (1 register, 1 user); Essentials ₹499, Signature ₹1,099, Elite ₹2,099 a location a month billed yearly",
+    tables: "Signature plan and up",
+    waiters: "Signature (10 devices) and Elite (unlimited)",
+    offline: "Yes, every plan",
+    aggregators: "Swiggy and Zomato integration, every plan",
+    recipes: "Signature plan and up",
+    trial: "15-day free trial",
+    setup: "Self-serve, with paid on-site setup available",
+  },
+  petpooja: {
+    name: "Petpooja",
+    checked: "11 December 2026",
+    source: { href: "https://petpooja.com/pricing", label: "Petpooja pricing page" },
+    price: "Not published in rupees: plans (Core, Growth, Scale) are quoted on a demo call",
+    tables: "Yes",
+    waiters: "Captain ordering app, listed as an add-on",
+    offline: "Yes (local and cloud versions)",
+    aggregators: "Swiggy, Zomato and many marketplace apps",
+    recipes: "Inventory module on higher plans",
+    trial: "Free demo; no free trial listed",
+    setup: "Through Petpooja's team after a demo",
+  },
+} as const;
+
+/** Headline variants for paid-search ads landing on the home page (`/?kw=…`). The canonical stays "/". */
+export const HOME_HEADLINES = {
+  default: "Restaurant billing software for India, built for service.",
+  "billing-software": "Restaurant billing software for India.",
+  "billing-app": "The restaurant billing app for counter, waiters and owner.",
+  "cafe-pos": "Café POS and billing, built for a busy counter.",
+  "restaurant-pos": "Restaurant POS for India, built for service.",
+} as const;
+
+export type HeadlineKey = keyof typeof HOME_HEADLINES;
+
+/** The home page H1 for a `kw` value; anything unknown gets the default, so a link can never put arbitrary words on the page. */
+export function homeHeadline(kw: unknown): string {
+  return typeof kw === "string" && kw !== "default" && Object.prototype.hasOwnProperty.call(HOME_HEADLINES, kw)
+    ? HOME_HEADLINES[kw as HeadlineKey]
+    : HOME_HEADLINES.default;
+}
+
+export function landingFor(path: string): LandingPage {
+  const page = LANDING_PAGES.find((p) => p.path === path);
+  if (!page) throw new Error(`No landing page for ${path}`);
+  return page;
+}
+
+/** Search engines read titles up to about 65 characters and descriptions up to about 160. */
+export function headProblems(p: { title: string; description: string }): string[] {
+  const out: string[] = [];
+  if (p.title.length > 65) out.push(`title ${p.title.length} chars`);
+  if (p.description.length > 160) out.push(`description ${p.description.length} chars`);
+  return out;
+}

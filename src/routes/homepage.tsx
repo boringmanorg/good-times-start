@@ -9,6 +9,7 @@ import { loadCatalogue, plansByModelFrom, priceRange, publicPlansFrom } from "@/
 import { SITE_DESCRIPTION, SITE_TITLE, faqFor } from "@/lib/site-content";
 import { siteUrl } from "@/lib/site-config";
 import { SITE_MODELS } from "@/lib/site-models";
+import { homeHeadline } from "@/lib/landing-pages";
 
 /*
  * The XTSY POS home page: Restaurant POS first (the only model launched), in the xtsy.one look.
@@ -16,6 +17,9 @@ import { SITE_MODELS } from "@/lib/site-models";
  * once, in the small coming-up note above the footer (SiteChrome ComingUp).
  */
 export const Route = createFileRoute("/homepage")({
+  // Paid-search ads can land on "/?kw=cafe-pos" etc. to match the ad's words (allow-listed in
+  // landing-pages.ts HOME_HEADLINES). The canonical stays "/", so search engines index one page.
+  validateSearch: (search: Record<string, unknown>): { kw?: string } => (typeof search["kw"] === "string" ? { kw: search["kw"] } : {}),
   // Prices come from the plans catalogue, so a price changed in the console shows here at once.
   loader: async () => ({ rows: await loadCatalogue() }),
   head: ({ loaderData }) => {
@@ -94,6 +98,7 @@ const PROOF = [
 
 function HomePage() {
   const { rows } = Route.useLoaderData();
+  const { kw } = Route.useSearch();
   const plansByModel = plansByModelFrom(rows);
   const restaurant = plansByModel["Restaurant POS"] ?? PUBLIC_PLANS;
   const range = priceRange(restaurant);
@@ -103,7 +108,7 @@ function HomePage() {
         <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-start gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
           <div className="lg:pt-6">
             <p className="xt-eyebrow text-primary">Restaurant POS by XTSY™ · Live</p>
-            <h1 className="mt-2 text-[3.3rem] leading-[0.9] sm:text-7xl lg:text-[5.6rem]">Restaurant billing software, built for service.</h1>
+            <h1 className="mt-2 text-[3.3rem] leading-[0.9] sm:text-7xl lg:text-[5.6rem]">{homeHeadline(kw)}</h1>
             <p className="mt-6 max-w-[36rem] text-lg leading-relaxed text-muted-foreground">
               Table and counter billing, kitchen order tickets, GST invoices, UPI and card payments, supplier purchases and daily sales reports, in one cloud-based installable software for restaurants, cafés, cloud kitchens and food stalls. Billing continues when the internet does not.
             </p>

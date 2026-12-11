@@ -3,8 +3,14 @@ import { isMarketingHost } from "@/lib/site-config";
 
 /** Each listed page and the day its content last changed. Add a page here when it is published. */
 export const SITEMAP: { path: string; modified: string }[] = [
-  { path: "/", modified: "2026-12-10" },
+  { path: "/", modified: "2026-12-11" },
   { path: "/restaurant-pos", modified: "2026-12-10" },
+  { path: "/restaurant-billing-software", modified: "2026-12-11" },
+  { path: "/restaurant-billing-app", modified: "2026-12-11" },
+  { path: "/cafe-pos", modified: "2026-12-11" },
+  { path: "/guides/best-restaurant-pos-india", modified: "2026-12-11" },
+  { path: "/compare/xtsy-pos-vs-petpooja", modified: "2026-12-11" },
+  { path: "/compare/xtsy-pos-vs-zoho-pos", modified: "2026-12-11" },
   { path: "/tools/food-cost-calculator", modified: "2026-12-10" },
   { path: "/guides/gst-on-restaurant-bills", modified: "2026-12-10" },
   { path: "/about", modified: "2026-12-10" },

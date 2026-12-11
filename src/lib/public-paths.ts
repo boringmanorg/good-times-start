@@ -13,7 +13,8 @@ export function isPublicPath(pathname: string): boolean {
     || MODEL_PAGE.test(pathname)
     || pathname === "/set-password"
     || pathname === "/privacy" || pathname === "/terms" || pathname === "/refunds" || pathname === "/about"
-    || /^\/(guides|tools)\/[a-z0-9-]+$/.test(pathname)
+    || pathname === "/restaurant-billing-software" || pathname === "/restaurant-billing-app" || pathname === "/cafe-pos"
+    || /^\/(guides|tools|compare)\/[a-z0-9-]+$/.test(pathname)
     || pathname.startsWith("/order/") || pathname.startsWith("/book/")
     || pathname === "/tab-bistro" || pathname.startsWith("/tab-bistro/");
 }

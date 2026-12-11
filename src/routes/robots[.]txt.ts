@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { isMarketingHost } from "@/lib/site-config";
 
 /** The website's pages and their files; everything else (staff apps, guest pages, sign-in, console) stays out. */
-const ALLOW = ["/$", "/about$", "/guides/", "/tools/", "/restaurant-pos$", "/privacy$", "/terms$", "/refunds$", "/tab-bistro$", "/tab-bistro/", "/llms.txt$", "/videos/", "/site/", "/assets/", "/brand/", "/og-xtsy-pos.png"];
+const ALLOW = ["/$", "/about$", "/guides/", "/tools/", "/compare/", "/restaurant-billing-software$", "/restaurant-billing-app$", "/cafe-pos$", "/restaurant-pos$", "/privacy$", "/terms$", "/refunds$", "/tab-bistro$", "/tab-bistro/", "/llms.txt$", "/videos/", "/site/", "/assets/", "/brand/", "/og-xtsy-pos.png"];
 /** Answer engines named one by one, so a later rule can never shut them out by accident (SEO/AEO plan). */
 const AGENTS = ["*", "Googlebot", "Bingbot", "Google-Extended", "GPTBot", "OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "ClaudeBot", "Claude-SearchBot", "Applebot", "Applebot-Extended"];
 
