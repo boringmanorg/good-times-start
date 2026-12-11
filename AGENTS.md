@@ -761,7 +761,7 @@ turned solid (orange text on solid orange, solid red alerts). Fixed at build tim
 - public-origin.test.ts exempts site-boundary.test.ts, which names lovable hosts on purpose.
 
 ## Website, phone and separation fixes (10 Dec 2026)
-- The public website is Restaurant POS only. Other models (Hostel/Hotel/Resort/Tourism) appear only once, in the small "Coming up at XTSY" note above the footer (SiteChrome ComingUp). Do not add them back to nav, homepage sections or FAQ.
+- The public website is Restaurant POS only. SUPERSEDED 11 Dec 2026: the other models are not named anywhere, not even in a coming-soon note (see "POS model menu, switch pages").
 - Separation rule (src/lib/site-boundary.ts) is wired in src/server.ts: a cross-site navigation straight into a software-zone page gets a 303 to /restaurantpos; software and door zones get noindex + no-referrer headers.
 - "Go home" links in NotFound/error screens show only on the website zone; elsewhere a "Go back" button.
 - Dashboard hides the Swiggy & Zomato channel tile when it has 0 bills. Bottom-nav labels never truncate.
@@ -825,3 +825,13 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 - Bookings (use-reservations.ts): named columns (never the guest token), arrivals of the last 90 days, a full read every 6 h, otherwise only rows changed since the newest seen (minus 60 s), merged by id (`bookingRead`, `mergeBookings`, tested).
 - Audit log keeps 90 days: trigger `prune_audit_log` (migration 20261211160000) deletes up to 1,000 expired rows for the outlet on about 1 insert in 200 (no pg_cron on the free tier). On 9 Dec TAB had 4.3 MB of audit rows for one month (~850 B a row) vs 1.9 MB of records.
 - New polling or reads in the apps: select named columns, filter by restaurant and time, and prefer realtime + a slow backup poll.
+
+## POS model menu, switch pages, renewal checklist (owner, 11 Dec 2026)
+- **No other model on the website at all**: Hostel/Hotel/Resort/Tourism POS pages and the "Coming up" note are gone. `/hostel-pos`, `/hotel-pos`, `/resort-pos`, `/tourism-pos` get a 301 to `/` (`retiredPage` in site-boundary.ts, run first in src/server.ts). `SITE_MODELS` holds Restaurant POS only.
+- Header "POS model" dropdown (SiteChrome `ModelMenu`, hover or click, Escape/outside closes; mobile accordion): Restaurant POS by outlet type, grouped by plan (`OUTLET_TYPES`, outlet-pages.ts). **Basic** suits cafés and coffee shops (/cafe-pos), small restaurants, cake shops and bakeries, street food and stalls; **Pro** suits pubs and bars, hotels with a restaurant, hostels with a café, brands with several outlets. Pages at `/pos/<slug>` (`OUTLET_PAGES`, rendered by LandingPage with "Suggested plan" and PlanBuilder pre-selected). Plan cards and the plan builder print "Best for" from the same list (`bestFor`).
+- Hotel and hostel pages offer the restaurant only (room QR ordering, room bills) and say plainly XTSY POS is not a room/front-desk system; never mention PMS, channel manager or booking engine (test enforces it).
+- **Switch at renewal**: `/compare/<petpooja|vyapar|restroworks|gofrugal|zoho-pos>-alternative` (`SWITCH_PAGES`, `SwitchPage`) and the hub `/guides/before-you-renew-your-pos`. Offer (owner): current POS plan ends within 3 months → yearly XTSY POS gives **15 months for the price of 10** (3 extra + the yearly 2). Record it by hand in the console as 15 months at the yearly amount. `SWITCH_OFFER`, `SWITCH_TERMS` in switch-pages.ts (tested); change the offer only there.
+- Competitor facts (`COMPETITORS`, landing-pages.ts) now include Vyapar, Restroworks and GoFrugal, read 11 Dec 2026 from their own pricing pages. Vyapar's page shows prices in the visitor's currency (we read USD from outside India), so no rupee figure is quoted. Re-read before changing; unknowns say "Not stated on its pricing page".
+- Priority keyword "best restaurant billing software in India" is the buyer's guide's title and H1 (URL /guides/best-restaurant-pos-india kept); it compares XTSY POS, Zoho POS, Petpooja plus Vyapar, Restroworks and GoFrugal. "Best" stays only there.
+- The menu import (Excel) carries dishes, sections, veg, price, portions, add-ons, station and GST; guests and past bills are not imported — pages tell outlets to export them (GST records: 72 months, CBIC flier cited).
+- Semrush API units ran out on 11 Dec 2026 and Google blocks the cloud browser; the competitor list came from web search results for the keyword.

@@ -1,13 +1,20 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { homeLinkFor, refusedFromOutside, zoneHeaders, zoneOf } from "./site-boundary";
+import { homeLinkFor, refusedFromOutside, retiredPage, zoneHeaders, zoneOf } from "./site-boundary";
 
 const arrive = (pathname: string, fetchSite: string | null, extra: Partial<Parameters<typeof refusedFromOutside>[0]> = {}) =>
   refusedFromOutside({ hostname: "www.posbyxtsy.club", pathname, search: "", fetchSite, fetchMode: "navigate", ...extra });
 
+describe("retired model pages", () => {
+  it("send old hostel, hotel, resort and tourism links home, and nothing else", () => {
+    for (const p of ["/hostel-pos", "/hotel-pos", "/resort-pos/", "/tourism-pos"]) expect(retiredPage(p), p).toBe("/");
+    for (const p of ["/restaurant-pos", "/", "/pos/bar", "/hostel-pos/x"]) expect(retiredPage(p), p).toBeNull();
+  });
+});
+
 describe("zones", () => {
   it("puts every address in one zone", () => {
-    for (const p of ["/", "/homepage", "/restaurant-pos", "/privacy", "/terms", "/refunds", "/tab-bistro", "/tab-bistro/menu", "/hostel-pos"]) expect(zoneOf(p), p).toBe("website");
+    for (const p of ["/", "/homepage", "/restaurant-pos", "/privacy", "/terms", "/refunds", "/tab-bistro", "/tab-bistro/menu", "/pos/bar", "/compare/petpooja-alternative"]) expect(zoneOf(p), p).toBe("website");
     for (const p of ["/order/tab-bistro", "/book/tab-bistro", "/set-password"]) expect(zoneOf(p), p).toBe("guest");
     for (const p of ["/restaurantpos", "/login", "/restaurant/login", "/console"]) expect(zoneOf(p), p).toBe("door");
     for (const p of ["/restaurant/tables", "/restaurant/bill", "/tables", "/dashboard", "/settings", "/waiter", "/support", "/anything-else"]) expect(zoneOf(p), p).toBe("software");

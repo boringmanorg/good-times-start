@@ -10,6 +10,8 @@ import { SITE_DESCRIPTION, SITE_TITLE, faqFor } from "@/lib/site-content";
 import { siteUrl } from "@/lib/site-config";
 import { SITE_MODELS } from "@/lib/site-models";
 import { SEGMENTS, homeHeadline } from "@/lib/landing-pages";
+import { OUTLET_TYPES, PLAN_FIT_NAME } from "@/lib/outlet-pages";
+import { RENEW_GUIDE_PATH, SWITCH_FREE_MONTHS, SWITCH_OFFER, SWITCH_PAGES } from "@/lib/switch-pages";
 
 /*
  * The XTSY POS home page: Restaurant POS first (the only model launched), in the xtsy.one look.
@@ -68,7 +70,8 @@ const INCLUDED = [
   ["Your price stays the same", "When list prices change, outlets already subscribed keep the price they joined at for as long as they stay on that plan."],
 ] as const;
 
-const RESTAURANT_FOR = SEGMENTS;
+/** Who it's for: each outlet type, its suggested plan and its own page (outlet-pages.ts). */
+const RESTAURANT_FOR = OUTLET_TYPES.map((t) => ({ ...t, text: SEGMENTS.find(([n]) => n === t.name)?.[1] ?? t.line }));
 
 const RESTAURANT_FEATURES = [
   ["Billing and KOTs", "Dine-in, takeaway and delivery bills. KOTs print at each kitchen station. Split bills, part payments and round-off are handled at the counter."],
@@ -136,11 +139,13 @@ function HomePage() {
 
       <SiteSection id="restaurant" eyebrow="Who it’s for" title="Restaurant management software, not just a POS" intro="One system for the counter, the kitchen, the stores and the owner. Start with a single billing counter and add waiters, purchases, costing, accounts and your own ordering as your outlet grows.">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {RESTAURANT_FOR.map(([t, d]) => (
-            <div key={t} className="rounded-3xl bg-[#1F2230] p-6 text-[#FAF7F2]">
-              <h3 className="text-3xl leading-none" style={{ fontFamily: "var(--font-brand)" }}>{t}</h3>
-              <p className="mt-3 text-sm text-[#FAF7F2]/75">{d}</p>
-            </div>
+          {RESTAURANT_FOR.map((t) => (
+            <a key={t.path} href={t.path} className="group flex flex-col rounded-3xl bg-[#1F2230] p-6 text-[#FAF7F2] transition hover:-translate-y-0.5 hover:bg-[#2b2f40] motion-reduce:transition-none">
+              <span className="xt-eyebrow text-[11px] text-[#E8B4C0]">{PLAN_FIT_NAME[t.plan]} plan</span>
+              <h3 className="mt-1 text-3xl leading-none" style={{ fontFamily: "var(--font-brand)" }}>{t.name}</h3>
+              <p className="mt-3 flex-1 text-sm text-[#FAF7F2]/75">{t.text}</p>
+              <span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-[#E8B4C0]">See how it works<ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" /></span>
+            </a>
           ))}
         </div>
         <div className="mt-10 grid gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -174,6 +179,13 @@ function HomePage() {
             </ul>
             <a href="/restaurant-pos" className="mt-6 inline-flex items-center gap-1 font-extrabold text-primary hover:underline">Watch all the demos<ArrowRight className="size-4" /></a>
           </div>
+        </div>
+      </SiteSection>
+
+      <SiteSection id="switch" eyebrow="Switching from another POS?" title={`${SWITCH_OFFER.monthsOfService} months for the price of ${SWITCH_OFFER.monthsPaid}`} tone="sand" intro={`If your current POS plan ends within ${SWITCH_OFFER.endsWithinMonths} months, take XTSY POS yearly and get ${SWITCH_FREE_MONTHS} months free: the yearly plan's 2 plus 3 more while your old plan runs out. Your menu comes across from one Excel sheet and the XTSY team sets up your outlet.`}>
+        <div className="flex flex-wrap gap-3">
+          <a href={RENEW_GUIDE_PATH} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-6 font-extrabold text-primary-foreground hover:opacity-90">Before you renew: the checklist<ArrowRight className="size-4" /></a>
+          {SWITCH_PAGES.map((p) => <a key={p.path} href={p.path} className="inline-flex min-h-12 items-center rounded-full px-5 font-bold ring-1 ring-[#1F2230]/20 hover:bg-white">From {p.from}</a>)}
         </div>
       </SiteSection>
 

@@ -14,7 +14,7 @@ import { isLovablePreview } from "./preview-host";
 
 export type Zone = "website" | "guest" | "door" | "software" | "file";
 
-const WEBSITE = /^\/(about|integration-free-restaurant-pos|restaurant-management-software|restaurant-billing-software|restaurant-billing-app|cafe-pos|compare\/[a-z0-9-]+|guides\/[a-z0-9-]+|tools\/[a-z0-9-]+|homepage|restaurant-pos|hostel-pos|hotel-pos|resort-pos|tourism-pos|privacy|terms|refunds|xtsy-pos|tab-bistro(\/.*)?)?\/?$/;
+const WEBSITE = /^\/(about|integration-free-restaurant-pos|restaurant-management-software|restaurant-billing-software|restaurant-billing-app|cafe-pos|compare\/[a-z0-9-]+|guides\/[a-z0-9-]+|tools\/[a-z0-9-]+|pos\/[a-z0-9-]+|homepage|restaurant-pos|privacy|terms|refunds|xtsy-pos|tab-bistro(\/.*)?)?\/?$/;
 const GUEST = /^\/(order|book)\/|^\/set-password\/?$/;
 const DOOR = /^\/(restaurantpos|login|auth|restaurant\/login|console)\/?$/;
 const FILE = /^\/(assets|api|_serverFn|_build|@[^/]*|node_modules|src|icons|brand|videos|site)\/|\.[a-z0-9]{2,12}$/i;
@@ -65,4 +65,14 @@ export function homeLinkFor(zone: Zone): { href: string; label: string } | null 
 /** The page a refused outside visit gets. It carries no link: the two sides never point at each other. */
 export function outsideEntryPage(): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>Open XTSY POS directly</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#FAF7F2;color:#1F2230;font-family:system-ui,sans-serif;padding:24px}div{max-width:30rem;text-align:center}h1{font-size:1.5rem;margin:0 0 .5rem}p{margin:0;color:#5b5e6b;line-height:1.5}</style></head><body><div><h1>This screen opens only from inside XTSY POS</h1><p>Links from other sites cannot open the software. Open your installed XTSY POS, or type your sign-in address, and sign in there.</p></div></body></html>`;
+}
+
+/**
+ * Website pages removed for good (owner, 11 Dec 2026: Restaurant POS only, no other model or
+ * coming-soon note). Old links and search results get a permanent redirect to the home page,
+ * website to website, instead of a 404.
+ */
+const RETIRED = /^\/(hostel|hotel|resort|tourism)-pos\/?$/;
+export function retiredPage(pathname: string): string | null {
+  return RETIRED.test(pathname) ? "/" : null;
 }

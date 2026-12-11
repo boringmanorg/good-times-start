@@ -12,15 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BistroRouteImport } from './routes/_bistro'
 import { Route as HomepageRouteImport } from './routes/homepage'
-import { Route as HostelPosRouteImport } from './routes/hostel-pos'
-import { Route as HotelPosRouteImport } from './routes/hotel-pos'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
-import { Route as ResortPosRouteImport } from './routes/resort-pos'
 import { Route as RestaurantPosRouteImport } from './routes/restaurant-pos'
 import { Route as RestaurantposRouteImport } from './routes/restaurantpos'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
-import { Route as TourismPosRouteImport } from './routes/tourism-pos'
 import { Route as AboutChar123SubChar125RouteImport } from './routes/about.{-$sub}'
 import { Route as AccountsChar123SubChar125RouteImport } from './routes/accounts.{-$sub}'
 import { Route as AuthChar123SubChar125RouteImport } from './routes/auth.{-$sub}'
@@ -53,10 +49,23 @@ import { Route as TermsChar123SubChar125RouteImport } from './routes/terms.{-$su
 import { Route as WaiterChar123SubChar125RouteImport } from './routes/waiter.{-$sub}'
 import { Route as XtsyPosChar123SubChar125RouteImport } from './routes/xtsy-pos.{-$sub}'
 import { Route as BistroTabBistroChar123SubChar125RouteImport } from './routes/_bistro.tab-bistro.{-$sub}'
+import { Route as CompareGofrugalAlternativeChar123SubChar125RouteImport } from './routes/compare.gofrugal-alternative.{-$sub}'
+import { Route as ComparePetpoojaAlternativeChar123SubChar125RouteImport } from './routes/compare.petpooja-alternative.{-$sub}'
+import { Route as CompareRestroworksAlternativeChar123SubChar125RouteImport } from './routes/compare.restroworks-alternative.{-$sub}'
+import { Route as CompareVyaparAlternativeChar123SubChar125RouteImport } from './routes/compare.vyapar-alternative.{-$sub}'
 import { Route as CompareXtsyPosVsPetpoojaChar123SubChar125RouteImport } from './routes/compare.xtsy-pos-vs-petpooja.{-$sub}'
 import { Route as CompareXtsyPosVsZohoPosChar123SubChar125RouteImport } from './routes/compare.xtsy-pos-vs-zoho-pos.{-$sub}'
+import { Route as CompareZohoPosAlternativeChar123SubChar125RouteImport } from './routes/compare.zoho-pos-alternative.{-$sub}'
+import { Route as GuidesBeforeYouRenewYourPosChar123SubChar125RouteImport } from './routes/guides.before-you-renew-your-pos.{-$sub}'
 import { Route as GuidesBestRestaurantPosIndiaChar123SubChar125RouteImport } from './routes/guides.best-restaurant-pos-india.{-$sub}'
 import { Route as GuidesGstOnRestaurantBillsChar123SubChar125RouteImport } from './routes/guides.gst-on-restaurant-bills.{-$sub}'
+import { Route as PosBakeryChar123SubChar125RouteImport } from './routes/pos.bakery.{-$sub}'
+import { Route as PosBarChar123SubChar125RouteImport } from './routes/pos.bar.{-$sub}'
+import { Route as PosHostelCafeChar123SubChar125RouteImport } from './routes/pos.hostel-cafe.{-$sub}'
+import { Route as PosHotelRestaurantChar123SubChar125RouteImport } from './routes/pos.hotel-restaurant.{-$sub}'
+import { Route as PosMultiOutletChar123SubChar125RouteImport } from './routes/pos.multi-outlet.{-$sub}'
+import { Route as PosSmallRestaurantChar123SubChar125RouteImport } from './routes/pos.small-restaurant.{-$sub}'
+import { Route as PosStreetFoodChar123SubChar125RouteImport } from './routes/pos.street-food.{-$sub}'
 import { Route as RestaurantLoginChar123SubChar125RouteImport } from './routes/restaurant.login.{-$sub}'
 import { Route as ToolsFoodCostCalculatorChar123SubChar125RouteImport } from './routes/tools.food-cost-calculator.{-$sub}'
 import { Route as BistroTabBistroGiftCardsChar123SubChar125RouteImport } from './routes/_bistro.tab-bistro.gift-cards.{-$sub}'
@@ -77,24 +86,9 @@ const HomepageRoute = HomepageRouteImport.update({
   path: '/homepage',
   getParentRoute: () => rootRouteImport,
 } as any)
-const HostelPosRoute = HostelPosRouteImport.update({
-  id: '/hostel-pos',
-  path: '/hostel-pos',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HotelPosRoute = HotelPosRouteImport.update({
-  id: '/hotel-pos',
-  path: '/hotel-pos',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
   id: '/llms.txt',
   path: '/llms.txt',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ResortPosRoute = ResortPosRouteImport.update({
-  id: '/resort-pos',
-  path: '/resort-pos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RestaurantPosRoute = RestaurantPosRouteImport.update({
@@ -115,11 +109,6 @@ const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TourismPosRoute = TourismPosRouteImport.update({
-  id: '/tourism-pos',
-  path: '/tourism-pos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AboutChar123SubChar125Route = AboutChar123SubChar125RouteImport.update({
@@ -302,6 +291,30 @@ const BistroTabBistroChar123SubChar125Route =
     path: '/tab-bistro/{-$sub}',
     getParentRoute: () => BistroRoute,
   } as any)
+const CompareGofrugalAlternativeChar123SubChar125Route =
+  CompareGofrugalAlternativeChar123SubChar125RouteImport.update({
+    id: '/compare/gofrugal-alternative/{-$sub}',
+    path: '/compare/gofrugal-alternative/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ComparePetpoojaAlternativeChar123SubChar125Route =
+  ComparePetpoojaAlternativeChar123SubChar125RouteImport.update({
+    id: '/compare/petpooja-alternative/{-$sub}',
+    path: '/compare/petpooja-alternative/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const CompareRestroworksAlternativeChar123SubChar125Route =
+  CompareRestroworksAlternativeChar123SubChar125RouteImport.update({
+    id: '/compare/restroworks-alternative/{-$sub}',
+    path: '/compare/restroworks-alternative/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const CompareVyaparAlternativeChar123SubChar125Route =
+  CompareVyaparAlternativeChar123SubChar125RouteImport.update({
+    id: '/compare/vyapar-alternative/{-$sub}',
+    path: '/compare/vyapar-alternative/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const CompareXtsyPosVsPetpoojaChar123SubChar125Route =
   CompareXtsyPosVsPetpoojaChar123SubChar125RouteImport.update({
     id: '/compare/xtsy-pos-vs-petpooja/{-$sub}',
@@ -314,6 +327,18 @@ const CompareXtsyPosVsZohoPosChar123SubChar125Route =
     path: '/compare/xtsy-pos-vs-zoho-pos/{-$sub}',
     getParentRoute: () => rootRouteImport,
   } as any)
+const CompareZohoPosAlternativeChar123SubChar125Route =
+  CompareZohoPosAlternativeChar123SubChar125RouteImport.update({
+    id: '/compare/zoho-pos-alternative/{-$sub}',
+    path: '/compare/zoho-pos-alternative/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const GuidesBeforeYouRenewYourPosChar123SubChar125Route =
+  GuidesBeforeYouRenewYourPosChar123SubChar125RouteImport.update({
+    id: '/guides/before-you-renew-your-pos/{-$sub}',
+    path: '/guides/before-you-renew-your-pos/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const GuidesBestRestaurantPosIndiaChar123SubChar125Route =
   GuidesBestRestaurantPosIndiaChar123SubChar125RouteImport.update({
     id: '/guides/best-restaurant-pos-india/{-$sub}',
@@ -324,6 +349,47 @@ const GuidesGstOnRestaurantBillsChar123SubChar125Route =
   GuidesGstOnRestaurantBillsChar123SubChar125RouteImport.update({
     id: '/guides/gst-on-restaurant-bills/{-$sub}',
     path: '/guides/gst-on-restaurant-bills/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const PosBakeryChar123SubChar125Route =
+  PosBakeryChar123SubChar125RouteImport.update({
+    id: '/pos/bakery/{-$sub}',
+    path: '/pos/bakery/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const PosBarChar123SubChar125Route = PosBarChar123SubChar125RouteImport.update({
+  id: '/pos/bar/{-$sub}',
+  path: '/pos/bar/{-$sub}',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PosHostelCafeChar123SubChar125Route =
+  PosHostelCafeChar123SubChar125RouteImport.update({
+    id: '/pos/hostel-cafe/{-$sub}',
+    path: '/pos/hostel-cafe/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const PosHotelRestaurantChar123SubChar125Route =
+  PosHotelRestaurantChar123SubChar125RouteImport.update({
+    id: '/pos/hotel-restaurant/{-$sub}',
+    path: '/pos/hotel-restaurant/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const PosMultiOutletChar123SubChar125Route =
+  PosMultiOutletChar123SubChar125RouteImport.update({
+    id: '/pos/multi-outlet/{-$sub}',
+    path: '/pos/multi-outlet/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const PosSmallRestaurantChar123SubChar125Route =
+  PosSmallRestaurantChar123SubChar125RouteImport.update({
+    id: '/pos/small-restaurant/{-$sub}',
+    path: '/pos/small-restaurant/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const PosStreetFoodChar123SubChar125Route =
+  PosStreetFoodChar123SubChar125RouteImport.update({
+    id: '/pos/street-food/{-$sub}',
+    path: '/pos/street-food/{-$sub}',
     getParentRoute: () => rootRouteImport,
   } as any)
 const RestaurantLoginChar123SubChar125Route =
@@ -360,15 +426,11 @@ const BistroTabBistroVisitChar123SubChar125Route =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/homepage': typeof HomepageRoute
-  '/hostel-pos': typeof HostelPosRoute
-  '/hotel-pos': typeof HotelPosRoute
   '/llms.txt': typeof LlmsDottxtRoute
-  '/resort-pos': typeof ResortPosRoute
   '/restaurant-pos': typeof RestaurantPosRoute
   '/restaurantpos': typeof RestaurantposRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/tourism-pos': typeof TourismPosRoute
   '/about/{-$sub}': typeof AboutChar123SubChar125Route
   '/accounts/{-$sub}': typeof AccountsChar123SubChar125Route
   '/auth/{-$sub}': typeof AuthChar123SubChar125Route
@@ -401,10 +463,23 @@ export interface FileRoutesByFullPath {
   '/waiter/{-$sub}': typeof WaiterChar123SubChar125Route
   '/xtsy-pos/{-$sub}': typeof XtsyPosChar123SubChar125Route
   '/tab-bistro/{-$sub}': typeof BistroTabBistroChar123SubChar125Route
+  '/compare/gofrugal-alternative/{-$sub}': typeof CompareGofrugalAlternativeChar123SubChar125Route
+  '/compare/petpooja-alternative/{-$sub}': typeof ComparePetpoojaAlternativeChar123SubChar125Route
+  '/compare/restroworks-alternative/{-$sub}': typeof CompareRestroworksAlternativeChar123SubChar125Route
+  '/compare/vyapar-alternative/{-$sub}': typeof CompareVyaparAlternativeChar123SubChar125Route
   '/compare/xtsy-pos-vs-petpooja/{-$sub}': typeof CompareXtsyPosVsPetpoojaChar123SubChar125Route
   '/compare/xtsy-pos-vs-zoho-pos/{-$sub}': typeof CompareXtsyPosVsZohoPosChar123SubChar125Route
+  '/compare/zoho-pos-alternative/{-$sub}': typeof CompareZohoPosAlternativeChar123SubChar125Route
+  '/guides/before-you-renew-your-pos/{-$sub}': typeof GuidesBeforeYouRenewYourPosChar123SubChar125Route
   '/guides/best-restaurant-pos-india/{-$sub}': typeof GuidesBestRestaurantPosIndiaChar123SubChar125Route
   '/guides/gst-on-restaurant-bills/{-$sub}': typeof GuidesGstOnRestaurantBillsChar123SubChar125Route
+  '/pos/bakery/{-$sub}': typeof PosBakeryChar123SubChar125Route
+  '/pos/bar/{-$sub}': typeof PosBarChar123SubChar125Route
+  '/pos/hostel-cafe/{-$sub}': typeof PosHostelCafeChar123SubChar125Route
+  '/pos/hotel-restaurant/{-$sub}': typeof PosHotelRestaurantChar123SubChar125Route
+  '/pos/multi-outlet/{-$sub}': typeof PosMultiOutletChar123SubChar125Route
+  '/pos/small-restaurant/{-$sub}': typeof PosSmallRestaurantChar123SubChar125Route
+  '/pos/street-food/{-$sub}': typeof PosStreetFoodChar123SubChar125Route
   '/restaurant/login/{-$sub}': typeof RestaurantLoginChar123SubChar125Route
   '/tools/food-cost-calculator/{-$sub}': typeof ToolsFoodCostCalculatorChar123SubChar125Route
   '/tab-bistro/gift-cards/{-$sub}': typeof BistroTabBistroGiftCardsChar123SubChar125Route
@@ -414,15 +489,11 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/homepage': typeof HomepageRoute
-  '/hostel-pos': typeof HostelPosRoute
-  '/hotel-pos': typeof HotelPosRoute
   '/llms.txt': typeof LlmsDottxtRoute
-  '/resort-pos': typeof ResortPosRoute
   '/restaurant-pos': typeof RestaurantPosRoute
   '/restaurantpos': typeof RestaurantposRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/tourism-pos': typeof TourismPosRoute
   '/about/{-$sub}': typeof AboutChar123SubChar125Route
   '/accounts/{-$sub}': typeof AccountsChar123SubChar125Route
   '/auth/{-$sub}': typeof AuthChar123SubChar125Route
@@ -455,10 +526,23 @@ export interface FileRoutesByTo {
   '/waiter/{-$sub}': typeof WaiterChar123SubChar125Route
   '/xtsy-pos/{-$sub}': typeof XtsyPosChar123SubChar125Route
   '/tab-bistro/{-$sub}': typeof BistroTabBistroChar123SubChar125Route
+  '/compare/gofrugal-alternative/{-$sub}': typeof CompareGofrugalAlternativeChar123SubChar125Route
+  '/compare/petpooja-alternative/{-$sub}': typeof ComparePetpoojaAlternativeChar123SubChar125Route
+  '/compare/restroworks-alternative/{-$sub}': typeof CompareRestroworksAlternativeChar123SubChar125Route
+  '/compare/vyapar-alternative/{-$sub}': typeof CompareVyaparAlternativeChar123SubChar125Route
   '/compare/xtsy-pos-vs-petpooja/{-$sub}': typeof CompareXtsyPosVsPetpoojaChar123SubChar125Route
   '/compare/xtsy-pos-vs-zoho-pos/{-$sub}': typeof CompareXtsyPosVsZohoPosChar123SubChar125Route
+  '/compare/zoho-pos-alternative/{-$sub}': typeof CompareZohoPosAlternativeChar123SubChar125Route
+  '/guides/before-you-renew-your-pos/{-$sub}': typeof GuidesBeforeYouRenewYourPosChar123SubChar125Route
   '/guides/best-restaurant-pos-india/{-$sub}': typeof GuidesBestRestaurantPosIndiaChar123SubChar125Route
   '/guides/gst-on-restaurant-bills/{-$sub}': typeof GuidesGstOnRestaurantBillsChar123SubChar125Route
+  '/pos/bakery/{-$sub}': typeof PosBakeryChar123SubChar125Route
+  '/pos/bar/{-$sub}': typeof PosBarChar123SubChar125Route
+  '/pos/hostel-cafe/{-$sub}': typeof PosHostelCafeChar123SubChar125Route
+  '/pos/hotel-restaurant/{-$sub}': typeof PosHotelRestaurantChar123SubChar125Route
+  '/pos/multi-outlet/{-$sub}': typeof PosMultiOutletChar123SubChar125Route
+  '/pos/small-restaurant/{-$sub}': typeof PosSmallRestaurantChar123SubChar125Route
+  '/pos/street-food/{-$sub}': typeof PosStreetFoodChar123SubChar125Route
   '/restaurant/login/{-$sub}': typeof RestaurantLoginChar123SubChar125Route
   '/tools/food-cost-calculator/{-$sub}': typeof ToolsFoodCostCalculatorChar123SubChar125Route
   '/tab-bistro/gift-cards/{-$sub}': typeof BistroTabBistroGiftCardsChar123SubChar125Route
@@ -470,15 +554,11 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_bistro': typeof BistroRouteWithChildren
   '/homepage': typeof HomepageRoute
-  '/hostel-pos': typeof HostelPosRoute
-  '/hotel-pos': typeof HotelPosRoute
   '/llms.txt': typeof LlmsDottxtRoute
-  '/resort-pos': typeof ResortPosRoute
   '/restaurant-pos': typeof RestaurantPosRoute
   '/restaurantpos': typeof RestaurantposRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/tourism-pos': typeof TourismPosRoute
   '/about/{-$sub}': typeof AboutChar123SubChar125Route
   '/accounts/{-$sub}': typeof AccountsChar123SubChar125Route
   '/auth/{-$sub}': typeof AuthChar123SubChar125Route
@@ -511,10 +591,23 @@ export interface FileRoutesById {
   '/waiter/{-$sub}': typeof WaiterChar123SubChar125Route
   '/xtsy-pos/{-$sub}': typeof XtsyPosChar123SubChar125Route
   '/_bistro/tab-bistro/{-$sub}': typeof BistroTabBistroChar123SubChar125Route
+  '/compare/gofrugal-alternative/{-$sub}': typeof CompareGofrugalAlternativeChar123SubChar125Route
+  '/compare/petpooja-alternative/{-$sub}': typeof ComparePetpoojaAlternativeChar123SubChar125Route
+  '/compare/restroworks-alternative/{-$sub}': typeof CompareRestroworksAlternativeChar123SubChar125Route
+  '/compare/vyapar-alternative/{-$sub}': typeof CompareVyaparAlternativeChar123SubChar125Route
   '/compare/xtsy-pos-vs-petpooja/{-$sub}': typeof CompareXtsyPosVsPetpoojaChar123SubChar125Route
   '/compare/xtsy-pos-vs-zoho-pos/{-$sub}': typeof CompareXtsyPosVsZohoPosChar123SubChar125Route
+  '/compare/zoho-pos-alternative/{-$sub}': typeof CompareZohoPosAlternativeChar123SubChar125Route
+  '/guides/before-you-renew-your-pos/{-$sub}': typeof GuidesBeforeYouRenewYourPosChar123SubChar125Route
   '/guides/best-restaurant-pos-india/{-$sub}': typeof GuidesBestRestaurantPosIndiaChar123SubChar125Route
   '/guides/gst-on-restaurant-bills/{-$sub}': typeof GuidesGstOnRestaurantBillsChar123SubChar125Route
+  '/pos/bakery/{-$sub}': typeof PosBakeryChar123SubChar125Route
+  '/pos/bar/{-$sub}': typeof PosBarChar123SubChar125Route
+  '/pos/hostel-cafe/{-$sub}': typeof PosHostelCafeChar123SubChar125Route
+  '/pos/hotel-restaurant/{-$sub}': typeof PosHotelRestaurantChar123SubChar125Route
+  '/pos/multi-outlet/{-$sub}': typeof PosMultiOutletChar123SubChar125Route
+  '/pos/small-restaurant/{-$sub}': typeof PosSmallRestaurantChar123SubChar125Route
+  '/pos/street-food/{-$sub}': typeof PosStreetFoodChar123SubChar125Route
   '/restaurant/login/{-$sub}': typeof RestaurantLoginChar123SubChar125Route
   '/tools/food-cost-calculator/{-$sub}': typeof ToolsFoodCostCalculatorChar123SubChar125Route
   '/_bistro/tab-bistro/gift-cards/{-$sub}': typeof BistroTabBistroGiftCardsChar123SubChar125Route
@@ -526,15 +619,11 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/homepage'
-    | '/hostel-pos'
-    | '/hotel-pos'
     | '/llms.txt'
-    | '/resort-pos'
     | '/restaurant-pos'
     | '/restaurantpos'
     | '/robots.txt'
     | '/sitemap.xml'
-    | '/tourism-pos'
     | '/about/{-$sub}'
     | '/accounts/{-$sub}'
     | '/auth/{-$sub}'
@@ -567,10 +656,23 @@ export interface FileRouteTypes {
     | '/waiter/{-$sub}'
     | '/xtsy-pos/{-$sub}'
     | '/tab-bistro/{-$sub}'
+    | '/compare/gofrugal-alternative/{-$sub}'
+    | '/compare/petpooja-alternative/{-$sub}'
+    | '/compare/restroworks-alternative/{-$sub}'
+    | '/compare/vyapar-alternative/{-$sub}'
     | '/compare/xtsy-pos-vs-petpooja/{-$sub}'
     | '/compare/xtsy-pos-vs-zoho-pos/{-$sub}'
+    | '/compare/zoho-pos-alternative/{-$sub}'
+    | '/guides/before-you-renew-your-pos/{-$sub}'
     | '/guides/best-restaurant-pos-india/{-$sub}'
     | '/guides/gst-on-restaurant-bills/{-$sub}'
+    | '/pos/bakery/{-$sub}'
+    | '/pos/bar/{-$sub}'
+    | '/pos/hostel-cafe/{-$sub}'
+    | '/pos/hotel-restaurant/{-$sub}'
+    | '/pos/multi-outlet/{-$sub}'
+    | '/pos/small-restaurant/{-$sub}'
+    | '/pos/street-food/{-$sub}'
     | '/restaurant/login/{-$sub}'
     | '/tools/food-cost-calculator/{-$sub}'
     | '/tab-bistro/gift-cards/{-$sub}'
@@ -580,15 +682,11 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/homepage'
-    | '/hostel-pos'
-    | '/hotel-pos'
     | '/llms.txt'
-    | '/resort-pos'
     | '/restaurant-pos'
     | '/restaurantpos'
     | '/robots.txt'
     | '/sitemap.xml'
-    | '/tourism-pos'
     | '/about/{-$sub}'
     | '/accounts/{-$sub}'
     | '/auth/{-$sub}'
@@ -621,10 +719,23 @@ export interface FileRouteTypes {
     | '/waiter/{-$sub}'
     | '/xtsy-pos/{-$sub}'
     | '/tab-bistro/{-$sub}'
+    | '/compare/gofrugal-alternative/{-$sub}'
+    | '/compare/petpooja-alternative/{-$sub}'
+    | '/compare/restroworks-alternative/{-$sub}'
+    | '/compare/vyapar-alternative/{-$sub}'
     | '/compare/xtsy-pos-vs-petpooja/{-$sub}'
     | '/compare/xtsy-pos-vs-zoho-pos/{-$sub}'
+    | '/compare/zoho-pos-alternative/{-$sub}'
+    | '/guides/before-you-renew-your-pos/{-$sub}'
     | '/guides/best-restaurant-pos-india/{-$sub}'
     | '/guides/gst-on-restaurant-bills/{-$sub}'
+    | '/pos/bakery/{-$sub}'
+    | '/pos/bar/{-$sub}'
+    | '/pos/hostel-cafe/{-$sub}'
+    | '/pos/hotel-restaurant/{-$sub}'
+    | '/pos/multi-outlet/{-$sub}'
+    | '/pos/small-restaurant/{-$sub}'
+    | '/pos/street-food/{-$sub}'
     | '/restaurant/login/{-$sub}'
     | '/tools/food-cost-calculator/{-$sub}'
     | '/tab-bistro/gift-cards/{-$sub}'
@@ -635,15 +746,11 @@ export interface FileRouteTypes {
     | '/'
     | '/_bistro'
     | '/homepage'
-    | '/hostel-pos'
-    | '/hotel-pos'
     | '/llms.txt'
-    | '/resort-pos'
     | '/restaurant-pos'
     | '/restaurantpos'
     | '/robots.txt'
     | '/sitemap.xml'
-    | '/tourism-pos'
     | '/about/{-$sub}'
     | '/accounts/{-$sub}'
     | '/auth/{-$sub}'
@@ -676,10 +783,23 @@ export interface FileRouteTypes {
     | '/waiter/{-$sub}'
     | '/xtsy-pos/{-$sub}'
     | '/_bistro/tab-bistro/{-$sub}'
+    | '/compare/gofrugal-alternative/{-$sub}'
+    | '/compare/petpooja-alternative/{-$sub}'
+    | '/compare/restroworks-alternative/{-$sub}'
+    | '/compare/vyapar-alternative/{-$sub}'
     | '/compare/xtsy-pos-vs-petpooja/{-$sub}'
     | '/compare/xtsy-pos-vs-zoho-pos/{-$sub}'
+    | '/compare/zoho-pos-alternative/{-$sub}'
+    | '/guides/before-you-renew-your-pos/{-$sub}'
     | '/guides/best-restaurant-pos-india/{-$sub}'
     | '/guides/gst-on-restaurant-bills/{-$sub}'
+    | '/pos/bakery/{-$sub}'
+    | '/pos/bar/{-$sub}'
+    | '/pos/hostel-cafe/{-$sub}'
+    | '/pos/hotel-restaurant/{-$sub}'
+    | '/pos/multi-outlet/{-$sub}'
+    | '/pos/small-restaurant/{-$sub}'
+    | '/pos/street-food/{-$sub}'
     | '/restaurant/login/{-$sub}'
     | '/tools/food-cost-calculator/{-$sub}'
     | '/_bistro/tab-bistro/gift-cards/{-$sub}'
@@ -691,15 +811,11 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BistroRoute: typeof BistroRouteWithChildren
   HomepageRoute: typeof HomepageRoute
-  HostelPosRoute: typeof HostelPosRoute
-  HotelPosRoute: typeof HotelPosRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
-  ResortPosRoute: typeof ResortPosRoute
   RestaurantPosRoute: typeof RestaurantPosRoute
   RestaurantposRoute: typeof RestaurantposRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
-  TourismPosRoute: typeof TourismPosRoute
   AboutChar123SubChar125Route: typeof AboutChar123SubChar125Route
   AccountsChar123SubChar125Route: typeof AccountsChar123SubChar125Route
   AuthChar123SubChar125Route: typeof AuthChar123SubChar125Route
@@ -731,10 +847,23 @@ export interface RootRouteChildren {
   TermsChar123SubChar125Route: typeof TermsChar123SubChar125Route
   WaiterChar123SubChar125Route: typeof WaiterChar123SubChar125Route
   XtsyPosChar123SubChar125Route: typeof XtsyPosChar123SubChar125Route
+  CompareGofrugalAlternativeChar123SubChar125Route: typeof CompareGofrugalAlternativeChar123SubChar125Route
+  ComparePetpoojaAlternativeChar123SubChar125Route: typeof ComparePetpoojaAlternativeChar123SubChar125Route
+  CompareRestroworksAlternativeChar123SubChar125Route: typeof CompareRestroworksAlternativeChar123SubChar125Route
+  CompareVyaparAlternativeChar123SubChar125Route: typeof CompareVyaparAlternativeChar123SubChar125Route
   CompareXtsyPosVsPetpoojaChar123SubChar125Route: typeof CompareXtsyPosVsPetpoojaChar123SubChar125Route
   CompareXtsyPosVsZohoPosChar123SubChar125Route: typeof CompareXtsyPosVsZohoPosChar123SubChar125Route
+  CompareZohoPosAlternativeChar123SubChar125Route: typeof CompareZohoPosAlternativeChar123SubChar125Route
+  GuidesBeforeYouRenewYourPosChar123SubChar125Route: typeof GuidesBeforeYouRenewYourPosChar123SubChar125Route
   GuidesBestRestaurantPosIndiaChar123SubChar125Route: typeof GuidesBestRestaurantPosIndiaChar123SubChar125Route
   GuidesGstOnRestaurantBillsChar123SubChar125Route: typeof GuidesGstOnRestaurantBillsChar123SubChar125Route
+  PosBakeryChar123SubChar125Route: typeof PosBakeryChar123SubChar125Route
+  PosBarChar123SubChar125Route: typeof PosBarChar123SubChar125Route
+  PosHostelCafeChar123SubChar125Route: typeof PosHostelCafeChar123SubChar125Route
+  PosHotelRestaurantChar123SubChar125Route: typeof PosHotelRestaurantChar123SubChar125Route
+  PosMultiOutletChar123SubChar125Route: typeof PosMultiOutletChar123SubChar125Route
+  PosSmallRestaurantChar123SubChar125Route: typeof PosSmallRestaurantChar123SubChar125Route
+  PosStreetFoodChar123SubChar125Route: typeof PosStreetFoodChar123SubChar125Route
   RestaurantLoginChar123SubChar125Route: typeof RestaurantLoginChar123SubChar125Route
   ToolsFoodCostCalculatorChar123SubChar125Route: typeof ToolsFoodCostCalculatorChar123SubChar125Route
 }
@@ -762,32 +891,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HomepageRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/hostel-pos': {
-      id: '/hostel-pos'
-      path: '/hostel-pos'
-      fullPath: '/hostel-pos'
-      preLoaderRoute: typeof HostelPosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/hotel-pos': {
-      id: '/hotel-pos'
-      path: '/hotel-pos'
-      fullPath: '/hotel-pos'
-      preLoaderRoute: typeof HotelPosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/llms.txt': {
       id: '/llms.txt'
       path: '/llms.txt'
       fullPath: '/llms.txt'
       preLoaderRoute: typeof LlmsDottxtRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/resort-pos': {
-      id: '/resort-pos'
-      path: '/resort-pos'
-      fullPath: '/resort-pos'
-      preLoaderRoute: typeof ResortPosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/restaurant-pos': {
@@ -816,13 +924,6 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/tourism-pos': {
-      id: '/tourism-pos'
-      path: '/tourism-pos'
-      fullPath: '/tourism-pos'
-      preLoaderRoute: typeof TourismPosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/about/{-$sub}': {
@@ -1049,6 +1150,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BistroTabBistroChar123SubChar125RouteImport
       parentRoute: typeof BistroRoute
     }
+    '/compare/gofrugal-alternative/{-$sub}': {
+      id: '/compare/gofrugal-alternative/{-$sub}'
+      path: '/compare/gofrugal-alternative/{-$sub}'
+      fullPath: '/compare/gofrugal-alternative/{-$sub}'
+      preLoaderRoute: typeof CompareGofrugalAlternativeChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compare/petpooja-alternative/{-$sub}': {
+      id: '/compare/petpooja-alternative/{-$sub}'
+      path: '/compare/petpooja-alternative/{-$sub}'
+      fullPath: '/compare/petpooja-alternative/{-$sub}'
+      preLoaderRoute: typeof ComparePetpoojaAlternativeChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compare/restroworks-alternative/{-$sub}': {
+      id: '/compare/restroworks-alternative/{-$sub}'
+      path: '/compare/restroworks-alternative/{-$sub}'
+      fullPath: '/compare/restroworks-alternative/{-$sub}'
+      preLoaderRoute: typeof CompareRestroworksAlternativeChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compare/vyapar-alternative/{-$sub}': {
+      id: '/compare/vyapar-alternative/{-$sub}'
+      path: '/compare/vyapar-alternative/{-$sub}'
+      fullPath: '/compare/vyapar-alternative/{-$sub}'
+      preLoaderRoute: typeof CompareVyaparAlternativeChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/compare/xtsy-pos-vs-petpooja/{-$sub}': {
       id: '/compare/xtsy-pos-vs-petpooja/{-$sub}'
       path: '/compare/xtsy-pos-vs-petpooja/{-$sub}'
@@ -1063,6 +1192,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CompareXtsyPosVsZohoPosChar123SubChar125RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/compare/zoho-pos-alternative/{-$sub}': {
+      id: '/compare/zoho-pos-alternative/{-$sub}'
+      path: '/compare/zoho-pos-alternative/{-$sub}'
+      fullPath: '/compare/zoho-pos-alternative/{-$sub}'
+      preLoaderRoute: typeof CompareZohoPosAlternativeChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guides/before-you-renew-your-pos/{-$sub}': {
+      id: '/guides/before-you-renew-your-pos/{-$sub}'
+      path: '/guides/before-you-renew-your-pos/{-$sub}'
+      fullPath: '/guides/before-you-renew-your-pos/{-$sub}'
+      preLoaderRoute: typeof GuidesBeforeYouRenewYourPosChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/guides/best-restaurant-pos-india/{-$sub}': {
       id: '/guides/best-restaurant-pos-india/{-$sub}'
       path: '/guides/best-restaurant-pos-india/{-$sub}'
@@ -1075,6 +1218,55 @@ declare module '@tanstack/react-router' {
       path: '/guides/gst-on-restaurant-bills/{-$sub}'
       fullPath: '/guides/gst-on-restaurant-bills/{-$sub}'
       preLoaderRoute: typeof GuidesGstOnRestaurantBillsChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pos/bakery/{-$sub}': {
+      id: '/pos/bakery/{-$sub}'
+      path: '/pos/bakery/{-$sub}'
+      fullPath: '/pos/bakery/{-$sub}'
+      preLoaderRoute: typeof PosBakeryChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pos/bar/{-$sub}': {
+      id: '/pos/bar/{-$sub}'
+      path: '/pos/bar/{-$sub}'
+      fullPath: '/pos/bar/{-$sub}'
+      preLoaderRoute: typeof PosBarChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pos/hostel-cafe/{-$sub}': {
+      id: '/pos/hostel-cafe/{-$sub}'
+      path: '/pos/hostel-cafe/{-$sub}'
+      fullPath: '/pos/hostel-cafe/{-$sub}'
+      preLoaderRoute: typeof PosHostelCafeChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pos/hotel-restaurant/{-$sub}': {
+      id: '/pos/hotel-restaurant/{-$sub}'
+      path: '/pos/hotel-restaurant/{-$sub}'
+      fullPath: '/pos/hotel-restaurant/{-$sub}'
+      preLoaderRoute: typeof PosHotelRestaurantChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pos/multi-outlet/{-$sub}': {
+      id: '/pos/multi-outlet/{-$sub}'
+      path: '/pos/multi-outlet/{-$sub}'
+      fullPath: '/pos/multi-outlet/{-$sub}'
+      preLoaderRoute: typeof PosMultiOutletChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pos/small-restaurant/{-$sub}': {
+      id: '/pos/small-restaurant/{-$sub}'
+      path: '/pos/small-restaurant/{-$sub}'
+      fullPath: '/pos/small-restaurant/{-$sub}'
+      preLoaderRoute: typeof PosSmallRestaurantChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pos/street-food/{-$sub}': {
+      id: '/pos/street-food/{-$sub}'
+      path: '/pos/street-food/{-$sub}'
+      fullPath: '/pos/street-food/{-$sub}'
+      preLoaderRoute: typeof PosStreetFoodChar123SubChar125RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/restaurant/login/{-$sub}': {
@@ -1139,15 +1331,11 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BistroRoute: BistroRouteWithChildren,
   HomepageRoute: HomepageRoute,
-  HostelPosRoute: HostelPosRoute,
-  HotelPosRoute: HotelPosRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
-  ResortPosRoute: ResortPosRoute,
   RestaurantPosRoute: RestaurantPosRoute,
   RestaurantposRoute: RestaurantposRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
-  TourismPosRoute: TourismPosRoute,
   AboutChar123SubChar125Route: AboutChar123SubChar125Route,
   AccountsChar123SubChar125Route: AccountsChar123SubChar125Route,
   AuthChar123SubChar125Route: AuthChar123SubChar125Route,
@@ -1183,14 +1371,35 @@ const rootRouteChildren: RootRouteChildren = {
   TermsChar123SubChar125Route: TermsChar123SubChar125Route,
   WaiterChar123SubChar125Route: WaiterChar123SubChar125Route,
   XtsyPosChar123SubChar125Route: XtsyPosChar123SubChar125Route,
+  CompareGofrugalAlternativeChar123SubChar125Route:
+    CompareGofrugalAlternativeChar123SubChar125Route,
+  ComparePetpoojaAlternativeChar123SubChar125Route:
+    ComparePetpoojaAlternativeChar123SubChar125Route,
+  CompareRestroworksAlternativeChar123SubChar125Route:
+    CompareRestroworksAlternativeChar123SubChar125Route,
+  CompareVyaparAlternativeChar123SubChar125Route:
+    CompareVyaparAlternativeChar123SubChar125Route,
   CompareXtsyPosVsPetpoojaChar123SubChar125Route:
     CompareXtsyPosVsPetpoojaChar123SubChar125Route,
   CompareXtsyPosVsZohoPosChar123SubChar125Route:
     CompareXtsyPosVsZohoPosChar123SubChar125Route,
+  CompareZohoPosAlternativeChar123SubChar125Route:
+    CompareZohoPosAlternativeChar123SubChar125Route,
+  GuidesBeforeYouRenewYourPosChar123SubChar125Route:
+    GuidesBeforeYouRenewYourPosChar123SubChar125Route,
   GuidesBestRestaurantPosIndiaChar123SubChar125Route:
     GuidesBestRestaurantPosIndiaChar123SubChar125Route,
   GuidesGstOnRestaurantBillsChar123SubChar125Route:
     GuidesGstOnRestaurantBillsChar123SubChar125Route,
+  PosBakeryChar123SubChar125Route: PosBakeryChar123SubChar125Route,
+  PosBarChar123SubChar125Route: PosBarChar123SubChar125Route,
+  PosHostelCafeChar123SubChar125Route: PosHostelCafeChar123SubChar125Route,
+  PosHotelRestaurantChar123SubChar125Route:
+    PosHotelRestaurantChar123SubChar125Route,
+  PosMultiOutletChar123SubChar125Route: PosMultiOutletChar123SubChar125Route,
+  PosSmallRestaurantChar123SubChar125Route:
+    PosSmallRestaurantChar123SubChar125Route,
+  PosStreetFoodChar123SubChar125Route: PosStreetFoodChar123SubChar125Route,
   RestaurantLoginChar123SubChar125Route: RestaurantLoginChar123SubChar125Route,
   ToolsFoodCostCalculatorChar123SubChar125Route:
     ToolsFoodCostCalculatorChar123SubChar125Route,

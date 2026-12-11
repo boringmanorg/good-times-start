@@ -3,7 +3,7 @@ import "./lib/error-capture";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { cacheHeaderFor } from "./lib/cache-policy";
-import { outsideEntryPage, refusedFromOutside, zoneHeaders, zoneOf } from "./lib/site-boundary";
+import { outsideEntryPage, refusedFromOutside, retiredPage, zoneHeaders, zoneOf } from "./lib/site-boundary";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -100,6 +100,8 @@ function withZoneHeaders(request: Request, response: Response): Response {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const retired = retiredPage(new URL(request.url).pathname);
+      if (retired) return new Response(null, { status: 301, headers: { location: retired, "cache-control": "public, max-age=86400" } });
       const outside = outsideArrival(request);
       if (outside) return outside;
       const handler = await getServerEntry();

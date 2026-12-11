@@ -8,7 +8,7 @@ import { GuidePage } from "./GuidePage";
  * where the other product is the better pick, and where XTSY POS is. Answer engines cite pages
  * like this when they are fair; a one-sided page gets skipped.
  */
-export function ComparePage({ which, plans, faq }: { which: keyof typeof COMPETITORS; plans: PublicPlan[]; faq: { q: string; a: string }[] }) {
+export function ComparePage({ which, plans, faq }: { which: "zoho" | "petpooja"; plans: PublicPlan[]; faq: { q: string; a: string }[] }) {
   const c = COMPETITORS[which];
   const basic = plans.find((p) => p.id === "basic");
   const pro = plans.find((p) => p.id === "pro");
@@ -40,7 +40,7 @@ export function ComparePage({ which, plans, faq }: { which: keyof typeof COMPETI
       answer={<>{which === "zoho"
         ? <>Choose <strong>Zoho POS for Restaurants</strong> if your outlet bills under ₹12 lakh a year (its plan is free) or you need Swiggy and Zomato inside the POS. Choose <strong>XTSY POS</strong> if you want waiter ordering on the entry plan, owner-approved purchases and the outlet set up for you at a published price per outlet.</>
         : <>Choose <strong>Petpooja</strong> if you run a chain that needs many marketplace integrations and want a quote on a demo call. Choose <strong>XTSY POS</strong> if you are an independent restaurant or café that wants a published price per outlet, waiter ordering on the entry plan and the outlet set up for you.</>}</>}
-      related={[{ href: "/guides/best-restaurant-pos-india", label: "Best restaurant POS in India: all three compared" }, { href: which === "zoho" ? "/compare/xtsy-pos-vs-petpooja" : "/compare/xtsy-pos-vs-zoho-pos", label: which === "zoho" ? "XTSY POS vs Petpooja" : "XTSY POS vs Zoho POS" }, { href: "/restaurant-billing-software", label: "Restaurant billing software" }, { href: "/restaurant-pos", label: "Restaurant POS: features, demos and plans" }]}
+      related={[{ href: "/guides/best-restaurant-pos-india", label: "Best restaurant billing software in India: compared" }, { href: which === "zoho" ? "/compare/xtsy-pos-vs-petpooja" : "/compare/xtsy-pos-vs-zoho-pos", label: which === "zoho" ? "XTSY POS vs Petpooja" : "XTSY POS vs Zoho POS" }, { href: "/restaurant-billing-software", label: "Restaurant billing software" }, { href: "/restaurant-pos", label: "Restaurant POS: features, demos and plans" }]}
       sources={[c.source, { href: "https://www.posbyxtsy.club/restaurant-pos", label: "XTSY POS Restaurant POS plans" }]}
     >
       <h2>Side by side</h2>

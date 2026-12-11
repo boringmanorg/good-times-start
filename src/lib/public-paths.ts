@@ -6,7 +6,7 @@
  */
 import { SITE_PATH } from "./site-config";
 
-const MODEL_PAGE = /^\/(restaurant|hostel|hotel|resort|tourism)-pos\/?$/;
+const MODEL_PAGE = /^\/restaurant-pos\/?$/;
 
 export function isPublicPath(pathname: string): boolean {
   return pathname === SITE_PATH || pathname.startsWith(`${SITE_PATH}/`)
@@ -14,7 +14,7 @@ export function isPublicPath(pathname: string): boolean {
     || pathname === "/set-password"
     || pathname === "/privacy" || pathname === "/terms" || pathname === "/refunds" || pathname === "/about"
     || pathname === "/restaurant-billing-software" || pathname === "/restaurant-billing-app" || pathname === "/cafe-pos" || pathname === "/restaurant-management-software" || pathname === "/integration-free-restaurant-pos"
-    || /^\/(guides|tools|compare)\/[a-z0-9-]+$/.test(pathname)
+    || /^\/(guides|tools|compare|pos)\/[a-z0-9-]+$/.test(pathname)
     || pathname.startsWith("/order/") || pathname.startsWith("/book/")
     || pathname === "/tab-bistro" || pathname.startsWith("/tab-bistro/");
 }

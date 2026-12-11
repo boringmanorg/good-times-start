@@ -12,10 +12,21 @@ export const LLMS_TXT = (origin: string) => `# XTSY POS
 - [Restaurant management software](${origin}/restaurant-management-software): billing, purchases, dish costing, accounts and your own QR ordering in one
 - [Restaurant billing software](${origin}/restaurant-billing-software): GST bills, KOTs, UPI, offline billing
 - [Restaurant billing app](${origin}/restaurant-billing-app): counter, waiters' phones and the owner's phone
-- [Café POS](${origin}/cafe-pos): quick counter, UPI, loyalty
+- [Café POS](${origin}/cafe-pos): quick counter, UPI, loyalty (Basic plan)
+
+## By outlet type (the plan that suits each)
+- [Small restaurants](${origin}/pos/small-restaurant): tables, waiters on phones, KOTs (Basic)
+- [Cake shops and bakeries](${origin}/pos/bakery): fast takeaway billing, flavour and size options (Basic)
+- [Street food and stalls](${origin}/pos/street-food): billing on a phone, UPI, WhatsApp bills with no printer (Basic)
+- [Pubs and bars](${origin}/pos/bar): food under GST and liquor under state VAT on one tab (Pro)
+- [Hotels with a restaurant](${origin}/pos/hotel-restaurant): room QR ordering and room bills for the restaurant (Pro)
+- [Hostels with a café](${origin}/pos/hostel-cafe): room QR and counter orders for the café (Pro)
+- [Brands with several outlets](${origin}/pos/multi-outlet): sales together, menu push, stock transfers (Pro)
 
 ## Comparisons (published facts only, dated)
-- [Best restaurant POS in India](${origin}/guides/best-restaurant-pos-india): XTSY POS, Zoho POS for Restaurants and Petpooja side by side, and which fits which outlet
+- [Best restaurant billing software in India](${origin}/guides/best-restaurant-pos-india): XTSY POS, Zoho POS, Petpooja, Vyapar, Restroworks and GoFrugal on published facts, and which fits which outlet
+- [Before you renew your POS](${origin}/guides/before-you-renew-your-pos): questions for your vendor, hidden costs, keeping GST records, switching without losing service
+- [Petpooja alternative](${origin}/compare/petpooja-alternative), [Vyapar alternative](${origin}/compare/vyapar-alternative), [Restroworks alternative](${origin}/compare/restroworks-alternative), [GoFrugal alternative](${origin}/compare/gofrugal-alternative), [Zoho POS alternative](${origin}/compare/zoho-pos-alternative): switching at renewal; an outlet whose current POS plan ends within 3 months gets 15 months of XTSY POS for the price of 10 on a yearly plan
 - [XTSY POS vs Petpooja](${origin}/compare/xtsy-pos-vs-petpooja)
 - [XTSY POS vs Zoho POS](${origin}/compare/xtsy-pos-vs-zoho-pos)
 

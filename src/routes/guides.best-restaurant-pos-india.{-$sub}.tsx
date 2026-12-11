@@ -12,7 +12,7 @@ import { SILENT_PARAMS } from "@/lib/silent-route";
  * competitor is the better choice: that is what makes answer engines cite it.
  */
 const FAQ = [
-  { q: "What is the best restaurant POS in India?", a: "There is no single best: it depends on size and needs. Zoho POS for Restaurants is free for outlets billing up to ₹12 lakh a year. Petpooja suits chains that want many marketplace integrations and quote-based plans. XTSY POS suits independent restaurants and cafés that want billing, KOTs, waiter ordering, purchases and reports set up for them at a fixed published price per outlet." },
+  { q: "What is the best restaurant billing software in India?", a: "There is no single best: it depends on size and needs. Zoho POS for Restaurants is free for outlets billing up to ₹12 lakh a year. Petpooja suits chains that want many marketplace integrations and quote-based plans. Restroworks (Posist) suits large chains on a custom quote; GoFrugal suits businesses that run retail and food together; Vyapar suits shops that mainly need GST billing and accounts. XTSY POS suits independent restaurants and cafés that want billing, KOTs, waiter ordering, purchases and reports set up for them at a fixed published price per outlet." },
   { q: "Which restaurant POS is cheapest in India?", a: "Zoho POS for Restaurants has a free plan for outlets billing up to ₹12 lakh a year, with 1 register and 1 user. Among paid plans that include waiter ordering, XTSY POS Basic is ₹299 a month per outlet (₹2,990 a year) with 2 waiter devices; Zoho's waiter devices start on its Signature plan." },
   { q: "Which restaurant billing software works offline?", a: "XTSY POS, Zoho POS for Restaurants and Petpooja all offer offline billing. Check that bill numbers stay in one unbroken series after the connection returns, which GST invoices need." },
   { q: "Does XTSY POS connect to Swiggy and Zomato?", a: "Not yet. Zoho POS and Petpooja list Swiggy and Zomato integrations. Instead, Restaurant POS Pro gives you your own QR ordering for dine-in, takeaway and delivery, paid to your own UPI with no commission to XTSY. If most of your orders come through the food apps today, weigh that before choosing." },
@@ -21,7 +21,7 @@ const FAQ = [
 export const Route = createFileRoute("/guides/best-restaurant-pos-india/{-$sub}")({
   params: SILENT_PARAMS,
   loader: () => ({ rows: STATIC_CATALOGUE }),
-  head: () => pageHead({ path: "/guides/best-restaurant-pos-india", title: "Best restaurant POS in India (2026): an honest comparison", description: "How to choose restaurant billing software in India, with XTSY POS, Zoho POS and Petpooja compared on published prices and features. Written by a restaurant.", type: "Article", modified: "2026-12-11", faq: FAQ }),
+  head: () => pageHead({ path: "/guides/best-restaurant-pos-india", title: "Best restaurant billing software in India (2026): compared", description: "Restaurant billing software in India compared on published facts: XTSY POS, Zoho POS, Petpooja, Vyapar, Restroworks and GoFrugal, and which fits which outlet.", type: "Article", modified: "2026-12-11", faq: FAQ }),
   component: BestPos,
 });
 
@@ -31,6 +31,11 @@ function BestPos() {
   const basic = plans.find((p) => p.id === "basic");
   const pro = plans.find((p) => p.id === "pro");
   const z = COMPETITORS.zoho, pp = COMPETITORS.petpooja;
+  const more = [
+    { c: COMPETITORS.vyapar, fits: "Shops that mainly need GST billing and accounts", path: "/compare/vyapar-alternative" },
+    { c: COMPETITORS.restroworks, fits: "Large chains with enterprise modules", path: "/compare/restroworks-alternative" },
+    { c: COMPETITORS.gofrugal, fits: "Retail and food run side by side", path: "/compare/gofrugal-alternative" },
+  ];
   const xtsyPrice = basic?.price != null && pro?.price != null
     ? `Basic ₹${basic.price} and Pro ₹${pro.price} an outlet a month before GST; yearly ₹${yearlyPrice(basic.price).toLocaleString("en-IN")} / ₹${yearlyPrice(pro.price).toLocaleString("en-IN")} (2 months free)`
     : "Basic and Pro, per outlet a month; yearly with 2 months free";
@@ -48,13 +53,13 @@ function BestPos() {
   return (
     <GuidePage
       eyebrow="Buyer's guide"
-      title="Best restaurant POS in India: an honest comparison"
+      title="Best restaurant billing software in India: an honest comparison"
       checked={z.checked}
       byline="By the XTSY POS team. We make XTSY POS, so we compare only on facts each company publishes"
       note="Prices and features are as each company published them on the date above; check their pages before you decide. Prices are before GST."
-      answer={<>The best restaurant POS is the one that fits your outlet. <strong>Zoho POS for Restaurants</strong> is free for outlets billing up to ₹12 lakh a year. <strong>Petpooja</strong> suits chains that need many marketplace integrations and is priced on a demo call. <strong>XTSY POS</strong> suits independent restaurants and cafés that want billing, KOTs, waiter ordering, purchases and reports set up for them at a fixed, published price per outlet.</>}
-      related={[{ href: "/restaurant-billing-software", label: "Restaurant billing software" }, { href: "/restaurant-billing-app", label: "Restaurant billing app" }, { href: "/cafe-pos", label: "Café POS" }, { href: "/compare/xtsy-pos-vs-petpooja", label: "XTSY POS vs Petpooja" }, { href: "/compare/xtsy-pos-vs-zoho-pos", label: "XTSY POS vs Zoho POS" }]}
-      sources={[z.source, pp.source, { href: "https://www.posbyxtsy.club/restaurant-pos", label: "XTSY POS Restaurant POS plans" }]}
+      answer={<>The best restaurant POS is the one that fits your outlet. <strong>Zoho POS for Restaurants</strong> is free for outlets billing up to ₹12 lakh a year. <strong>Petpooja</strong> suits chains that need many marketplace integrations and is priced on a demo call. <strong>Restroworks</strong>, <strong>GoFrugal</strong> and <strong>Vyapar</strong> fit large chains, retail-and-food businesses and shops that mainly need GST billing. <strong>XTSY POS</strong> suits independent restaurants and cafés that want billing, KOTs, waiter ordering, purchases and reports set up for them at a fixed, published price per outlet.</>}
+      related={[{ href: "/guides/before-you-renew-your-pos", label: "Before you renew your POS: a checklist" }, { href: "/restaurant-billing-software", label: "Restaurant billing software" }, { href: "/restaurant-billing-app", label: "Restaurant billing app" }, { href: "/cafe-pos", label: "Café POS" }, { href: "/compare/xtsy-pos-vs-petpooja", label: "XTSY POS vs Petpooja" }, { href: "/compare/xtsy-pos-vs-zoho-pos", label: "XTSY POS vs Zoho POS" }]}
+      sources={[z.source, pp.source, ...more.map((m) => m.c.source), { href: "https://www.posbyxtsy.club/restaurant-pos", label: "XTSY POS Restaurant POS plans" }]}
     >
       <h2>Side by side</h2>
       <div className="overflow-x-auto">
@@ -63,6 +68,15 @@ function BestPos() {
           <tbody>{rowsOf.map(([k, a, b, c]) => <tr key={k}><th scope="row" className="font-semibold">{k}</th><td>{a}</td><td>{b}</td><td>{c}</td></tr>)}</tbody>
         </table>
       </div>
+
+      <h2>Others in India&apos;s top results</h2>
+      <div className="overflow-x-auto">
+        <table>
+          <thead><tr><th scope="col">Software</th><th scope="col">Published price</th><th scope="col">Trial</th><th scope="col">Fits</th></tr></thead>
+          <tbody>{more.map((m) => <tr key={m.c.name}><th scope="row" className="font-semibold"><a href={m.path}>{m.c.name}</a></th><td>{m.c.price}</td><td>{m.c.trial}</td><td>{m.fits}</td></tr>)}</tbody>
+        </table>
+      </div>
+      <p>Switching from one of these at renewal? See <a href="/guides/before-you-renew-your-pos">before you renew your POS</a>: an outlet whose plan ends within 3 months gets 15 months of XTSY POS for the price of 10 on a yearly plan.</p>
 
       <h2>How to choose restaurant billing software</h2>
       <ol>

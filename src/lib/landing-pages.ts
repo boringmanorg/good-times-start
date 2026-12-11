@@ -10,6 +10,8 @@
  * - Competitor facts carry their source and the day they were read. Re-check before changing.
  */
 
+import { OUTLET_PAGES } from "./outlet-pages";
+
 export interface LandingPage {
   path: string;
   /** The search phrases this page is written for. */
@@ -223,7 +225,48 @@ export const COMPETITORS = {
     trial: "Free demo; no free trial listed",
     setup: "Through Petpooja's team after a demo",
   },
+  vyapar: {
+    name: "Vyapar",
+    checked: "11 December 2026",
+    source: { href: "https://vyaparapp.in/pricing", label: "Vyapar plans and pricing" },
+    price: "Gold and Platinum plans, paid yearly; Vyapar POS Billing is listed on Platinum, not Gold. The page shows the price in your currency",
+    tables: "Table management listed on its restaurant page",
+    waiters: "Not stated on its pricing page",
+    offline: "Not stated on its pricing page",
+    aggregators: "Not stated on its pricing page",
+    recipes: "Not stated on its pricing page",
+    trial: "Free trial; a free plan for basic billing",
+    setup: "Self-serve: download the app",
+  },
+  restroworks: {
+    name: "Restroworks (Posist)",
+    checked: "11 December 2026",
+    source: { href: "https://www.restroworks.com/pricing", label: "Restroworks pricing page" },
+    price: "Not published: priced by the modules you choose, number of stores and hardware, through a quote",
+    tables: "Yes",
+    waiters: "Not stated on its pricing page",
+    offline: "Not stated on its pricing page",
+    aggregators: "Listed integrations; check the quote",
+    recipes: "Inventory and kitchen modules, chosen when quoting",
+    trial: "Intro call; no free trial listed",
+    setup: "Quoted by a solution specialist; migration support mentioned",
+  },
+  gofrugal: {
+    name: "GoFrugal",
+    checked: "11 December 2026",
+    source: { href: "https://www.gofrugal.com/plans-pricing.html", label: "GoFrugal plans and pricing" },
+    price: "Starter, Standard, Professional and Enterprise editions, each \u201crequest for quote\u201d on the page we read; yearly subscription or one-time licence",
+    tables: "Yes",
+    waiters: "Steward order-taking app listed",
+    offline: "On-premise edition available",
+    aggregators: "Listed integrations; check the quote",
+    recipes: "Some features are add-ons or in higher editions",
+    trial: "30-day free trial",
+    setup: "On the yearly plan, training and implementation are charged on top of the licence",
+  },
 } as const;
+
+export type CompetitorKey = keyof typeof COMPETITORS;
 
 /** Headline variants for paid-search ads landing on the home page (`/?kw=…`). The canonical stays "/". */
 export const HOME_HEADLINES = {
@@ -247,7 +290,7 @@ export function homeHeadline(kw: unknown): string {
 }
 
 export function landingFor(path: string): LandingPage {
-  const page = LANDING_PAGES.find((p) => p.path === path);
+  const page = LANDING_PAGES.find((p) => p.path === path) ?? OUTLET_PAGES.find((p) => p.path === path);
   if (!page) throw new Error(`No landing page for ${path}`);
   return page;
 }

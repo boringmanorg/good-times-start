@@ -1,15 +1,22 @@
 import { Link } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
-import { Menu, X } from "lucide-react";
-import { SITE_MODELS, STATUS_LABEL } from "@/lib/site-models";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ChevronDown, Menu, X } from "lucide-react";
+import { OUTLET_TYPES, PLAN_FIT_NAME, type PlanFit } from "@/lib/outlet-pages";
+import { RENEW_GUIDE_PATH } from "@/lib/switch-pages";
 
-/** The website shows Restaurant POS only; other models are named once, in ComingUp (owner, 10 Dec 2026). */
+/*
+ * Restaurant POS is the only product on the website (owner, 11 Dec 2026). The header's "POS model"
+ * menu lists it by outlet type, grouped by the plan that suits each; no other model is named
+ * anywhere, coming-soon notes included.
+ */
 const SITE_LINKS = [
   { href: "/restaurant-pos", label: "Restaurant POS" },
   { href: "/#plans", label: "Pricing" },
+  { href: RENEW_GUIDE_PATH, label: "Switching POS?" },
   { href: "/#status", label: "What\u2019s live" },
 ];
-const UPCOMING = SITE_MODELS.filter((m) => m.status !== "live");
+const NAV_LINKS = SITE_LINKS.slice(1);
+const GROUPS: PlanFit[] = ["basic", "pro"];
 import { cn } from "@/lib/utils";
 import { PUBLIC_PLANS } from "@/lib/plans";
 
@@ -29,7 +36,6 @@ export function SiteShell({ children, enquireHref = "/#plans" }: { children: Rea
       <AnnouncementBar />
       <SiteHeader enquireHref={enquireHref} />
       <main id="top">{children}</main>
-      <ComingUp />
       <SiteFooter />
     </div>
   );
@@ -55,7 +61,8 @@ function SiteHeader({ enquireHref }: { enquireHref: string }) {
           <span><span className="font-brand block text-[24px] leading-none">XTSY POS</span><span className="block text-[10.5px] font-bold text-primary">POS by XTSY™</span></span>
         </Link>
         <nav className="hidden items-center gap-6 text-sm font-semibold lg:flex" aria-label="Website">
-          {SITE_LINKS.map((l) => <a key={l.href} href={l.href} className="hover:text-primary">{l.label}</a>)}
+          <ModelMenu />
+          {NAV_LINKS.map((l) => <a key={l.href} href={l.href} className="hover:text-primary">{l.label}</a>)}
         </nav>
         <div className="flex items-center gap-2">
           <a href={enquireHref} className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-full bg-primary px-4 text-xs font-extrabold leading-none text-primary-foreground hover:opacity-90 sm:text-sm"><span className="sm:hidden">Plans</span><span className="hidden sm:inline">See the plans</span></a>
@@ -65,26 +72,67 @@ function SiteHeader({ enquireHref }: { enquireHref: string }) {
         </div>
       </div>
       {open ? (
-        <nav className="border-t border-[#1F2230]/10 px-4 pb-4 lg:hidden" aria-label="Website">
-          {SITE_LINKS.map((l) => <a key={l.href} href={l.href} className="block border-b border-[#1F2230]/10 py-3 font-semibold last:border-b-0" onClick={() => setOpen(false)}>{l.label}</a>)}
+        <nav className="max-h-[calc(100dvh-8rem)] overflow-y-auto border-t border-[#1F2230]/10 px-4 pb-4 lg:hidden" aria-label="Website">
+          <details className="group border-b border-[#1F2230]/10">
+            <summary className="flex cursor-pointer list-none items-center justify-between py-3 font-semibold">POS model<ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
+            <div className="pb-3">
+              <a href="/restaurant-pos" className="block py-2 font-bold text-primary" onClick={() => setOpen(false)}>Restaurant POS: every feature</a>
+              {GROUPS.map((g) => (
+                <div key={g} className="mt-2">
+                  <p className="xt-eyebrow text-[11px] text-muted-foreground">{PLAN_FIT_NAME[g]} plan suits</p>
+                  {OUTLET_TYPES.filter((t) => t.plan === g).map((t) => <a key={t.path} href={t.path} className="block py-2 pl-2" onClick={() => setOpen(false)}>{t.name}</a>)}
+                </div>
+              ))}
+            </div>
+          </details>
+          {NAV_LINKS.map((l) => <a key={l.href} href={l.href} className="block border-b border-[#1F2230]/10 py-3 font-semibold last:border-b-0" onClick={() => setOpen(false)}>{l.label}</a>)}
         </nav>
       ) : null}
     </header>
   );
 }
 
-/** The one place the other POS models are named: a small note above the footer. */
-function ComingUp() {
-  if (!UPCOMING.length) return null;
+/** "POS model": Restaurant POS by outlet type, grouped by the plan that suits it. Opens on hover or click; Escape and outside clicks close it. */
+function ModelMenu() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    const onDown = (e: PointerEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onDown); };
+  }, [open]);
+  const hover = (v: boolean) => { if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => setOpen(v), v ? 60 : 160); };
   return (
-    <aside className="border-t border-[#1F2230]/10 bg-[#F1EBE1] px-4 py-4 text-sm" aria-label="Coming up">
-      <p className="mx-auto max-w-6xl text-muted-foreground">
-        <span className="font-bold text-foreground">Coming up at XTSY: </span>
-        {UPCOMING.map((m, i) => (
-          <span key={m.id}>{i ? ", " : ""}{m.name}{m.status === "pilot" ? ` (${STATUS_LABEL.pilot.toLowerCase()})` : ""}</span>
-        ))}. Not open for subscription yet.
-      </p>
-    </aside>
+    <div ref={ref} className="relative" onPointerEnter={(e) => { if (e.pointerType === "mouse") hover(true); }} onPointerLeave={(e) => { if (e.pointerType === "mouse") hover(false); }}>
+      <button type="button" aria-expanded={open} aria-controls="pos-model-menu" onClick={() => setOpen((v) => !v)} className="inline-flex items-center gap-1 hover:text-primary">
+        POS model<ChevronDown className={cn("size-4 transition-transform duration-200", open && "rotate-180")} aria-hidden="true" />
+      </button>
+      <div id="pos-model-menu" className={cn("absolute left-1/2 top-full z-40 w-[40rem] -translate-x-1/2 pt-3 transition duration-200 ease-out motion-reduce:transition-none", open ? "visible translate-y-0 opacity-100" : "invisible -translate-y-1 opacity-0")}>
+        <div className="rounded-3xl bg-white p-5 text-[#1F2230] shadow-[0_30px_60px_-30px_rgba(31,34,48,0.55)] ring-1 ring-[#1F2230]/10">
+          <a href="/restaurant-pos" className="flex items-baseline justify-between rounded-2xl bg-[#F1EBE1] px-4 py-3 hover:bg-[#e9e0d2]" onClick={() => setOpen(false)}>
+            <span className="font-brand text-2xl leading-none">Restaurant POS</span><span className="text-xs font-semibold text-primary">Every feature, demos and plans</span>
+          </a>
+          <div className="mt-4 grid grid-cols-2 gap-5">
+            {GROUPS.map((g) => (
+              <div key={g}>
+                <p className="xt-eyebrow text-[11px] text-primary">{PLAN_FIT_NAME[g]} plan suits</p>
+                <ul className="mt-2 space-y-1">
+                  {OUTLET_TYPES.filter((t) => t.plan === g).map((t) => (
+                    <li key={t.path}><a href={t.path} className="block rounded-xl px-2 py-1.5 hover:bg-[#F1EBE1]" onClick={() => setOpen(false)}>
+                      <span className="block font-bold">{t.name}</span><span className="block text-xs font-normal text-muted-foreground">{t.line}</span>
+                    </a></li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -146,7 +194,8 @@ function SiteFooter() {
             <li><a href="/restaurant-billing-software" className="hover:text-foreground">Restaurant billing software</a></li>
             <li><a href="/restaurant-billing-app" className="hover:text-foreground">Restaurant billing app</a></li>
             <li><a href="/cafe-pos" className="hover:text-foreground">Café POS</a></li>
-            <li><a href="/guides/best-restaurant-pos-india" className="hover:text-foreground">Compare restaurant POS</a></li>
+            <li><a href="/guides/best-restaurant-pos-india" className="hover:text-foreground">Best restaurant billing software in India</a></li>
+            {OUTLET_TYPES.map((t) => <li key={t.path}><a href={t.path} className="hover:text-foreground">{t.name}</a></li>)}
           </ul>
         </div>
         <div>
@@ -162,6 +211,7 @@ function SiteFooter() {
           <ul className="mt-3 space-y-2 text-muted-foreground">
             <li><Link to="/tools/food-cost-calculator/{-$sub}" className="hover:text-foreground">Food cost calculator</Link></li>
             <li><Link to="/guides/gst-on-restaurant-bills/{-$sub}" className="hover:text-foreground">GST on restaurant bills</Link></li>
+            <li><a href={RENEW_GUIDE_PATH} className="hover:text-foreground">Before you renew your POS</a></li>
             <li><a href="mailto:admin@xtsy.one" className="hover:text-foreground">admin@xtsy.one</a></li>
             <li><Link to="/privacy/{-$sub}" className="hover:text-foreground">Privacy</Link></li>
             <li><Link to="/terms/{-$sub}" className="hover:text-foreground">Terms of service</Link></li>
