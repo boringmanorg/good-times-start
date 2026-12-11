@@ -5,6 +5,7 @@ import { computeTotals } from "./billing";
 import { taxOptionsFor } from "./billing-config";
 import { buildLine, parseLineId } from "./menu-logic";
 import type { Material, MenuItem } from "./types";
+import { getTabMenuImport } from "./tab-menu.functions";
 
 export interface ApplyMenuResult { dishes: number; ingredients: number; removed: number }
 
@@ -57,9 +58,9 @@ export async function applyMenuImport(items: MenuItem[], materials: Material[], 
   return { dishes: items.length, ingredients: materials.length, removed };
 }
 
-/** Loads the TAB Bistro by XTSY menu, ingredients and recipes (kept in a separate chunk until needed). */
+/** Fetches the private import only after the server confirms TAB Bistro admin membership. */
 export async function loadTabBistroMenu(removeOthers: boolean): Promise<ApplyMenuResult> {
-  const { TAB_MATERIALS, TAB_MENU } = await import("@/data/tab-bistro");
+  const { TAB_CATEGORIES, TAB_MATERIALS, TAB_MENU } = await getTabMenuImport();
   const db = getDb();
   // Keep any cost or warning level the restaurant has already set for these ingredients.
   const current = new Map((await db.materials.toArray()).map((m) => [m.id, m]));
@@ -68,7 +69,6 @@ export async function loadTabBistroMenu(removeOthers: boolean): Promise<ApplyMen
     return mine ? { ...m, ...(mine.costPerUnit !== undefined ? { costPerUnit: mine.costPerUnit } : {}), lowStockLevel: mine.lowStockLevel } : m;
   });
   const result = await applyMenuImport(TAB_MENU, materials, { removeOthers });
-  const { TAB_CATEGORIES } = await import("@/data/tab-bistro");
   const settings = await getSettings();
   await saveSettings({ ...settings, name: settings.name || "TAB Bistro by XTSY", categoryOrder: TAB_CATEGORIES });
   return result;
@@ -81,7 +81,7 @@ export async function loadTabBistroMenu(removeOthers: boolean): Promise<ApplyMen
  * intentionally immutable.
  */
 export async function syncPrintedTabMenuPrices(): Promise<{ dishesUpdated: number }> {
-  const { TAB_CATEGORIES, TAB_MATERIALS, TAB_MENU } = await import("@/data/tab-bistro");
+  const { TAB_CATEGORIES, TAB_MATERIALS, TAB_MENU } = await getTabMenuImport();
   const [current, currentMaterials] = await Promise.all([getDb().menu.toArray(), getDb().materials.toArray()]);
   const printedById = new Map(TAB_MENU.map((item) => [item.id, item]));
   const currentIds = new Set(current.map((item) => item.id));

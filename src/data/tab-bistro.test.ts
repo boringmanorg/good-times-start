@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TAB_CATEGORIES, TAB_MATERIALS, TAB_MENU } from "./tab-bistro";
+import { TAB_CATEGORIES, TAB_MATERIALS, TAB_MENU } from "./tab-bistro.server";
 import { foodCostShare, recipeCost } from "@/lib/stock-logic";
 import { buildLine } from "@/lib/menu-logic";
 import { consumptionFor } from "@/lib/stock-logic";

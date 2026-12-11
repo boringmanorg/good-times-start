@@ -6,7 +6,7 @@ import { menuWorkbook } from "@/lib/menu-excel";
 import { gstByRate, itemSales, salesSummary, staffSales } from "@/lib/report-logic";
 import { consumptionFor } from "@/lib/stock-logic";
 import { buildXlsx } from "@/lib/xlsx";
-import { TAB_MATERIALS, TAB_MENU } from "@/data/tab-bistro";
+import { TAB_MATERIALS, TAB_MENU } from "@/data/tab-bistro.server";
 import type { CartLine, Order } from "@/lib/types";
 import { filterOptions } from "@/lib/dropdown-logic";
 import { cartLinesFromGuest, billWithGuestLines } from "@/lib/guest-order-logic";

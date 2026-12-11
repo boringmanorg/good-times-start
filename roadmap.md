@@ -1,5 +1,9 @@
 # POS expansion
 
+## Two selected security findings — 11 Dec 2026
+- [x] Move TAB Bistro recipes and ingredient costs to server-only data; both import paths require confirmed TAB Bistro owner/manager membership.
+- [ ] Immediate withdrawal of offline access needs the owner's decision: requiring an online access check would prevent offline reopening on every counter; preserve the current offline flow until approved.
+
 ## Seven selected security findings — 10 Dec 2026
 - [x] Protect WhatsApp audience spreadsheet phone cells from formula evaluation; regression test added.
 - [x] Existing saved baseline already restricts points adjustments to the owner; disposable database regression verifies managers cannot insert, change or remove credit and preserves owner adjustments. No new live rule required.

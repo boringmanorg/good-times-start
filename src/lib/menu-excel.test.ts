@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TAB_MATERIALS, TAB_MENU } from "@/data/tab-bistro";
+import { TAB_MATERIALS, TAB_MENU } from "@/data/tab-bistro.server";
 import { menuWorkbook, parseMenuWorkbook } from "./menu-excel";
 import { buildXlsx, readXlsx } from "./xlsx";
 import type { MenuItem } from "./types";
