@@ -18,14 +18,15 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { getDb } from "@/lib/db";
 import { useAccount } from "@/lib/use-account";
 import { formatINR } from "@/lib/billing";
-import { acceptGuestOrder, isActiveGuestOrder, loadGuestOrders, setGuestOrderStatus } from "@/lib/guest-order-actions";
-import { sortGuestOrders, splitMapPin, type GuestOrder, guestOrderClosing, needsTableOnAccept, seatingChoices } from "@/lib/guest-order-logic";
+import { acceptGuestOrder, isActiveGuestOrder, loadGuestOrders, requestGuestPayment, setGuestOrderStatus } from "@/lib/guest-order-actions";
+import { maskedPhone, roomBillMatch, sortGuestOrders, splitMapPin, type GuestOrder, guestOrderClosing, needsTableOnAccept, seatingChoices, type RoomChoice } from "@/lib/guest-order-logic";
+import { isRoomSection } from "@/lib/room-logic";
 import { Segmented } from "@/components/Segmented";
 import { fillTemplate, waLink } from "@/lib/marketing-logic";
 import { useRestaurantSettings } from "@/lib/use-settings";
 import { cn } from "@/lib/utils";
 import { guestPaymentProofLink } from "@/lib/guest-payment.functions";
-import { acceptBlockedReason, canConfirmForPayment, isPayState, payLabel, type PayState } from "@/lib/guest-payment-logic";
+import { acceptBlockedReason, canConfirmForPayment, isPayState, payLabel, prepaidRequired, type PayState } from "@/lib/guest-payment-logic";
 import { sendOrderReadyMessage } from "@/lib/whatsapp.functions";
 import { can } from "@/lib/permissions";
 import { OrdersOverview } from "./OrdersOverview";
@@ -253,14 +254,33 @@ function GuestOrderCard({ order, onOpenBill }: { order: GuestOrder; onOpenBill: 
   };
   // Public dine-in guests are seated by staff: pick the table before accepting.
   const seatNeeded = needsTableOnAccept(order) && order.status === "new";
-  const floor = useLiveQuery(async () => (seatNeeded ? await getDb().restTables.toArray() : []), [seatNeeded]);
-  const seats = useMemo(() => seatingChoices(floor ?? []), [floor]);
+  // In-house room order: check its mobile against the room's running bill (roomBillMatch).
+  const roomMatch = useLiveQuery(async () => {
+    if (order.status !== "new" || order.channel !== "table" || !order.table_id) return null;
+    const room = await getDb().restTables.get(order.table_id);
+    if (!room || !isRoomSection(room.section)) return null;
+    const held = await getDb().orders.where("[tableId+status]").equals([order.table_id, "held"]).toArray();
+    return { label: room.label, match: roomBillMatch(order.customer_phone, held) };
+  }, [order.status, order.channel, order.table_id, order.customer_phone]);
+  const roomAsk = roomMatch?.match.kind === "ask" ? roomMatch.match : null;
+  const [roomChoice, setRoomChoice] = useState<RoomChoice | "">("");
+  const pickSeat = seatNeeded || (!!roomAsk && roomChoice === "seat");
+  const floor = useLiveQuery(async () => (pickSeat ? await getDb().restTables.toArray() : []), [pickSeat]);
+  // Public dine-in seats at dining tables; a room guest may also be moved to another room.
+  const seats = useMemo(() => (roomAsk
+    ? seatingChoices((floor ?? []).map((t) => ({ ...t, section: "" })))
+    : seatingChoices(floor ?? [])).filter((t) => t.id !== order.table_id), [floor, order.table_id, roomAsk]);
   const [seatAt, setSeatAt] = useState("");
   const delivery = order.channel === "online" && order.order_type === "delivery";
   const publicDineIn = order.channel === "online" && order.order_type === "dine-in";
   // Prepaid orders: the guest pays only after we confirm, and the kitchen waits for the money.
   const pay: PayState = isPayState(order.pay_state) ? order.pay_state : "none";
-  const payBlocked = acceptBlockedReason(pay);
+  const payBlocked = acceptBlockedReason(pay, prepaidRequired(order.channel, order.order_type));
+  const roomBlocked = roomAsk && (!roomChoice || (roomChoice === "seat" && !seatAt));
+  const askToPay = () => run(async () => {
+    await requestGuestPayment(order);
+    toast.success(`${order.code}: the guest is asked to pay on the QR page`);
+  });
   const confirmForPayment = () => run(async () => {
     const { error } = await (supabase.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null }>)("confirm_guest_order_payment", { _id: order.id });
     if (error) throw new Error(error.message);
@@ -279,7 +299,7 @@ function GuestOrderCard({ order, onOpenBill }: { order: GuestOrder; onOpenBill: 
     setTimeout(() => URL.revokeObjectURL(href), 60_000);
   });
   const accept = () => run(async () => {
-    const result = await acceptGuestOrder(order, staff, seatAt || undefined);
+    const result = await acceptGuestOrder(order, staff, seatAt || undefined, roomAsk && roomChoice ? roomChoice : undefined);
     if (!result) { toast.error(`Order ${order.code} was already handled on another device`); return; }
     void printKots(result.kots, "sent");
     toast.success(`${order.code} accepted: ${result.kots.length} KOT${result.kots.length === 1 ? "" : "s"} sent${result.order.billNo ? `, bill ${result.order.billNo}` : " to the running bill"}`);
@@ -346,6 +366,28 @@ function GuestOrderCard({ order, onOpenBill }: { order: GuestOrder; onOpenBill: 
           </select>
         </label>
       ) : null}
+      {roomMatch?.match.kind === "match" ? (
+        <p className="mt-2 rounded-lg bg-success/10 px-3 py-2 text-xs font-semibold text-success">Mobile matches the running bill on {placeName(roomMatch.label)}: accepting adds this order to it.</p>
+      ) : null}
+      {roomAsk && can(user, "guestOrders.handle") ? (
+        <div className="mt-3 rounded-lg border border-gold bg-gold/10 p-3 text-sm">
+          <p className="font-semibold text-warning">{placeName(roomMatch?.label ?? "")} has a running bill {roomAsk.reason === "no_phone" ? "with no mobile number" : `for ${maskedPhone(roomAsk.billPhone)}`}; this order is from {maskedPhone((order.customer_phone ?? "").replace(/\D/g, "").slice(-10))}.</p>
+          <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Where this order goes">
+            {([["merge", `Add to ${placeName(roomMatch?.label ?? "")}'s bill`], ["seat", "Seat at another table or room"]] as const).map(([v, l]) => (
+              <button key={v} type="button" role="radio" aria-checked={roomChoice === v} onClick={() => setRoomChoice(v)} className={cn("rounded-full px-3 py-1.5 text-xs font-semibold ring-1", roomChoice === v ? "bg-primary text-primary-foreground ring-primary" : "bg-card ring-border")}>{l}</button>
+            ))}
+            {pay === "none" ? <button type="button" disabled={busy} onClick={() => void askToPay()} className="rounded-full bg-card px-3 py-1.5 text-xs font-semibold ring-1 ring-border"><IndianRupee className="mr-1 inline size-3" />Ask the guest to pay first</button> : null}
+          </div>
+        </div>
+      ) : null}
+      {pickSeat && !seatNeeded && can(user, "guestOrders.handle") ? (
+        <label className="mt-3 block text-sm font-semibold">Seat at
+          <select value={seatAt} onChange={(e) => setSeatAt(e.target.value)} className="mt-1 block h-10 w-full rounded-lg border border-input bg-card px-3 text-sm font-normal">
+            <option value="">Choose a table or room…</option>
+            {seats.map((t) => <option key={t.id} value={t.id}>{placeName(t.label)}{t.busy ? " (has a bill)" : ""}</option>)}
+          </select>
+        </label>
+      ) : null}
       {order.payment === "upi" ? (
         <p className={cn("mt-2 inline-flex flex-wrap items-center gap-1 text-xs font-semibold", pay === "paid" ? "text-success" : pay === "none" ? "text-primary" : "text-warning")}>
           <Smartphone className="size-3.5" />{payLabel(pay, order.payment)}{order.upi_ref ? ` · ref ${order.upi_ref}` : ""}
@@ -367,7 +409,7 @@ function GuestOrderCard({ order, onOpenBill }: { order: GuestOrder; onOpenBill: 
               ? <Button disabled={busy} onClick={() => void verifyPayment()}><Check />{busy ? "Saving…" : "Payment received"}</Button>
               : canConfirmForPayment(order.status, pay)
               ? <Button disabled={busy} onClick={() => void confirmForPayment()}><IndianRupee />{busy ? "Confirming…" : "Confirm — ask for payment"}</Button>
-              : <ConfirmButton id={`accept-${order.id}`} disabled={busy || !!payBlocked || (seatNeeded && !seatAt)} onConfirm={accept} className={buttonVariants()} armedClassName="!bg-gold !text-gold-foreground" confirm={<><ChefHat />Tap again to accept</>}><ChefHat />{busy ? "Accepting…" : "Accept & send KOT"}</ConfirmButton>}
+              : <ConfirmButton id={`accept-${order.id}`} disabled={busy || !!payBlocked || (seatNeeded && !seatAt) || !!roomBlocked} onConfirm={accept} className={buttonVariants()} armedClassName="!bg-gold !text-gold-foreground" confirm={<><ChefHat />Tap again to accept</>}><ChefHat />{busy ? "Accepting…" : "Accept & send KOT"}</ConfirmButton>}
             <Button variant="ghost" className="text-destructive" disabled={busy} onClick={() => setRejecting(true)}><X />Reject</Button>
             {payBlocked && !canConfirmForPayment(order.status, pay) ? <p className="w-full text-xs text-muted-foreground">{payBlocked}</p> : null}
           </> : null}

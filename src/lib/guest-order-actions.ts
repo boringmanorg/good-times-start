@@ -8,7 +8,8 @@ import { taxOptionsFor } from "./billing-config";
 import { withCustomerId } from "./customer-logic";
 import { rememberCustomer } from "./customer-actions";
 import { setWhatsappConsent } from "./marketing-actions";
-import { billWithGuestLines, cartLinesFromGuest, needsTableOnAccept, orderTypeFor, publicOrderNote, qrSeriesLabel, splitMapPin, type GuestOrder, type GuestStatus } from "./guest-order-logic";
+import { billWithGuestLines, cartLinesFromGuest, needsTableOnAccept, orderTypeFor, publicOrderNote, qrSeriesLabel, roomBillMatch, splitMapPin, type GuestOrder, type GuestStatus, type RoomChoice } from "./guest-order-logic";
+import { isRoomSection } from "./room-logic";
 import { orderingSaveError } from "./qr-ordering";
 import { syncCloudData } from "./cloud-sync";
 
@@ -42,17 +43,19 @@ export function isActiveGuestOrder(order: GuestOrder): boolean {
  * accept it), then add it to the table's running bill or open a pickup bill,
  * and create the kitchen tickets. Returns the tickets to print.
  */
-export async function acceptGuestOrder(guest: GuestOrder, staffName: string, seatAt?: string): Promise<{ order: Order; kots: Kot[]; missing: string[] } | null> {
+export async function acceptGuestOrder(guest: GuestOrder, staffName: string, seatAt?: string, roomChoice?: RoomChoice): Promise<{ order: Order; kots: Kot[]; missing: string[] } | null> {
   // A public dine-in guest is seated by staff: accepting needs the table they're given.
   if (needsTableOnAccept(guest) && !seatAt) throw new Error("Choose the table to seat this guest at.");
   await ensureReadyForBilling(guest.restaurant_id);
+  // Decide where a room order goes before claiming it, so a missing choice never strands the order.
+  await roomPlacement(guest, seatAt, roomChoice);
   const { data: claimed, error } = await supabase.from("guest_orders")
     .update({ status: "accepted", handled_by: staffName })
     .eq("id", guest.id).eq("status", "new").select("id");
   if (error) throw new Error("Couldn't reach the cloud to accept this order. Check the internet and try again.");
   if (!claimed?.length) return null; // accepted, rejected or cancelled meanwhile
   try {
-    return await openBillFor(guest, seatAt);
+    return await openBillFor(guest, seatAt, roomChoice);
   } catch (failure) {
     // Hand the order back so this or another counter can accept it again.
     await supabase.from("guest_orders").update({ status: "new", handled_by: "" }).eq("id", guest.id);
@@ -78,16 +81,42 @@ async function ensureReadyForBilling(restaurantId: string): Promise<void> {
   throw new Error("This device is still loading the menu and tax settings. Wait a moment and accept again.");
 }
 
-async function openBillFor(guest: GuestOrder, seatAt?: string): Promise<{ order: Order; kots: Kot[]; missing: string[] }> {
+/**
+ * Where a room QR order goes (roomBillMatch): its mobile's running bill on the room, a new room
+ * bill, or what the bill desk chose when the mobiles didn't match. Null for non-room orders.
+ */
+async function roomPlacement(guest: GuestOrder, seatAt?: string, roomChoice?: RoomChoice): Promise<{ tableId: string; base: Order | null } | null> {
+  if (guest.channel !== "table" || !guest.table_id) return null;
+  const db = getDb();
+  const room = await db.restTables.get(guest.table_id);
+  if (!room || !isRoomSection(room.section)) return null;
+  const held = await db.orders.where("[tableId+status]").equals([guest.table_id, "held"]).toArray();
+  const match = roomBillMatch(guest.customer_phone, held);
+  if (match.kind === "new") return { tableId: guest.table_id, base: null };
+  if (match.kind === "match") return { tableId: guest.table_id, base: held.find((b) => b.uid === match.billUid) ?? null };
+  if (roomChoice === "merge") return { tableId: guest.table_id, base: held.find((b) => b.uid === match.billUid) ?? null };
+  if (roomChoice === "seat" && seatAt) return { tableId: seatAt, base: await latestHeldOrder(seatAt, "qr") };
+  throw new Error(`${room.label} already has a running bill ${match.reason === "no_phone" ? "with no mobile number" : "for another mobile number"}. Add this order to it or seat the guest elsewhere.`);
+}
+
+/** Bill desk: ask an in-house guest to pay for this order first, on the QR page (screenshot, then Payment received). */
+export async function requestGuestPayment(guest: GuestOrder): Promise<void> {
+  const { error } = await (supabase.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null }>)("request_guest_order_payment", { _id: guest.id });
+  if (error) throw new Error(/function|schema cache/i.test(error.message) ? "Asking for payment isn't set up in the cloud yet." : error.message);
+}
+
+async function openBillFor(guest: GuestOrder, seatAt?: string, roomChoice?: RoomChoice): Promise<{ order: Order; kots: Kot[]; missing: string[] }> {
   const db = getDb();
   const [menu, settings] = await Promise.all([db.menu.toArray(), getSettings()]);
   const orderType = orderTypeFor(guest.channel, guest.order_type);
   const { lines, missing } = cartLinesFromGuest(guest.lines, menu, guest.channel, guest.order_type, orderType);
   const now = Date.now();
   // Table/room QR: its own table. Public dine-in: the table staff chose when accepting.
-  const tableId = guest.channel === "table" ? guest.table_id ?? undefined : needsTableOnAccept(guest) ? seatAt : undefined;
-  // QR orders from a table go on that table's QR bill, never on the waiter's or counter's bill.
-  const base = tableId ? await latestHeldOrder(tableId, "qr") : null;
+  const room = await roomPlacement(guest, seatAt, roomChoice);
+  const tableId = room ? room.tableId : guest.channel === "table" ? guest.table_id ?? undefined : needsTableOnAccept(guest) ? seatAt : undefined;
+  // Rooms: the guest's own running bill (matched by mobile, or the desk's choice). Tables: that
+  // table's QR bill, never the waiter's or counter's bill.
+  const base = room ? room.base : tableId ? await latestHeldOrder(tableId, "qr") : null;
   const table = tableId ? await db.restTables.get(tableId) : undefined;
   const customer = guest.customer_name || guest.customer_phone
     ? { ...(guest.customer_name ? { name: guest.customer_name } : {}), ...(guest.customer_phone ? { phone: guest.customer_phone } : {}) }

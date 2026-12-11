@@ -422,3 +422,35 @@ export function seatingChoices(tables: { id: string; label: string; section?: st
 export function entryQrUrls(origin: string, slug: string): { inhouse: string; public: string } {
   return { inhouse: `${orderPageUrl(origin, slug, undefined, "stay")}&for=stay`, public: orderPageUrl(origin, slug, undefined, "public") };
 }
+
+/** A mobile number as its last 10 digits, so "+91 98765 43210" and "9876543210" match. */
+export const phoneKey = (phone: string | null | undefined): string => (phone ?? "").replace(/\D/g, "").slice(-10);
+
+/** "•••••43210": enough for staff to compare, without reading the whole number aloud. */
+export const maskedPhone = (key: string): string => (key.length === 10 ? `•••••${key.slice(5)}` : "no mobile");
+
+/**
+ * An in-house guest orders from a room that already has a running bill (owner, 11 Dec 2026):
+ * - the QR order's mobile matches a running bill's mobile → it goes on that bill by itself;
+ * - the mobile differs, or the running bill has no mobile → the bill desk decides (add to the
+ *   room's bill, seat the guest elsewhere, or ask the guest to pay first). Never rejected;
+ * - no running bill → a new bill for the room, as before.
+ */
+export type RoomBillMatch =
+  | { kind: "new" }
+  | { kind: "match"; billUid: string }
+  | { kind: "ask"; reason: "mismatch" | "no_phone"; billUid: string; billPhone: string };
+
+export function roomBillMatch(guestPhone: string | null | undefined, held: Pick<Order, "uid" | "customer" | "createdAt">[]): RoomBillMatch {
+  const bills = held.filter((b) => !!b.uid).sort((a, b) => b.createdAt - a.createdAt);
+  if (!bills.length) return { kind: "new" };
+  const guest = phoneKey(guestPhone);
+  const same = guest.length === 10 ? bills.find((b) => phoneKey(b.customer?.phone) === guest) : undefined;
+  if (same?.uid) return { kind: "match", billUid: same.uid };
+  const latest = bills[0]!;
+  const billPhone = phoneKey(latest.customer?.phone);
+  return { kind: "ask", reason: billPhone.length === 10 ? "mismatch" : "no_phone", billUid: latest.uid!, billPhone };
+}
+
+/** What the bill desk picked for a room order that didn't match by mobile. */
+export type RoomChoice = "merge" | "seat";

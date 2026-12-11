@@ -33,7 +33,8 @@ export const owesPayment = (pay: PayState): boolean => pay === "awaiting_confirm
  * A prepaid order must not reach the kitchen before the money does: Accept is held until the
  * guest has sent the screenshot. Pay-at-counter orders are accepted straight away, as before.
  */
-export function acceptBlockedReason(pay: PayState): string | null {
+export function acceptBlockedReason(pay: PayState, mustPrepay = false): string | null {
+  if (mustPrepay && pay !== "paid" && pay !== "awaiting_confirm" && pay !== "awaiting_payment" && pay !== "proof_sent") return "Takeaway and delivery are paid by UPI first: this order has no verified payment.";
   if (pay === "awaiting_confirm") return "Confirm the order first so the guest can pay.";
   if (pay === "awaiting_payment") return "Waiting for the guest to pay and send the screenshot.";
   if (pay === "proof_sent") return "Check the screenshot and your UPI app, then mark the payment received.";
@@ -89,4 +90,9 @@ export function extFor(mime: string): string {
   if (m === "image/webp") return "webp";
   if (m === "image/heic" || m === "image/heif") return "heic";
   return "jpg";
+}
+
+/** Takeaway and delivery are always prepaid by UPI with a verified screenshot (owner, 11 Dec 2026; the cloud enforces it too). */
+export function prepaidRequired(channel: string, orderType: string | null | undefined): boolean {
+  return channel === "online" && (orderType === "takeaway" || orderType === "delivery");
 }
