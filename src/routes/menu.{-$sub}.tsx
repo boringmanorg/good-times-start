@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { getDb, markDirty } from "@/lib/db";
-import { isAdmin, useStaff } from "@/lib/staff";
+import { isAdmin, useModelProfile, useStaff } from "@/lib/staff";
 import { CATEGORIES } from "@/lib/seed";
 import { formatINR } from "@/lib/billing";
 import { newUid } from "@/lib/sync-core";
@@ -130,6 +130,9 @@ function ItemEditor({ item, stock, categories, stations, materials, recipesOn, o
   });
   const [errors, setErrors] = useState<string[]>([]);
   const set = <K extends keyof MenuDraft>(key: K, value: MenuDraft[K]) => setDraft((prev) => ({ ...prev, [key]: value }));
+  // Bar / Pub outlets price liquor under state VAT instead of GST (outlet-model.ts).
+  const liquorVat = useModelProfile().liquorVat || draft.vatRate.trim() !== "";
+  const underVat = draft.vatRate.trim() !== "";
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -180,12 +183,30 @@ function ItemEditor({ item, stock, categories, stations, materials, recipesOn, o
           <input list="menu-stations" maxLength={40} value={draft.station} onChange={(e) => set("station", e.target.value)} className={inputClass} />
           <span className="mt-1 block text-xs font-normal text-muted-foreground">KOTs print and show per station</span>
         </label>
-        <label className="block text-sm font-medium">Price (₹, before GST)
+        <label className="block text-sm font-medium">{underVat ? "Price (₹, before VAT)" : "Price (₹, before GST)"}
           <input inputMode="decimal" disabled={draft.variants.length > 0} value={draft.variants.length ? "" : draft.price} onChange={(e) => set("price", e.target.value)} placeholder={draft.variants.length ? "Set by portions" : "0"} className={`${inputClass} disabled:bg-secondary`} />
         </label>
-        <label className="block text-sm font-medium">GST
-          <Dropdown<GstRate> ariaLabel="GST rate" className="mt-1" value={draft.gstRate} onChange={(rate) => set("gstRate", rate)} options={GST_RATES.map((r) => ({ value: r, label: `${r}%` }))} />
-        </label>
+        {liquorVat ? (
+          <div className="block text-sm font-medium">Tax
+            <div className="mt-1 grid grid-cols-2 gap-1 rounded-lg border border-input p-1" role="radiogroup" aria-label="Tax on this item">
+              {([["gst", "GST (food)"], ["vat", "State VAT (liquor)"]] as const).map(([k, l]) => (
+                <button key={k} type="button" role="radio" aria-checked={(k === "vat") === underVat}
+                  onClick={() => set("vatRate", k === "vat" ? (draft.vatRate || "20") : "")}
+                  className={cn("rounded-md px-2 py-1.5 text-xs font-semibold", (k === "vat") === underVat ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>{l}</button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+        {underVat ? (
+          <label className="block text-sm font-medium">State VAT %
+            <input inputMode="decimal" value={draft.vatRate} onChange={(e) => set("vatRate", e.target.value)} placeholder="20" className={inputClass} />
+            <span className="mt-1 block text-xs font-normal text-muted-foreground">Your state's VAT on this drink. Billed apart from GST and left out of GST returns.</span>
+          </label>
+        ) : (
+          <label className="block text-sm font-medium">GST
+            <Dropdown<GstRate> ariaLabel="GST rate" className="mt-1" value={draft.gstRate} onChange={(rate) => set("gstRate", rate)} options={GST_RATES.map((r) => ({ value: r, label: `${r}%` }))} />
+          </label>
+        )}
       </div>
       <datalist id="menu-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
       <datalist id="menu-stations">{stations.map((s) => <option key={s} value={s} />)}</datalist>
@@ -341,7 +362,7 @@ function MenuPage() {
                       <div className="min-w-0 flex-1">
                         <div className={`line-clamp-2 break-words text-sm font-semibold ${m.available ? "" : "text-muted-foreground line-through"}`}>{m.name}</div>
                         <div className="truncate text-xs text-muted-foreground">
-                          {m.station}, GST {m.gstRate}%
+                          {m.station}, {typeof m.vatRate === "number" ? `VAT ${m.vatRate}%` : `GST ${m.gstRate}%`}
                           {m.variants?.length ? `, ${m.variants.map((v) => v.name).join(" / ")}` : ""}
                           {m.addons?.length ? `, ${m.addons.length} add-on${m.addons.length === 1 ? "" : "s"}` : ""}
                           {(() => {

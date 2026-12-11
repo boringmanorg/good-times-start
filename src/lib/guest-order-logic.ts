@@ -250,7 +250,7 @@ export function billWithGuestLines(
   return {
     ...order,
     lines,
-    subtotal: t.subtotal, discountAmt: t.discountAmt, serviceCharge: t.serviceCharge, taxable: t.taxable,
+    subtotal: t.subtotal, discountAmt: t.discountAmt, serviceCharge: t.serviceCharge, taxable: t.taxable, vatTaxable: t.vatTaxable, vat: t.vat,
     cgst: t.cgst, sgst: t.sgst, roundOff: t.roundOff, total: t.total,
     kotSubmittedQty: accumulateSubmittedQuantities(base?.kotSubmittedQty ?? {}, added),
     guestCodes: [...(base?.guestCodes ?? []), code],

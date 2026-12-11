@@ -12,7 +12,7 @@ import { supabase } from "@/lib/supabase-app";
 import { GUEST_ORDER_ORIGIN } from "@/lib/qr-ordering";
 import { cn } from "@/lib/utils";
 import { getDb } from "@/lib/db";
-import { isAdmin, useStaff } from "@/lib/staff";
+import { isAdmin, useModelProfile, useStaff } from "@/lib/staff";
 import { useAccount } from "@/lib/use-account";
 import { saveOrderingConfig } from "@/lib/guest-order-actions";
 import { RoomServiceSettings } from "./RoomServiceSettings";
@@ -70,6 +70,8 @@ export function OrderingSettings({ className, ref, ...props }: OrderingSettingsP
   const queryClient = useQueryClient();
   const view = query.data;
   const tables = useLiveQuery(() => getDb().restTables.toArray(), [], []);
+  // Room service shows for hotel and hostel models, or wherever rooms are already set up.
+  const model = useModelProfile();
   const [form, setForm] = useState<OrderingConfig>({});
   const [slug, setSlug] = useState("");
   const [busy, setBusy] = useState(false);
@@ -194,7 +196,7 @@ export function OrderingSettings({ className, ref, ...props }: OrderingSettingsP
           <Row title="Let guests pay by UPI from their phone" hint={settings.upiVpa ? `Pays ${settings.upiVpa} directly. Staff check the payment before settling.` : "Add your UPI ID under Restaurant first."}>
             <Switch checked={!!form.upi && !!settings.upiVpa} disabled={!canEdit || !settings.upiVpa} onCheckedChange={(v) => set({ upi: v })} className="mt-0.5" />
           </Row>
-          {form.table ? <RoomServiceSettings tables={tables} value={form.rooms} disabled={!canEdit} onChange={(rooms) => set({ rooms })} /> : null}
+          {form.table && (model.rooms || tables.some((t) => /^rooms?$/i.test(t.section.trim()))) ? <RoomServiceSettings tables={tables} value={form.rooms} disabled={!canEdit} onChange={(rooms) => set({ rooms })} /> : null}
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-sm font-medium">Usual pickup time (minutes)
               <input type="number" min={5} max={180} disabled={!canEdit} value={form.prepMinutes ?? 20} onChange={(e) => set({ prepMinutes: Number(e.target.value) })} className={inputClass} />

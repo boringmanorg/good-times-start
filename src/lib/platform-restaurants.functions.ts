@@ -29,6 +29,16 @@ export const onboardPlatformRestaurant = createServerFn({ method: "POST" })
     return onboardRestaurant(by, input);
   });
 
+export const platformSetOutletModel = createServerFn({ method: "POST" })
+  .validator((input) => z.object({ token, restaurantId: z.string().uuid(), model: z.string().min(2).max(24) }).parse(input))
+  .handler(async ({ data }) => {
+    const { superAdminFromToken } = await import("./platform/logins.server");
+    const { setOutletModel } = await import("./platform/restaurants.server");
+    const by = await superAdminFromToken(data.token);
+    await setOutletModel(by, data.restaurantId, data.model);
+    return { ok: true };
+  });
+
 export const platformRestaurantModels = createServerFn({ method: "POST" })
   .validator((input) => z.object({ token }).parse(input))
   .handler(async ({ data }) => {

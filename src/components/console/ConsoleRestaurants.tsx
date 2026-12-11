@@ -8,6 +8,9 @@ import { clientTerms, featureName, featuresFor, SEAT_APPS, seatAppsFor, seatUseT
 import { cn } from "@/lib/utils";
 import { field } from "./ConsoleBits";
 import { planProduct } from "@/lib/products";
+import { OUTLET_MODELS, modelProfile, normaliseModel, type OutletModel } from "@/lib/outlet-model";
+import { platformSetOutletModel } from "@/lib/platform-restaurants.functions";
+import { consoleToken } from "@/lib/console-client";
 
 const STATUSES = [
   { v: "active", l: "Active" }, { v: "trialing", l: "Trial" }, { v: "past_due", l: "Payment due" }, { v: "suspended", l: "Paused" }, { v: "cancelled", l: "Ended" },
@@ -354,6 +357,43 @@ export function DevicesSection({ r }: { r: RestaurantRow }) {
           </tbody>
         </table>
       </div>
+    </div>
+  );
+}
+
+/**
+ * The business model an outlet runs (outlet-model.ts). Only the super admin changes it, here; the
+ * outlet's apps follow it the next time they check the sign-in, and the cloud keeps owners from
+ * changing it themselves.
+ */
+export function OutletModelCard({ r, model }: { r: RestaurantRow; model: string }) {
+  const queryClient = useQueryClient();
+  const current = normaliseModel(model);
+  const [pick, setPick] = useState<OutletModel>(current);
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    try {
+      await platformSetOutletModel({ data: { token: await consoleToken(), restaurantId: r.id, model: pick } });
+      toast.success(`${r.name} now runs as ${modelProfile(pick).label}`);
+      await queryClient.invalidateQueries({ queryKey: ["console"] });
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save"); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className="mb-4 rounded-xl border border-border p-3">
+      <h3 className="text-sm font-semibold">Business model <span className="font-normal text-muted-foreground">· set only here; the outlet's apps follow it</span></h3>
+      <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4" role="radiogroup" aria-label="Business model">
+        {OUTLET_MODELS.map((m) => (
+          <button key={m.id} type="button" role="radio" aria-checked={pick === m.id} onClick={() => setPick(m.id)}
+            className={cn("rounded-lg border p-2.5 text-left text-sm transition-colors", pick === m.id ? "border-primary bg-primary/10" : "border-border hover:bg-muted")}>
+            <span className="block font-semibold">{m.label}{m.id === current ? <span className="ml-1 text-xs font-normal text-muted-foreground">· now</span> : null}</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">{m.about}</span>
+          </button>
+        ))}
+      </div>
+      {model && model !== current ? <p className="mt-2 text-xs text-muted-foreground">Stored as the older “{model}”, which works as {modelProfile(model).label}.</p> : null}
+      <Button size="sm" className="mt-3" disabled={busy || (pick === current && model === current)} onClick={() => void save()}><Save />{busy ? "Saving…" : "Save model"}</Button>
     </div>
   );
 }

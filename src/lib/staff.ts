@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import { modelProfile, type ModelProfile } from "./outlet-model";
 import type { Database } from "@/integrations/supabase/types";
 import type { LoginId, LoginRow } from "./staff-login-logic";
 
@@ -18,6 +19,8 @@ export interface Membership {
   role: StaffRole;
   /** XTSY product of the outlet (products.ts); absent means Restaurant POS. */
   product?: string;
+  /** Business model the XTSY super admin set for the outlet (outlet-model.ts); absent means Restaurant. */
+  model?: string;
 }
 
 export interface SignedInStaff {
@@ -30,6 +33,8 @@ export interface SignedInStaff {
   restaurantName: string;
   /** The active outlet's XTSY product; absent means Restaurant POS. */
   product?: string;
+  /** The active outlet's business model (outlet-model.ts); absent means Restaurant. */
+  model?: string;
   memberships: Membership[];
   /** admin, billdesk or waiter; null for any other account (such as the owner's own). */
   login: LoginId | null;
@@ -58,4 +63,9 @@ export function useStaff() {
 /** Owners and managers can change restaurant details, menu prices and staff. */
 export function isAdmin(user: SignedInStaff | null): boolean {
   return user?.role === "owner" || user?.role === "manager";
+}
+
+/** The active outlet's business model and what it changes (outlet-model.ts). */
+export function useModelProfile(): ModelProfile {
+  return modelProfile(useStaff().user?.model);
 }

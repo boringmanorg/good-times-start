@@ -26,7 +26,7 @@ import { formatINR } from "@/lib/billing";
 import { isAdmin, useStaff } from "@/lib/staff";
 import { voidSettledBill } from "@/lib/bill-actions";
 import {
-  categorySales, dailySales, untaxedSales, expectedCash, gstByRate, hourlySales, inRange, itemSales, paymentLabel,
+  categorySales, dailySales, untaxedSales, liquorVatTotals, orderRateBuckets, expectedCash, gstByRate, hourlySales, inRange, itemSales, paymentLabel,
   presetRange, salesSummary, summaryAt, seriesOf, staffSales, toCsv, type Range,
 } from "@/lib/report-logic";
 import { businessDayBounds, businessDayKey } from "@/lib/business-day";
@@ -177,15 +177,16 @@ function Gst({ orders, file }: { orders: Order[]; file: string }) {
   const total = rows.reduce((t, r) => ({ taxable: t.taxable + r.taxable, cgst: t.cgst + r.cgst, sgst: t.sgst + r.sgst }), { taxable: 0, cgst: 0, sgst: 0 });
   const settled = orders.filter((o) => o.status === "settled").sort((a, b) => summaryAt(a) - summaryAt(b));
   const exportBills = () => download(`${file}-bills.csv`, toCsv([
-    ["Bill", "Date", "Time", "Type", "Table", "Guest phone", "Subtotal", "Discount", "Service charge", "Taxable", "CGST", "SGST", "Round off", "Total", "Payments", "Status", "Void reason", "By"],
+    ["Bill", "Date", "Time", "Type", "Table", "Guest phone", "Subtotal", "Discount", "Service charge", "Taxable", "CGST", "SGST", "Liquor value (VAT)", "State VAT", "Round off", "Total", "Payments", "Status", "Void reason", "By"],
     ...[...orders].sort((a, b) => summaryAt(a) - summaryAt(b)).map((o) => [
       o.billNo, new Date(summaryAt(o)).toLocaleDateString("en-IN"), new Date(summaryAt(o)).toLocaleTimeString("en-IN"), ORDER_TYPE_LABEL[o.orderType] ?? o.orderType,
-      o.tableLabel ?? o.tableId ?? "", o.customer?.phone ?? "", o.subtotal, o.discountAmt, o.serviceCharge ?? 0, Math.round((o.subtotal - o.discountAmt + (o.serviceCharge ?? 0)) * 100) / 100,
-      o.cgst, o.sgst, o.roundOff, o.total, o.payments.map((p) => `${paymentLabel(p.mode)} ${p.amount}`).join("; "), o.status, o.voidReason ?? "", o.closedBy ?? "",
+      o.tableLabel ?? o.tableId ?? "", o.customer?.phone ?? "", o.subtotal, o.discountAmt, o.serviceCharge ?? 0, o.vatTaxable ? Math.round([...orderRateBuckets(o).values()].reduce((x, v) => x + v, 0) * 100) / 100 : Math.round((o.subtotal - o.discountAmt + (o.serviceCharge ?? 0)) * 100) / 100,
+      o.cgst, o.sgst, o.vatTaxable ?? 0, o.vat ?? 0, o.roundOff, o.total, o.payments.map((p) => `${paymentLabel(p.mode)} ${p.amount}`).join("; "), o.status, o.voidReason ?? "", o.closedBy ?? "",
     ]),
   ]));
   const settings = useRestaurantSettings();
   const untaxed = untaxedSales(orders);
+  const liquor = liquorVatTotals(orders);
   const exportGstr1 = () => {
     const first = settled[0]?.createdAt ?? Date.now();
     const last = settled[settled.length - 1]?.createdAt ?? first;
@@ -231,6 +232,16 @@ function Gst({ orders, file }: { orders: Order[]; file: string }) {
           <tr className="font-bold"><td className="py-2">Total</td><td className="text-right">{formatINR(total.taxable)}</td><td className="text-right">{formatINR(total.cgst)}</td><td className="text-right">{formatINR(total.sgst)}</td></tr>
         </tbody>
       </table>
+      {liquor.total > 0 ? (
+        <div className="mt-4 rounded-lg border border-border p-3 text-sm">
+          <p className="font-semibold">Liquor under state VAT <span className="font-normal text-muted-foreground">· not part of GST; file it in your state VAT return</span></p>
+          <div className="mt-2 grid grid-cols-3 gap-2 tabular-nums">
+            <span><span className="block text-xs text-muted-foreground">Liquor value</span>{formatINR(liquor.value)}</span>
+            <span><span className="block text-xs text-muted-foreground">State VAT</span>{formatINR(liquor.vat)}</span>
+            <span><span className="block text-xs text-muted-foreground">With VAT</span>{formatINR(liquor.total)}</span>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

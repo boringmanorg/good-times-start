@@ -37,6 +37,9 @@ export const STATUS: { live: string[]; testing: { name: string; note: string }[]
     "Audit log and device control",
     "Several outlets under one brand",
     "Billing without internet",
+    "Billing on a phone or tablet, with bills sent on WhatsApp when there's no printer",
+    "Bar / Pub: liquor billed under state VAT, food under GST",
+    "Eight outlet models: restaurant, café, cloud kitchen, bar, and hotel or hostel with a restaurant or café",
   ],
   // Restaurant POS only (owner, 10 Dec 2026): the other models appear once, in the coming-up
   // note above the footer (SiteChrome ComingUp), never here.

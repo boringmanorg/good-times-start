@@ -49,7 +49,7 @@ export const SITE_MODELS: SiteModel[] = [
     line: "Counter, waiters, QR orders and the owner's books, in step live.",
     ticker: ["KOTs to every station", "UPI, card and split bills", "GST-ready", "Waiter Pro app", "Guest QR ordering", "Purchases and Pay later", "Profit and loss", "Works offline"],
     features: [
-      { title: "POS Billdesk", text: "Tables, running bills, KOTs to each kitchen station, split and part payments, round-off and reprints, on a Windows or Mac counter." },
+      { title: "POS Billdesk", text: "Tables, running bills, KOTs to each kitchen station, split and part payments, round-off and reprints, on a computer, tablet or phone at the counter." },
       { title: "Waiter Pro", text: "Waiters take the order at the table on an Android phone; the KOT reaches the kitchen and the table turns busy on every device." },
       { title: "Guest QR ordering", text: "Guests order from their phone with no app to install. Dine-in, takeaway and delivery, confirmed by your staff." },
       { title: "Purchases and vendors", text: "Supplier bills with approval, returns, Pay later and what you owe each vendor, with spend by item and vendor." },
@@ -58,7 +58,7 @@ export const SITE_MODELS: SiteModel[] = [
     ],
     faq: [
       { q: "Does it work when the internet goes down?", a: "Yes. Bills are saved on the counter first, so billing carries on when the internet doesn't. Everything syncs to every device when the connection comes back." },
-      { q: "Which devices does it run on?", a: "POS Billdesk runs on a Windows or Mac computer, POS Manager on any phone, tablet or computer, and Waiter Pro on Android phones and tablets. Thermal printers (58 mm and 80 mm, USB or Bluetooth) print bills and KOTs." },
+      { q: "Which devices does it run on?", a: "POS Billdesk and POS Manager run on a Windows or Mac computer, an Android phone or tablet, or an iPhone or iPad; Waiter Pro runs on phones and tablets. Thermal printers (58 mm and 80 mm, USB or Bluetooth) print bills and KOTs, and with no printer each bill goes to the guest on WhatsApp as a picture." },
       { q: "Does it handle GST billing?", a: "Yes. Bills carry your GSTIN, CGST and SGST are worked out per dish, and the sales summary and GSTR-1 report export for your accountant. Restaurants not registered for GST get bills without tax." },
       { q: "Is it simple enough for a small café or a street stall?", a: "Yes. Basic is one counter: menu, bills, UPI and the day's sales. Add purchases, a waiter phone or QR ordering only when you need them. It is made for running your own place, not for delivery-app integrations." },
     ],

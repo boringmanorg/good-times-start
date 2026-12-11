@@ -273,7 +273,7 @@ function DeviceStep({ onNext }: { onNext: () => void }) {
   );
 }
 
-const DEFAULT_DEVICES: Record<LoginId, (keyof typeof DEVICE_LABELS)[]> = { admin: ["android", "ios", "desktop"], billdesk: ["desktop"], waiter: ["android"] };
+const DEFAULT_DEVICES: Record<LoginId, (keyof typeof DEVICE_LABELS)[]> = { admin: ["android", "ios", "desktop"], billdesk: ["android", "ios", "desktop"], waiter: ["android"] };
 
 /** The three internal logins, one per screen. Passwords and WhatsApp numbers are managed in Settings → Logins. */
 function TeamStep({ onNext }: { onNext: () => void }) {

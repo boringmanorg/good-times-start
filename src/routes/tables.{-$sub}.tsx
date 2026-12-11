@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { getDb } from "@/lib/db";
-import { isAdmin, useStaff } from "@/lib/staff";
+import { isAdmin, useModelProfile, useStaff } from "@/lib/staff";
 import { formatINR } from "@/lib/billing";
 import { deleteTable, mergeTables, moveTable, saveTable, setTableStatus, tableIdFor } from "@/lib/table-actions";
 import type { RestaurantTable, TableStatus } from "@/lib/types";
@@ -201,6 +201,10 @@ function TablesPage() {
   const { user } = useStaff();
   const canEdit = can(user, "tables.edit");
   const canBill = can(user, "bill.create");
+  // The outlet's business model (set by XTSY): cafés open on the counter, cloud kitchens have no floor.
+  const model = useModelProfile();
+  const counterFirst = model.startsOn === "counter";
+  const counterTypes = counterFirst ? [...COUNTER_TYPES].sort((a, b) => (a.v === model.counterType ? -1 : b.v === model.counterType ? 1 : 0)) : COUNTER_TYPES;
   const openBill = async (t: (typeof tables)[number]) => {
     try {
       if (t.booking && t.status === "reserved") await startReservationOrder(t.booking);
@@ -238,12 +242,12 @@ function TablesPage() {
       <div className="p-4 lg:p-6">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold">Tables</h1>
+            <h1 className="text-2xl font-bold">{!model.dineIn ? "Orders" : counterFirst ? "Counter" : "Tables"}</h1>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Table summary">
-              {counts.filter((c) => c.count > 0 || c.label === "free").map((c) => <span key={c.label} className={c.tone}><strong className="text-lg tabular-nums">{c.count}</strong> {c.label}</span>)}
+              {counts.filter((c) => model.dineIn ? c.count > 0 || c.label === "free" : c.label === "settled today").map((c) => <span key={c.label} className={c.tone}><strong className="text-lg tabular-nums">{c.count}</strong> {c.label}</span>)}
             </div>
           </div>
-          {canEdit ? (
+          {canEdit && model.dineIn ? (
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => setForm("section")}><Plus />Add section</Button>
               <Button variant="outline" onClick={() => setForm("new")}><Plus />Add table</Button>
@@ -254,10 +258,12 @@ function TablesPage() {
 
         {canBill ? (
           <section className="mb-7" aria-label="Counter orders">
-            <h2 className="mb-3 text-base font-bold">Counter orders</h2>
+            <h2 className="mb-3 text-base font-bold">{counterFirst ? "New bill" : "Counter orders"}</h2>
             <div className="flex flex-wrap gap-2">
-              {COUNTER_TYPES.map((t) => (
-                <Button key={t.v} variant="outline" asChild><Link to="/" search={{ type: t.v }}><Plus />{t.l}</Link></Button>
+              {counterTypes.map((t, i) => counterFirst && i === 0 ? (
+                <Button key={t.v} size="lg" className="min-h-14 px-6 text-base" asChild><Link to="/" search={{ type: t.v }}><Plus />New {t.l.toLowerCase()} bill</Link></Button>
+              ) : (
+                <Button key={t.v} variant="outline" className={counterFirst ? "min-h-14" : undefined} asChild><Link to="/" search={{ type: t.v }}><Plus />{t.l}</Link></Button>
               ))}
               {qrOn ? <Button variant="outline" onClick={openQrRequests}><QrCode />QR Scan & Order</Button> : null}
             </div>
@@ -292,15 +298,15 @@ function TablesPage() {
           </section>
         ) : null}
 
-        {tables.length === 0 ? (
+        {!model.dineIn ? null : tables.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border p-8 text-center">
             <p className="font-semibold">No tables yet</p>
             {!canEdit ? <p className="mt-1 text-sm text-muted-foreground">Ask the owner or a manager to set up the floor.</p> : null}
           </div>
         ) : null}
-        {tables.length > 0 && visibleTables.length === 0 ? <p className="mb-7 text-sm text-muted-foreground">No tables with this status.</p> : null}
+        {model.dineIn && tables.length > 0 && visibleTables.length === 0 ? <p className="mb-7 text-sm text-muted-foreground">No tables with this status.</p> : null}
 
-        {sections.filter((sec) => visibleTables.some((t) => t.section === sec)).map((sec) => (
+        {sections.filter((sec) => model.dineIn && visibleTables.some((t) => t.section === sec)).map((sec) => (
           <section key={sec} className="mb-7">
             <h2 className="mb-3 text-base font-bold">{sec}</h2>
             <div className="grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">

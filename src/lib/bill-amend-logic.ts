@@ -101,7 +101,7 @@ export function amendedBill(order: Order, change: { discountPct: number; payment
   if (JSON.stringify(from) === JSON.stringify(to)) return "Nothing has changed";
 
   return {
-    ...order, ...to,
+    ...order, ...to, vatTaxable: t.vatTaxable, vat: t.vat,
     originalSettledAt: firstSettledAt(order) ?? undefined,
     amendments: [...(order.amendments ?? []), { at: now, by, reason, from, to }],
     synced: false,

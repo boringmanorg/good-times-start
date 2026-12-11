@@ -405,7 +405,7 @@ export function useCart(initialTableId?: string) {
           // Official POS numbers are given at settlement or first print (bill-numbering.ts).
           uid: newOrderUid, billNo: "", orderType, tableId, tableLabel, lines: merged,
           ...(user?.login === "waiter" ? { source: "waiter" as const } : {}),
-          subtotal: t.subtotal, discountPct, discountAmt: t.discountAmt, cgst: t.cgst, sgst: t.sgst,
+          subtotal: t.subtotal, discountPct, discountAmt: t.discountAmt, cgst: t.cgst, sgst: t.sgst, vatTaxable: t.vatTaxable, vat: t.vat,
           roundOff: t.roundOff, total: t.total, payments: [], status: "held", createdAt: now, synced: false, ...extras,
         });
     const orderUid = order.uid ?? newUid();
@@ -544,7 +544,7 @@ export function useCart(initialTableId?: string) {
       numberRequestId: latest?.numberRequestId,
       orderType, tableId: tableId ?? latest?.tableId, tableLabel: latest?.tableLabel ?? await tableLabelOf(tableId), lines: billLines, subtotal: t.subtotal, discountPct, discountAmt: t.discountAmt,
       serviceChargePct, serviceCharge: t.serviceCharge, cgst: t.cgst, sgst: t.sgst, roundOff: t.roundOff, total: t.total,
-      taxable: t.taxable, tax,
+      taxable: t.taxable, vatTaxable: t.vatTaxable, vat: t.vat, tax,
       payments, status: "settled", settledAt: Date.now(), settledDeviceId: await getDeviceId(), createdAt: latest?.createdAt ?? Date.now(), synced: false,
       tableSection: latest?.tableSection ?? (tableId ? (await getDb().restTables.get(tableId))?.section : undefined),
       customer, guestCount, reservationId: latest?.reservationId ?? reservationId,
@@ -613,7 +613,7 @@ export function useCart(initialTableId?: string) {
       uid: partUid, billNo: await newBillNumber(partUid), numberRequestId: await allocatedNumberRequestId("POS", partUid), orderType, tableId: tableId ?? latest.tableId, tableLabel: label, lines: split,
       subtotal: t.subtotal, discountPct, discountAmt: t.discountAmt, serviceChargePct, serviceCharge: t.serviceCharge,
       cgst: t.cgst, sgst: t.sgst, roundOff: t.roundOff, total: t.total, payments: settledPayments(payment, t.total),
-      taxable: t.taxable, tax,
+      taxable: t.taxable, vatTaxable: t.vatTaxable, vat: t.vat, tax,
       status: "settled", settledAt: now, settledDeviceId: await getDeviceId(), tableSection: latest?.tableSection ?? (tableId ? (await getDb().restTables.get(tableId))?.section : undefined), createdAt: now, synced: false,
       kotSubmittedQty: Object.fromEntries(split.map((l) => [l.itemId, l.qty])),
       customer, guestCount,
@@ -641,7 +641,7 @@ export function useCart(initialTableId?: string) {
         else delete sent[line.itemId];
       }
       const updated: Order = { ...latest, ...approvalStamp(), lines: remaining, kotSubmittedQty: sent, kotSettledQty, subtotal: rest.subtotal, discountAmt: rest.discountAmt,
-        serviceCharge: rest.serviceCharge, taxable: rest.taxable, cgst: rest.cgst, sgst: rest.sgst, roundOff: rest.roundOff, total: rest.total, synced: false };
+        serviceCharge: rest.serviceCharge, taxable: rest.taxable, vatTaxable: rest.vatTaxable, vat: rest.vat, cgst: rest.cgst, sgst: rest.sgst, roundOff: rest.roundOff, total: rest.total, synced: false };
       await db.orders.put(updated);
       setActiveOrder(updated);
       if (updated.uid) changes.push(["order", updated.uid]);

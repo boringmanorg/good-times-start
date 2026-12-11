@@ -168,7 +168,7 @@ export function mergeOrder(base: Order | undefined, local: Order, remote: Order)
   result.lines = merged.lines;
   if (local.kotSubmittedQty || remote.kotSubmittedQty) result.kotSubmittedQty = mergeCounts(base.kotSubmittedQty, local.kotSubmittedQty, remote.kotSubmittedQty);
   const t = computeTotals(result.lines, result.discountPct ?? 0, result.serviceChargePct ?? 0, result.tax ?? {});
-  Object.assign(result, { subtotal: t.subtotal, discountAmt: t.discountAmt, serviceCharge: t.serviceCharge, cgst: t.cgst, sgst: t.sgst, roundOff: t.roundOff, total: t.total, taxable: t.taxable });
+  Object.assign(result, { subtotal: t.subtotal, discountAmt: t.discountAmt, serviceCharge: t.serviceCharge, cgst: t.cgst, sgst: t.sgst, roundOff: t.roundOff, total: t.total, taxable: t.taxable, vatTaxable: t.vatTaxable, vat: t.vat });
   if (local.id !== undefined) result.id = local.id;
   return { order: result, conflicts: [] };
 }

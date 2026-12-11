@@ -5,9 +5,10 @@ import type { Kot } from "./types";
 /**
  * How this device reaches its printer without a print box:
  * "browser" — Chrome prints the slip; silent when the app is started with --kiosk-printing (computers);
- * "rawbt" — the slip goes as printer commands to the RawBT app, which prints straight away (Android, Bluetooth/Wi-Fi/USB).
+ * "rawbt" — the slip goes as printer commands to the RawBT app, which prints straight away (Android, Bluetooth/Wi-Fi/USB);
+ * "none" — no printer on this device: bills go to the guest as an image on WhatsApp, KOTs aren't printed (owner, 11 Dec 2026).
  */
-export type PrintMethod = "browser" | "rawbt";
+export type PrintMethod = "browser" | "rawbt" | "none";
 
 export interface PrintConfig {
   /** Thermal paper width in mm. */
@@ -59,7 +60,7 @@ export function normalisePrintConfig(raw: unknown): PrintConfig {
   const copies = (n: unknown) => (typeof n === "number" && Number.isInteger(n) ? Math.min(5, Math.max(0, n)) : 1);
   return {
     paper: r.paper === 80 ? 80 : 58,
-    method: r.method === "rawbt" ? "rawbt" : "browser",
+    method: r.method === "rawbt" || r.method === "none" ? r.method : "browser",
     silentBrowserReady: r.silentBrowserReady === true,
     billCopies: r.billCopies === undefined ? DEFAULT_PRINT_CONFIG.billCopies : copies(r.billCopies),
     kotCopies: r.kotCopies === undefined ? DEFAULT_PRINT_CONFIG.kotCopies : copies(r.kotCopies),

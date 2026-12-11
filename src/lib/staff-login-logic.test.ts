@@ -152,8 +152,9 @@ describe("internal logins", () => {
     const admin = (app: "pos" | "waiter", device: "android" | "ios" | "desktop") =>
       accessProblem({ login: "admin", role: "owner", row: row("admin"), app, device });
     expect(admin("pos", "desktop")).toBeNull();
-    expect(admin("pos", "android")).toMatch(/POS Billdesk runs on Windows or Mac computer only/);
-    expect(admin("pos", "ios")).toMatch(/use POS Manager or Waiter Pro/);
+    // Phone billing for stalls and small cafés (11 Dec 2026).
+    expect(admin("pos", "android")).toBeNull();
+    expect(admin("pos", "ios")).toBeNull();
     expect(admin("waiter", "android")).toBeNull();
     expect(admin("waiter", "ios")).toBeNull();
     expect(admin("waiter", "desktop")).toMatch(/On a computer, use POS Billdesk/);

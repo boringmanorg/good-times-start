@@ -53,8 +53,14 @@ function sendToRawbt(chunks: Uint8Array[]): void {
 export async function printBill(unnumbered: Order): Promise<void> {
   // A running bill gets its official POS number the first time it is printed.
   const order = await numberBillForPrint(unnumbered);
-  if (await routeWirelessPrint('bill', order)) return;
   const [config, settings] = await Promise.all([getPrintConfig(), getSettings()]);
+  // No printer on this device: the bill goes to the guest as a picture on WhatsApp instead.
+  if (config.method === "none") {
+    const { shareBillOnWhatsApp } = await import("@/lib/share-bill");
+    await shareBillOnWhatsApp(order).catch((e: unknown) => toast.error(e instanceof Error ? e.message : "Couldn't share the bill"));
+    return;
+  }
+  if (await routeWirelessPrint('bill', order)) return;
   const slip = billSlip(order, settings, slipLayoutOf(config));
   const copies = Math.max(1, config.billCopies);
   const due = order.status === "held" ? order.total : order.payments.filter((p) => p.mode === "credit").reduce((s, p) => s + p.amount, 0);
@@ -73,6 +79,7 @@ export async function printKots(kots: Kot[], source: "sent" | "incoming" | "repr
   if (source === 'incoming') return;
   if (await routeWirelessPrint('kot', kots)) return;
   const config = await getPrintConfig();
+  if (config.method === "none") return; // no printer here: the kitchen works from the kitchen screen or the order on the bill
   if (!shouldPrintKot(source, config)) return;
   let mine = source === "reprint" ? kots : kotsForDevice(kots, config);
   if (source !== "reprint") mine = mine.filter((k) => !k.uid || !printedKots.has(k.uid));

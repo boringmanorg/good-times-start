@@ -159,10 +159,16 @@ export function billSlip(order: Order, settings: RestaurantSettings, layout: Pap
   if (order.discountAmt > 0) L.push(pair(`Discount ${order.discountPct}%`, `-${money(order.discountAmt)}`, cols));
   if ((order.serviceCharge ?? 0) > 0) L.push(pair(`Service charge ${order.serviceChargePct}%`, money(order.serviceCharge ?? 0), cols));
   if (!exempt && (order.cgst > 0 || order.sgst > 0)) {
-    const rates = [...new Set(order.lines.map((l) => l.gstRate))];
+    const rates = [...new Set(order.lines.filter((l) => typeof l.vatRate !== "number").map((l) => l.gstRate))];
     const half = rates.length === 1 ? ` ${(rates[0]! / 2).toString()}%` : "";
     L.push(pair(`CGST${half}`, money(order.cgst), cols));
     L.push(pair(`SGST${half}`, money(order.sgst), cols));
+  }
+  // Liquor under state VAT (Bar / Pub): its own tax line, apart from GST.
+  if (typeof order.vat === "number" && (order.vatTaxable ?? 0) > 0) {
+    const vatRates = [...new Set(order.lines.filter((l) => typeof l.vatRate === "number").map((l) => l.vatRate as number))];
+    L.push(pair("Liquor value (VAT bill)", money(order.vatTaxable ?? 0), cols));
+    L.push(pair(`VAT${vatRates.length === 1 ? ` ${vatRates[0]}%` : ""}`, money(order.vat), cols));
   }
   if (order.roundOff) L.push(pair("Round off", money(order.roundOff), cols));
   L.push(rule(cols));

@@ -105,14 +105,18 @@ export function orderRateBuckets(o: Order): Map<number, number> {
   if (o.status !== "settled" || o.tax?.exempt) return out;
   const factor = 1 - Math.min(Math.max(o.discountPct, 0), 100) / 100;
   let food = 0;
+  let liquor = 0;
   for (const l of o.lines) {
     const gross = l.price * l.qty * factor;
+    // Liquor under state VAT is not a GST supply: it stays out of every GST row.
+    if (typeof l.vatRate === "number") { liquor += o.tax?.inclusive ? gross / (1 + l.vatRate / 100) : gross; continue; }
     const value = o.tax?.inclusive ? gross / (1 + l.gstRate / 100) : gross;
     out.set(l.gstRate, (out.get(l.gstRate) ?? 0) + value);
     food += value;
   }
   const sc = o.serviceCharge ?? 0;
-  if (sc > 0 && food > 0) for (const [rate, value] of out) out.set(rate, value + sc * (value / food));
+  // The service charge is shared over the whole bill; only the food's share carries GST.
+  if (sc > 0 && food > 0) for (const [rate, value] of out) out.set(rate, value + sc * (value / (food + liquor)));
   return out;
 }
 
@@ -131,10 +135,28 @@ export function untaxedSales(orders: Order[]): { aggregator: number; other: numb
   let other = 0;
   for (const o of orders) {
     if (o.status !== "settled" || !o.tax?.exempt) continue;
-    if (o.orderType === "swiggy" || o.orderType === "zomato") aggregator += o.total;
-    else other += o.total;
+    const value = o.total - liquorValue(o);
+    if (o.orderType === "swiggy" || o.orderType === "zomato") aggregator += value;
+    else other += value;
   }
   return { aggregator: r2(aggregator), other: r2(other) };
+}
+
+/** What a bill's liquor under state VAT came to, VAT included (0 without any). */
+export function liquorValue(o: Pick<Order, "vatTaxable" | "vat">): number {
+  return (o.vatTaxable ?? 0) + (o.vat ?? 0);
+}
+
+/** Liquor sold under state VAT across settled bills: value, VAT and both together, for the state VAT return. */
+export function liquorVatTotals(orders: Order[]): { value: number; vat: number; total: number } {
+  let value = 0;
+  let vat = 0;
+  for (const o of orders) {
+    if (o.status !== "settled") continue;
+    value += o.vatTaxable ?? 0;
+    vat += o.vat ?? 0;
+  }
+  return { value: r2(value), vat: r2(vat), total: r2(value + vat) };
 }
 
 export interface ItemRow { name: string; category: string; qty: number; amount: number }

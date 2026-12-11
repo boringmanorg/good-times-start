@@ -13,7 +13,7 @@ import { Failed, Loading, Stat } from "./ConsoleBits";
 import { ConsoleOnboard } from "./ConsoleOnboard";
 import { ConsoleLogins } from "./ConsoleLogins";
 import { ConsoleActivity } from "./ConsoleActivity";
-import { DevicesSection, RestaurantInfo, SeatsSummary, SubscriptionSection } from "./ConsoleRestaurants";
+import { DevicesSection, OutletModelCard, RestaurantInfo, SeatsSummary, SubscriptionSection } from "./ConsoleRestaurants";
 
 /**
  * Console → Outlets: every Restaurant POS outlet, then one outlet with its sections (Overview,
@@ -149,6 +149,7 @@ function RestaurantDetail({ r, plans, model, route, go }: { r: RestaurantRow; pl
             </div>
             <SeatsSummary r={r} />
             <RestaurantInfo key={r.id} r={r} />
+            <OutletModelCard key={`${r.id}:${model}`} r={r} model={model} />
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => pick("users")}><Building2 />Users and Sign in as</Button>
             </div>

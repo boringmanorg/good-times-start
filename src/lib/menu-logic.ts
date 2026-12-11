@@ -45,7 +45,8 @@ export function buildLine(item: MenuItem, orderType: OrderType, variantId?: stri
     price,
     qty: 1,
     veg: variant?.veg ?? item.veg,
-    gstRate: item.gstRate,
+    // Liquor under state VAT (Bar / Pub) carries its VAT rate and no GST.
+    ...(isVatRate(item.vatRate) ? { gstRate: 0, vatRate: item.vatRate } : { gstRate: item.gstRate }),
     station: item.station,
   };
 }
@@ -105,10 +106,16 @@ export interface MenuDraft {
   addons: OptionDraft[];
   prices: Partial<Record<OrderType, string>>;
   recipe: { materialId: string; qty: string }[];
+  /** State VAT % for liquor (Bar / Pub); empty means the dish is under GST. */
+  vatRate: string;
   /** Fields the editor doesn't show, kept as they were. */
   description?: string;
   hours?: { from: string; to: string };
 }
+
+/** Highest state VAT on liquor we accept on a dish (some states go above 50%). */
+export const MAX_VAT_RATE = 100;
+export const isVatRate = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= MAX_VAT_RATE;
 
 export function draftFromItem(item?: MenuItem): MenuDraft {
   return {
@@ -117,6 +124,7 @@ export function draftFromItem(item?: MenuItem): MenuDraft {
     station: item?.station ?? DEFAULT_STATIONS[0]!,
     price: item ? String(item.price) : "",
     gstRate: item?.gstRate ?? 0,
+    vatRate: isVatRate(item?.vatRate) ? String(item?.vatRate) : "",
     veg: item?.veg ?? true,
     popular: item?.popular ?? false,
     available: item?.available ?? true,
@@ -159,6 +167,10 @@ export function itemFromDraft(id: string, draft: MenuDraft): { item: MenuItem } 
   const base = variants.length ? variants[0]!.price : money(draft.price);
   if (base === null) errors.push("Enter a price.");
 
+  const vatRaw = (draft.vatRate ?? "").trim();
+  const vatRate = vatRaw === "" ? null : Number(vatRaw);
+  if (vatRate !== null && !isVatRate(vatRate)) errors.push(`State VAT must be between 0% and ${MAX_VAT_RATE}%.`);
+
   const prices: Partial<Record<OrderType, number>> = {};
   for (const { v, l } of PRICED_ORDER_TYPES) {
     const raw = draft.prices[v] ?? "";
@@ -185,7 +197,9 @@ export function itemFromDraft(id: string, draft: MenuDraft): { item: MenuItem } 
     category: draft.category.trim(),
     station: draft.station.trim(),
     price: base,
-    gstRate: draft.gstRate,
+    // A liquor item under state VAT carries no GST.
+    gstRate: vatRate !== null && isVatRate(vatRate) ? 0 : draft.gstRate,
+    ...(vatRate !== null && isVatRate(vatRate) ? { vatRate } : {}),
     veg: draft.veg,
     popular: draft.popular,
     available: draft.available,

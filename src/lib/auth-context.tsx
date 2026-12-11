@@ -21,6 +21,11 @@ function productOfBranding(branding: unknown): string | undefined {
   return typeof p === "string" && p ? p : undefined;
 }
 
+function modelOfBranding(branding: unknown): string | undefined {
+  const m = branding && typeof branding === "object" ? (branding as { model?: unknown }).model : undefined;
+  return typeof m === "string" && m ? m.slice(0, 24) : undefined;
+}
+
 /** The cloud-signed roles to keep beside the remembered person; the last one when a new one can't be fetched. */
 async function freshGrant(): Promise<StaffGrant | null> {
   try { return await withTimeout(getStaffGrant(), 8000); } catch { return storedGrant(); }
@@ -36,7 +41,8 @@ async function resolveStaff(id: string, email: string): Promise<SignedInStaff> {
   if (members.error) throw members.error;
   const memberships: Membership[] = (members.data ?? []).map((row) => {
     const product = productOfBranding(row.restaurants?.branding);
-    return { restaurantId: row.restaurant_id, restaurantName: row.restaurants?.name ?? "Restaurant", role: row.role, ...(product ? { product } : {}) };
+    const model = modelOfBranding(row.restaurants?.branding);
+    return { restaurantId: row.restaurant_id, restaurantName: row.restaurants?.name ?? "Restaurant", role: row.role, ...(product ? { product } : {}), ...(model ? { model } : {}) };
   });
   // The outlet this device last chose, when the person still belongs to it; else the first.
   const active = pickActive(memberships, chosenOutlet());
@@ -51,6 +57,7 @@ async function resolveStaff(id: string, email: string): Promise<SignedInStaff> {
     restaurantId: active?.restaurantId ?? null,
     restaurantName: active?.restaurantName ?? "",
     ...(active?.product ? { product: active.product } : {}),
+    ...(active?.model ? { model: active.model } : {}),
     memberships,
   };
 }

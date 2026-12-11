@@ -6,18 +6,13 @@
  * and so model-specific features can key off it later.
  */
 
-export type BusinessModel = "restaurant" | "fine_dine" | "cafe" | "cloud_kitchen" | "hotel";
+import { OUTLET_MODELS, isOutletModel, modelProfile, type OutletModel } from "./outlet-model";
 
-export const BUSINESS_MODELS: { v: BusinessModel; l: string }[] = [
-  { v: "restaurant", l: "Restaurant" },
-  { v: "fine_dine", l: "Fine Dine" },
-  { v: "cafe", l: "Café" },
-  { v: "cloud_kitchen", l: "Cloud Kitchen" },
-  { v: "hotel", l: "Hotel or resort restaurant" },
-];
-
-export const isBusinessModel = (v: string): v is BusinessModel => BUSINESS_MODELS.some((m) => m.v === v);
-export const modelLabel = (v: string | null | undefined): string => BUSINESS_MODELS.find((m) => m.v === v)?.l ?? "";
+/** Business models an outlet can run (outlet-model.ts); "fine_dine" and "hotel" are older values. */
+export type BusinessModel = OutletModel;
+export const BUSINESS_MODELS: { v: BusinessModel; l: string }[] = OUTLET_MODELS.map((m) => ({ v: m.id, l: m.label }));
+export const isBusinessModel = isOutletModel;
+export const modelLabel = (v: string | null | undefined): string => (v ? modelProfile(v).label : "");
 
 /** Plans an outlet can be onboarded on. The owner plan and legacy catalogue entries are not offered. */
 export const ONBOARDING_PLANS = ["basic", "pro"] as const;

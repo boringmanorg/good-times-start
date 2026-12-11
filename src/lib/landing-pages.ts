@@ -71,7 +71,8 @@ export const LANDING_PAGES: LandingPage[] = [
     answer: "XTSY POS is a restaurant billing app that installs on Android, iPhone, iPad, Windows and Mac. The counter bills on POS Billdesk, waiters take orders on Waiter Pro from their phones, and the owner sees sales live on POS Manager. All three stay in sync and keep working offline.",
     sections: [
       { h2: "Three apps, one software", body: [
-        "POS Billdesk on the counter's Windows or Mac computer: tables, bills, KOTs, payments and printing.",
+        "POS Billdesk on the counter's computer, tablet or phone: tables, bills, KOTs, payments and printing.",
+        "No printer? Each bill goes to the guest on WhatsApp as a picture with your brand.",
         "Waiter Pro on waiters' phones: take the order at the table and send the KOT straight to the kitchen.",
         "POS Manager on the owner's phone: today's sales, reports, purchases to approve and staff controls.",
       ] },
@@ -186,9 +187,9 @@ export const LANDING_PAGES: LandingPage[] = [
 export const SEGMENTS: [string, string][] = [
   ["Cafés and coffee shops", "A quick counter, item options for size, milk and add-ons, separate tickets for the coffee bar and kitchen, loyalty for regulars."],
   ["Small restaurants", "Tables and running bills, waiters ordering from their phones, KOTs to every station, purchases approved by the owner."],
-  ["Cake shops and bakeries", "Fast takeaway billing, item options for flavour and size, and takeaway pre-orders from your own QR menu with a pickup time."],
-  ["Street food and stalls", "Bill on a laptop at the stall with a thermal printer, UPI at the counter, and billing that carries on without internet."],
-  ["Pubs and bars", "Food and drinks on one running tab, KOTs to the bar and kitchen, staff limits on discounts and cancellations. Liquor sold under state VAT is not billed separately yet."],
+  ["Cake shops and bakeries", "Fast takeaway billing on a phone or tablet, item options for flavour and size, and takeaway pre-orders from your own QR menu with a pickup time."],
+  ["Street food and stalls", "Bill on your phone, UPI at the counter, no printer needed: the bill goes to the guest on WhatsApp. Billing carries on without internet."],
+  ["Pubs and bars", "Food under GST and liquor under state VAT on one running tab, with the VAT total ready for your return; KOTs to the bar and kitchen."],
   ["Hotels with a restaurant", "In-house guests order from a QR code in the room and the bill goes on their room, settled before check-out."],
   ["Hostels with a café", "Guests order from the room QR or at the counter; the café runs as its own outlet with its own sales and stock."],
   ["Brands with several outlets", "Sales together, menus pushed from one outlet to the others, and stock moved between outlets (Pro)."],

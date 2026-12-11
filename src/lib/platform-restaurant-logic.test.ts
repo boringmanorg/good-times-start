@@ -5,12 +5,13 @@ import {
 } from "./platform-restaurant-logic";
 
 describe("onboarding a new outlet", () => {
-  it("offers the restaurant business models XTSY onboards today (Hostel POS is a website pilot only)", () => {
-    expect(BUSINESS_MODELS.map((m) => m.v)).toEqual(["restaurant", "fine_dine", "cafe", "cloud_kitchen", "hotel"]);
+  it("offers the owner's eight business models (11 Dec 2026)", () => {
+    expect(BUSINESS_MODELS.map((m) => m.v)).toEqual(["restaurant", "cafe", "cloud_kitchen", "bar", "hotel_restaurant", "hotel_cafe", "hostel_restaurant", "hostel_cafe"]);
     expect(isBusinessModel("hostel")).toBe(false);
     expect(isBusinessModel("cloud_kitchen")).toBe(true);
-    expect(isBusinessModel("tourism")).toBe(false); // not launched yet
-    expect(modelLabel("fine_dine")).toBe("Fine Dine");
+    expect(isBusinessModel("fine_dine")).toBe(false); // older value: reads as Restaurant, not offered
+    expect(modelLabel("fine_dine")).toBe("Restaurant");
+    expect(modelLabel("hostel_cafe")).toBe("Hostel + Café");
     expect(modelLabel(null)).toBe("");
   });
 

@@ -22,7 +22,14 @@ export interface BillTotals {
   sgst: number;
   roundOff: number;
   total: number;
+  /** Liquor priced under state VAT (Bar / Pub): its value after discount, outside GST. Absent with no such lines. */
+  vatTaxable: number | undefined;
+  /** State VAT on that liquor. Absent with no such lines. */
+  vat: number | undefined;
 }
+
+/** A line taxed under state VAT (liquor), not GST. */
+export const isVatLine = (l: Pick<CartLine, "vatRate">): boolean => typeof l.vatRate === "number" && Number.isFinite(l.vatRate) && l.vatRate >= 0;
 
 export interface TaxOptions {
   /** Menu prices already include GST; tax is worked out backwards from them. */
@@ -47,20 +54,37 @@ export function computeTotals(lines: CartLine[], discountPct = 0, serviceChargeP
 
   let taxableExact = 0;
   let tax = 0;
+  // Liquor under state VAT (Bar / Pub) stays outside GST: its own value and tax, never in `taxable`.
+  let vatValue = 0;
+  let vatTax = 0;
+  let hasVat = false;
   for (const l of lines) {
     const gross = l.price * l.qty * factor;
+    if (isVatLine(l)) {
+      hasVat = true;
+      const v = (l.vatRate as number) / 100;
+      const value = inclusive ? gross / (1 + v) : gross;
+      vatValue += value;
+      vatTax += value * v;
+      continue;
+    }
     const rate = exempt ? 0 : l.gstRate / 100;
     const value = inclusive && !exempt ? gross / (1 + rate) : gross;
     taxableExact += value;
     tax += value * rate;
   }
   const taxable = r2(taxableExact);
-  const serviceCharge = r2(taxableExact * Math.min(Math.max(serviceChargePct, 0), 20) / 100);
-  if (serviceCharge > 0 && taxableExact > 0) tax += serviceCharge * (tax / taxableExact);
+  const serviceCharge = r2((taxableExact + vatValue) * Math.min(Math.max(serviceChargePct, 0), 20) / 100);
+  // GST on the service charge follows the food's share of the bill, at the food's own rate.
+  if (serviceCharge > 0 && taxableExact > 0) tax += serviceCharge * (taxableExact / (taxableExact + vatValue)) * (tax / taxableExact);
   const half = r2(tax / 2);
-  const raw = r2(taxableExact + serviceCharge + half * 2);
+  const vat = r2(vatTax);
+  const raw = r2(taxableExact + serviceCharge + half * 2 + vatValue + vat);
   const total = roundToRupee ? Math.round(raw) : raw;
-  return { subtotal, discountAmt, taxable, serviceCharge, cgst: half, sgst: half, roundOff: r2(total - raw), total };
+  return {
+    subtotal, discountAmt, taxable, serviceCharge, cgst: half, sgst: half, roundOff: r2(total - raw), total,
+    vatTaxable: hasVat ? r2(vatValue) : undefined, vat: hasVat ? vat : undefined,
+  };
 }
 
 /** Indian financial year label, e.g. Oct 2026 -> "26-27", Feb 2026 -> "25-26". */

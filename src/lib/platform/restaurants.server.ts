@@ -101,6 +101,22 @@ export async function onboardRestaurant(by: string, input: OnboardRestaurant): P
 }
 
 /**
+ * Super admin only: change the business model an outlet runs (outlet-model.ts). The apps follow it
+ * on their next sign-in check; the cloud keeps owners from changing it (guard_outlet_model).
+ */
+export async function setOutletModel(by: string, restaurantId: string, model: string): Promise<void> {
+  if (!isBusinessModel(model)) throw new Error("Choose a business model.");
+  const { data: r, error } = await admin().from("restaurants").select("id, account_id, branding").eq("id", restaurantId).maybeSingle();
+  if (error || !r) throw new Error("Outlet not found.");
+  const branding = (r.branding && typeof r.branding === "object" ? r.branding : {}) as Record<string, unknown>;
+  const from = typeof branding["model"] === "string" ? branding["model"] : "";
+  if (from === model) return;
+  const { error: uErr } = await admin().from("restaurants").update({ branding: { ...branding, model } }).eq("id", restaurantId);
+  if (uErr) throw new Error(uErr.message);
+  if (r.account_id) await admin().from("account_events").insert({ account_id: r.account_id, kind: "model_changed", by_user: by, detail: { restaurant: restaurantId, from, to: model } });
+}
+
+/**
  * restaurant id → business model and XTSY product, for the console (platform_restaurants predates
  * both). Both live in restaurants.branding; no product means Restaurant POS (see products.ts).
  */

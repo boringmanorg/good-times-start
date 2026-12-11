@@ -82,6 +82,10 @@ export function Receipt({ order }: { order: Order }) {
           <div className="flex justify-between"><span>CGST</span><span>{formatINR(order.cgst)}</span></div>
           <div className="flex justify-between"><span>SGST</span><span>{formatINR(order.sgst)}</span></div>
         </> : null}
+        {typeof order.vat === "number" && (order.vatTaxable ?? 0) > 0 ? <>
+          <div className="flex justify-between"><span>Liquor value (VAT bill)</span><span>{formatINR(order.vatTaxable ?? 0)}</span></div>
+          <div className="flex justify-between"><span>State VAT</span><span>{formatINR(order.vat)}</span></div>
+        </> : null}
         {order.roundOff ? <div className="flex justify-between"><span>Round off</span><span>{formatINR(order.roundOff)}</span></div> : null}
         <div className="flex justify-between pt-1 text-sm font-extrabold"><span>Total</span><span>{formatINR(order.total, order.roundOff || Number.isInteger(order.total) ? 0 : 2)}</span></div>
       </div>

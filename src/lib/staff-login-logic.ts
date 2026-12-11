@@ -84,10 +84,14 @@ export const DEVICE_LABELS: Record<DeviceKind, string> = {
   desktop: "Windows or Mac computer",
 };
 
-/** Where each app may run: POS Manager anywhere, POS Billdesk on computers, Waiter Pro on phones and tablets. */
+/**
+ * Where each app may run: POS Manager and POS Billdesk anywhere (stalls, cake shops and small
+ * cafés bill on a phone or tablet; owner, 11 Dec 2026), Waiter Pro on phones and tablets.
+ * The admin can still keep a login to some devices in Settings → Logins.
+ */
 export const APP_DEVICES: Record<AppKind, DeviceKind[]> = {
   manager: ["android", "ios", "desktop"],
-  pos: ["desktop"],
+  pos: ["android", "ios", "desktop"],
   waiter: ["android", "ios"],
 };
 

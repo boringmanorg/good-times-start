@@ -87,6 +87,8 @@ export function combineOrders(into: Order, from: Order): Order {
     discountAmt: totals.discountAmt,
     serviceCharge: totals.serviceCharge,
     taxable: totals.taxable,
+    vatTaxable: totals.vatTaxable,
+    vat: totals.vat,
     cgst: totals.cgst,
     sgst: totals.sgst,
     roundOff: totals.roundOff,

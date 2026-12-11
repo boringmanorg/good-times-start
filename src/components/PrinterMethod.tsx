@@ -26,6 +26,7 @@ export function PrinterMethod({ form, patch, appPath, station = "Kitchen" }: {
   const choices: { v: PrintMethod; l: string; d: string }[] = [
     { v: "browser", l: "Computer · USB or network printer", d: "Chrome prints straight to this computer's default printer." },
     { v: "rawbt", l: "Android · Bluetooth, Wi‑Fi or USB printer", d: "The free RawBT app prints straight away, no preview." },
+    { v: "none", l: "No printer · send bills on WhatsApp", d: "Each bill goes to the guest as a picture with your brand. KOTs aren't printed on this device." },
   ];
   const copy = () => {
     void navigator.clipboard?.writeText(shortcut).then(() => { setCopied(true); toast.success("Shortcut copied"); window.setTimeout(() => setCopied(false), 2000); });
@@ -35,13 +36,13 @@ export function PrinterMethod({ form, patch, appPath, station = "Kitchen" }: {
     <div className="space-y-3">
       <fieldset>
         <legend className="text-sm font-medium">How this device prints</legend>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="How this device prints">
+        <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label="How this device prints">
           {choices.map((c) => (
             <button key={c.v} type="button" role="radio" aria-checked={form.method === c.v} onClick={() => patch({ method: c.v })}
               className={`rounded-xl border p-3 text-left text-sm ${form.method === c.v ? "border-primary bg-primary-tint" : "border-border"}`}>
               <span className="block font-semibold">{c.l}</span>
               <span className="mt-0.5 block text-xs text-muted-foreground">{c.d}</span>
-              {android === (c.v === "rawbt") ? <span className="mt-1 block text-[11px] font-semibold text-primary">Suits this device</span> : null}
+              {c.v !== "none" && android === (c.v === "rawbt") ? <span className="mt-1 block text-[11px] font-semibold text-primary">Suits this device</span> : null}
             </button>
           ))}
         </div>

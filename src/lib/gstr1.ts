@@ -1,5 +1,5 @@
 import { RESTAURANT_SAC, gstModeOf, placeOfSupply } from "./billing-config";
-import { orderRateBuckets, seqOf, seriesOf, untaxedSales } from "./report-logic";
+import { liquorValue, liquorVatTotals, orderRateBuckets, seqOf, seriesOf, untaxedSales } from "./report-logic";
 import type { Order, RestaurantSettings } from "./types";
 import type { SheetSpec } from "./xlsx";
 
@@ -72,7 +72,7 @@ export function gstr1Workbook(orders: Order[], settings: RestaurantSettings, per
         const row = byRate.get(rate) ?? { taxable: 0, value: 0 };
         row.taxable += value;
         // Invoice value shared by rate, so each row's total value includes its own tax.
-        row.value += billTaxable > 0 ? o.total * (value / billTaxable) : 0;
+        row.value += billTaxable > 0 ? (o.total - liquorValue(o)) * (value / billTaxable) : 0;
         byRate.set(rate, row);
       }
     }
@@ -125,6 +125,7 @@ export function gstr1Workbook(orders: Order[], settings: RestaurantSettings, per
       ["7 — B2C small (all other bills)", b2csRows.length, r2(b2csTaxable), r2(b2csRows.reduce((s, r) => s + (Number(r[4]) * Number(r[3])) / 100, 0))],
       ["14(b) — through Swiggy/Zomato, tax paid by them", ecoRows.length, totals.aggregatorValue, 0],
       ["Bills with no GST (composition / unregistered)", null, totals.untaxedValue, 0],
+      ["8 — Non-GST supply: liquor under state VAT (VAT included)", null, liquorVatTotals(orders).total, 0],
       ["13 — Documents issued", totals.documents, null, null],
       ["13 — of which cancelled", totals.cancelled, null, null],
     ],

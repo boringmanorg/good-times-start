@@ -408,10 +408,15 @@ function Menu({ store, channel, publicType, tableId, tableLabel, source, stay = 
   );
 }
 
-/** Estimated bill with GST, using the dishes' own GST rates. */
+/** Estimated bill with GST (and state VAT on liquor), using the dishes' own rates. */
 function estimate(store: Storefront, lines: { itemId: string; price: number; qty: number }[], items: MenuItem[]) {
-  const rate = new Map(items.map((i) => [i.id, i.gstRate]));
-  const cartLines: CartLine[] = lines.map((l, n) => ({ itemId: `${l.itemId}:${n}`, name: "", price: l.price, qty: l.qty, veg: true, gstRate: rate.get(l.itemId) ?? 5, station: "" }));
+  const byId = new Map(items.map((i) => [i.id, i]));
+  // Liquor under state VAT (Bar / Pub) shows its VAT, not GST, like the bill will.
+  const cartLines: CartLine[] = lines.map((l, n) => {
+    const item = byId.get(l.itemId);
+    const vat = typeof item?.vatRate === "number" ? { gstRate: 0, vatRate: item.vatRate } : { gstRate: item?.gstRate ?? 5 };
+    return { itemId: `${l.itemId}:${n}`, name: "", price: l.price, qty: l.qty, veg: true, ...vat, station: "" };
+  });
   return computeTotals(cartLines, 0, 0, { inclusive: store.pricesIncludeGst, exempt: store.gstMode !== "regular", roundToRupee: true });
 }
 
@@ -539,6 +544,7 @@ function Checkout({ store, channel, publicType, stay, roomTable, tableId, tableL
       <div className="mt-3 space-y-1 rounded-xl bg-secondary/70 p-3 text-sm">
         <div className="flex justify-between text-muted-foreground"><span>Items</span><span>{formatINR(totals.subtotal)}</span></div>
         {totals.cgst + totals.sgst > 0 ? <div className="flex justify-between text-muted-foreground"><span>GST{store.pricesIncludeGst ? " (included)" : ""}</span><span>{formatINR(totals.cgst + totals.sgst)}</span></div> : null}
+        {(totals.vat ?? 0) > 0 ? <div className="flex justify-between text-muted-foreground"><span>State VAT on liquor{store.pricesIncludeGst ? " (included)" : ""}</span><span>{formatINR(totals.vat ?? 0)}</span></div> : null}
         <div className="flex justify-between text-base font-bold"><span>Estimated total</span><span>{formatINR(totals.total, 0)}</span></div>
         <p className="text-[11px] text-muted-foreground">Your final bill comes from the restaurant.</p>
       </div>

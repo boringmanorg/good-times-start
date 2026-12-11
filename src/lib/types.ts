@@ -42,6 +42,8 @@ export interface MenuItem {
   description?: string;
   /** Served only between these times (24h "HH:MM"), e.g. breakfast. */
   hours?: { from: string; to: string };
+  /** Liquor priced under state VAT (Bar / Pub model): this rate replaces GST on the dish. */
+  vatRate?: number;
 }
 
 export interface CartLine {
@@ -56,6 +58,8 @@ export interface CartLine {
   qty: number;
   veg: boolean;
   gstRate: number;
+  /** Set on liquor billed under state VAT; the line then carries no GST. */
+  vatRate?: number;
   station: string;
   note?: string;
 }
@@ -108,8 +112,11 @@ export interface Order {
   cancelledAt?: number;
   serviceChargePct?: number;
   serviceCharge?: number;
-  /** Value before GST after discount (excludes service charge). */
+  /** Value before GST after discount (excludes service charge and liquor under VAT). */
   taxable?: number;
+  /** Liquor under state VAT: value after discount, and the VAT on it (Bar / Pub). */
+  vatTaxable?: number | undefined;
+  vat?: number | undefined;
   /** Tax rules this bill was made under. */
   tax?: { inclusive?: boolean; exempt?: boolean; roundToRupee?: boolean };
   customer?: { name?: string; phone?: string; gstin?: string };

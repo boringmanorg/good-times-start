@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { placeName } from "@/lib/table-logic";
 import { useLiveQuery } from "dexie-react-hooks";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
-import { Search, Minus, Plus, Trash2, Banknote, Smartphone, CreditCard, Printer, ShoppingBag, X, Star, ChefHat, Wallet, UserRound, ArrowLeftRight, BadgePercent, HandCoins, ArrowLeft, Check } from "lucide-react";
+import { Search, Minus, Plus, Trash2, Banknote, Smartphone, CreditCard, Printer, Share, ShoppingBag, X, Star, ChefHat, Wallet, UserRound, ArrowLeftRight, BadgePercent, HandCoins, ArrowLeft, Check } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useRestaurantSettings } from "@/lib/use-settings";
 import { PaymentPanel, ReasonPrompt, UpiPay } from "@/components/PaymentDialogs";
@@ -212,9 +212,10 @@ function PosPage() {
 
   const done = (o: Order | null) => {
     if (!o) return;
-    if (printConfig.autoPrintBill) void printBill(o);
+    // With no printer the receipt dialog offers the bill picture on WhatsApp (sharing needs the cashier's tap).
+    if (printConfig.autoPrintBill && printConfig.method !== "none") void printBill(o);
     // Bill messages are on for every guest with a mobile unless switched off on their profile.
-    void (async () => {
+    if (printConfig.method !== "none") void (async () => {
       const id = normalisePhone(o.customer?.phone);
       const who = id ? await getDb().customers.get(id) : undefined;
       if (!id || !guestGetsMessages(who ?? { phone: id })) return;
@@ -664,8 +665,17 @@ function PosPage() {
           <DialogTitle>Bill {receipt?.billNo} settled</DialogTitle>
           {receipt && receipt.payments.length > 1 ? <p className="-mt-2 text-sm text-muted-foreground">{receipt.payments.map((p) => `${p.mode.toUpperCase()} ${formatINR(p.amount, 0)}`).join(", ")}</p> : null}
           {receipt && <BillSlipPreview order={receipt} />}
-          <button onClick={() => { if (receipt) void allow(user, "bill.reprint", "Reprint the receipt").then((ok) => { if (ok) void printBill(receipt); }); }} className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
-            <Printer className="size-4" /> Print receipt
+          {printConfig.method !== "none" ? (
+            <button onClick={() => { if (receipt) void allow(user, "bill.reprint", "Reprint the receipt").then((ok) => { if (ok) void printBill(receipt); }); }} className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
+              <Printer className="size-4" /> Print receipt
+            </button>
+          ) : null}
+          {/* The guest's copy as a picture on WhatsApp: the main button when this device has no printer. */}
+          <button onClick={() => { if (receipt) void import("@/lib/share-bill").then((m) => m.shareBillOnWhatsApp(receipt)).catch((e: unknown) => toast.error(e instanceof Error ? e.message : "Couldn't share the bill")); }}
+            className={printConfig.method === "none"
+              ? "flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+              : "flex w-full items-center justify-center gap-2 rounded-xl border border-border py-3 text-sm font-semibold hover:bg-muted"}>
+            <Share className="size-4" /> Send bill on WhatsApp
           </button>
           {receipt ? <FeedbackPrompt key={receipt.uid ?? receipt.billNo} order={receipt} /> : null}
         </DialogContent>
