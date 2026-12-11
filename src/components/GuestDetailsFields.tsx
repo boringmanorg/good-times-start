@@ -96,7 +96,8 @@ export function GuestDetailsFields({
           }}
           onBlur={() => save(customer)}
           className="h-9 min-w-0 rounded-md border border-input bg-background px-2.5 text-[13px] tabular-nums" />
-        <select aria-label="Total number of guests, required" aria-required="true" required
+        <select aria-label={orderType === "dine-in" && tableSeats ? `Total number of guests, required. Table capacity ${tableSeats}` : "Total number of guests, required"} aria-required="true" required
+          title={orderType === "dine-in" && tableSeats ? `Table capacity: ${tableSeats} guests` : undefined}
           value={custom ? "custom" : guestCount ? String(guestCount) : ""}
           onChange={(e) => {
             if (e.target.value === "custom") { setCustomMode(true); if ((guestCount ?? 0) <= 6) setGuestCount(undefined); }
@@ -124,7 +125,6 @@ export function GuestDetailsFields({
           {known.note ? <span className="text-muted-foreground">Note: {known.note}</span> : null}
         </p>
       ) : null}
-      {orderType === "dine-in" && tableSeats ? <p className="text-[10px] text-muted-foreground">Table capacity: {tableSeats} guests</p> : null}
     </div>
   );
 }

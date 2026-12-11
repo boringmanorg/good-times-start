@@ -85,6 +85,14 @@ export async function loadPublicPlans(): Promise<PublicPlan[]> {
 }
 
 /** Everything the website needs from the catalogue in one read: every active row, or none on failure. */
+/**
+ * The website is static (owner, 11 Dec 2026): its pages never read the database. They pass this
+ * empty catalogue, so every page shows the compiled PUBLIC_PLANS; change a price there and publish.
+ * The apps' own plan screen (PlanSettings) still reads the live catalogue with loadPublicPlans.
+ */
+export const STATIC_CATALOGUE: PlanCatalogueRow[] = [];
+
+/** The live catalogue. App screens only, never a website page. */
 export async function loadCatalogue(): Promise<PlanCatalogueRow[]> {
   try {
     const { data, error } = await supabase

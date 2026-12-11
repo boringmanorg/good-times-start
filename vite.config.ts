@@ -7,6 +7,7 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import type { Plugin } from "vite";
 import { legacyColorFallback } from "./src/build/legacy-colors";
+import { tabSnapshot } from "./src/build/tab-snapshot";
 
 /**
  * Windows 7 counters run Chrome 109, which has no color-mix(): give every translucent
@@ -34,6 +35,6 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
-    plugins: [legacyColors()],
+    plugins: [legacyColors(), tabSnapshot()],
   },
 });

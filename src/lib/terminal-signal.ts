@@ -22,6 +22,22 @@ export interface SignalTransport { send: (payload: { reason: SyncAllReason; at: 
 
 let transport: SignalTransport | null = null;
 
+/**
+ * "A print is waiting for the counter": sent by a waiter or POS Manager right after it queues a
+ * bill or KOT for the designated counter, so the counter claims it at once instead of asking the
+ * cloud every few seconds (free-plan request budget, 11 Dec 2026). Carries no data.
+ */
+export const PRINT_WAITING = "print-waiting";
+/** Window event the counter's PrintHost listens for. */
+export const COUNTER_PRINT_EVENT = "xtsy:counter-print";
+let sendPrintWaiting: (() => Promise<unknown>) | null = null;
+
+/** Wake the counter that prints for this restaurant. False when not connected (it still checks on its own). */
+export async function broadcastPrintWaiting(): Promise<boolean> {
+  if (!sendPrintWaiting) return false;
+  try { await sendPrintWaiting(); return true; } catch { return false; }
+}
+
 export function channelName(restaurantId: string): string {
   return `terminals-${restaurantId}`;
 }
@@ -71,7 +87,16 @@ export function startTerminalSignals(restaurantId: string, onSync: () => void): 
     lastHandled = now;
     handleSyncAll(onSync);
   });
+  let lastPrint = 0;
+  channel.on("broadcast", { event: PRINT_WAITING }, () => {
+    const now = Date.now();
+    if (now - lastPrint < 1_000) return; // a flood can't make the counter call the cloud without pause
+    lastPrint = now;
+    window.dispatchEvent(new CustomEvent(COUNTER_PRINT_EVENT));
+  });
   channel.subscribe();
+  const sendPrint = () => channel.send({ type: "broadcast", event: PRINT_WAITING, payload: { at: Date.now() } });
+  sendPrintWaiting = sendPrint;
   const mine: SignalTransport = {
     send: (payload) => channel.send({ type: "broadcast", event: SYNC_ALL_EVENT, payload }),
   };
@@ -83,6 +108,7 @@ export function startTerminalSignals(restaurantId: string, onSync: () => void): 
   return () => {
     window.removeEventListener(APP_UPDATE_FOUND_EVENT, onFound);
     if (transport === mine) transport = null;
+    if (sendPrintWaiting === sendPrint) sendPrintWaiting = null;
     void supabase.removeChannel(channel);
   };
 }

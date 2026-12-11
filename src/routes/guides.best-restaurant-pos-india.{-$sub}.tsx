@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { GuidePage } from "@/components/site/GuidePage";
 import { COMPETITORS } from "@/lib/landing-pages";
 import { PUBLIC_PLANS, yearlyPrice } from "@/lib/plans";
-import { loadCatalogue, publicPlansFrom } from "@/lib/public-plans";
+import { STATIC_CATALOGUE, publicPlansFrom } from "@/lib/public-plans";
 import { pageHead } from "@/lib/site-head";
 import { SILENT_PARAMS } from "@/lib/silent-route";
 
@@ -20,7 +20,7 @@ const FAQ = [
 
 export const Route = createFileRoute("/guides/best-restaurant-pos-india/{-$sub}")({
   params: SILENT_PARAMS,
-  loader: async () => ({ rows: await loadCatalogue() }),
+  loader: () => ({ rows: STATIC_CATALOGUE }),
   head: () => pageHead({ path: "/guides/best-restaurant-pos-india", title: "Best restaurant POS in India (2026): an honest comparison", description: "How to choose restaurant billing software in India, with XTSY POS, Zoho POS and Petpooja compared on published prices and features. Written by a restaurant.", type: "Article", modified: "2026-12-11", faq: FAQ }),
   component: BestPos,
 });

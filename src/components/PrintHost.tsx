@@ -7,6 +7,7 @@ import type { Kot, Order } from "@/lib/types";
 import { KOT_END_FEED_MM } from "@/lib/slip";
 import { useAppMode } from '@/lib/app-mode';
 import { useStaff } from '@/lib/staff';
+import { COUNTER_PRINT_EVENT } from '@/lib/terminal-signal';
 import { supabase } from '@/lib/supabase-app';
 import { getDeviceId } from '@/lib/terminal-actions';
 import { flushCounterPrints } from '@/lib/counter-print';
@@ -112,9 +113,14 @@ export function CounterPrintWatcher() {
       finally { busy = false; }
     };
     void run();
-    const timer = window.setInterval(() => void run(), 2500);
-    window.addEventListener('online', run);
-    return () => { stopped = true; window.clearInterval(timer); window.removeEventListener('online', run); };
+    // Waiters' print requests wake this counter at once over the terminals channel; the slow check
+    // only catches a missed signal (was every 2.5 s: ~34,000 cloud calls a day per counter).
+    const timer = window.setInterval(() => { if (!document.hidden) void run(); }, 15_000);
+    const wake = () => void run();
+    window.addEventListener('online', wake);
+    window.addEventListener(COUNTER_PRINT_EVENT, wake);
+    document.addEventListener('visibilitychange', wake);
+    return () => { stopped = true; window.clearInterval(timer); window.removeEventListener('online', wake); window.removeEventListener(COUNTER_PRINT_EVENT, wake); document.removeEventListener('visibilitychange', wake); };
   }, [user?.restaurantId, app, config.method, config.silentBrowserReady]);
   return null;
 }

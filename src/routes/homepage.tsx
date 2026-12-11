@@ -5,7 +5,7 @@ import { PlanBuilder } from "@/components/site/PlanBuilder";
 import { Faq, StatusBoard } from "@/components/site/SiteBlocks";
 import { ClosingCta, SiteSection, SiteShell, Ticker } from "@/components/site/SiteChrome";
 import { PUBLIC_PLANS } from "@/lib/plans";
-import { loadCatalogue, plansByModelFrom, priceRange, publicPlansFrom } from "@/lib/public-plans";
+import { STATIC_CATALOGUE, plansByModelFrom, priceRange, publicPlansFrom } from "@/lib/public-plans";
 import { SITE_DESCRIPTION, SITE_TITLE, faqFor } from "@/lib/site-content";
 import { siteUrl } from "@/lib/site-config";
 import { SITE_MODELS } from "@/lib/site-models";
@@ -21,7 +21,7 @@ export const Route = createFileRoute("/homepage")({
   // landing-pages.ts HOME_HEADLINES). The canonical stays "/", so search engines index one page.
   validateSearch: (search: Record<string, unknown>): { kw?: string } => (typeof search["kw"] === "string" ? { kw: search["kw"] } : {}),
   // Prices come from the plans catalogue, so a price changed in the console shows here at once.
-  loader: async () => ({ rows: await loadCatalogue() }),
+  loader: () => ({ rows: STATIC_CATALOGUE }),
   head: ({ loaderData }) => {
     const url = siteUrl();
     const restaurant = loaderData?.rows?.length ? publicPlansFrom(loaderData.rows) : PUBLIC_PLANS;

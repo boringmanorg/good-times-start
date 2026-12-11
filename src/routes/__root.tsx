@@ -160,7 +160,10 @@ function isStaleChunkError(error: unknown) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const searchStr = useRouterState({ select: (s) => s.location.searchStr });
   const publicPage = isPublicPath(pathname);
+  // The website is static (owner, 11 Dec 2026): its pages start no sign-in and reach no database.
+  const websitePage = publicPage && zoneOf(pathname, searchStr) === "website";
   useEffect(() => {
     const onPreload = (e: Event) => { e.preventDefault(); reloadOnceForStaleChunk(); };
     const onRejection = (e: PromiseRejectionEvent) => {
@@ -181,7 +184,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <Toaster position="top-center" richColors closeButton />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      {publicPage ? <AuthProvider><Outlet /></AuthProvider> : <Suspense fallback={null}><StaffLayer><Outlet /></StaffLayer></Suspense>}
+      {websitePage ? <Outlet /> : publicPage ? <AuthProvider><Outlet /></AuthProvider> : <Suspense fallback={null}><StaffLayer><Outlet /></StaffLayer></Suspense>}
     </QueryClientProvider>
   );
 }

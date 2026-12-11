@@ -893,28 +893,65 @@ async function applyRemote(rows: RemoteRow[]): Promise<void> {
   );
 }
 
+/** Keys of rows already applied inside the safety overlap: `kind:record_id@updated_at`. */
+const PULL_SEEN = "pullSeen";
+const seenKey = (r: { kind: string; record_id: string; updated_at: string }) => `${r.kind}:${r.record_id}@${r.updated_at}`;
+
 async function pull(restaurantId: string): Promise<void> {
   const db = getDb();
   const stored = (await db.meta.get("pullCursor"))?.value;
   const cursor = typeof stored === "string" && stored ? stored : null;
+  const storedSeen = (await db.meta.get(PULL_SEEN))?.value;
+  const seen = new Set<string>(typeof storedSeen === "string" ? (JSON.parse(storedSeen) as string[]) : []);
+  const columns = () => (versionedServer === false ? "kind,record_id,payload,deleted,updated_at" : "kind,record_id,payload,deleted,updated_at,version");
   let newest = cursor;
-  let from = pullStartFrom(cursor);
-  // Rows sharing the page-boundary timestamp must not be skipped: re-read from that
-  // timestamp inclusively and ignore the rows already applied at it.
-  let seenAtFrom = new Set<string>();
+  const applied: RemoteRow[] = [];
 
+  // 1. The 10-second safety overlap behind the cursor catches a row that committed late with an
+  //    earlier timestamp. Check it by keys only (a few bytes a row) and download just the rows this
+  //    device hasn't applied yet. It used to re-download every recent bill on every poll, which was
+  //    most of an idle counter's data use (free plan egress, 11 Dec 2026).
+  if (cursor) {
+    const overlapFrom = pullStartFrom(cursor) ?? cursor;
+    const { data: keys, error: keyError } = await supabase
+      .from("restaurant_records")
+      .select("kind,record_id,updated_at")
+      .eq("restaurant_id", restaurantId)
+      .gte("updated_at", overlapFrom)
+      .lte("updated_at", cursor)
+      .order("updated_at", { ascending: true })
+      .limit(PULL_PAGE);
+    if (keyError) throw keyError;
+    const missed = ((keys ?? []) as unknown as { kind: string; record_id: string; updated_at: string }[]).filter((k) => !seen.has(seenKey(k)));
+    if (missed.length) {
+      const ids = [...new Set(missed.map((m) => m.record_id))];
+      const { data: full, error: fullError } = await supabase
+        .from("restaurant_records")
+        .select(columns())
+        .eq("restaurant_id", restaurantId)
+        .in("record_id", ids)
+        .gte("updated_at", overlapFrom)
+        .lte("updated_at", cursor);
+      if (fullError) throw fullError;
+      const want = new Set(missed.map(seenKey));
+      const rows = ((full ?? []) as unknown as RemoteRow[]).filter((r) => want.has(seenKey(r)));
+      if (rows.length) { await applyRemote(rows); applied.push(...rows); }
+    }
+  }
+
+  // 2. Everything after the cursor, in pages. The first page starts strictly after it (rows at the
+  //    cursor were covered above); later pages re-read their boundary timestamp and skip what's applied.
+  let from = cursor;
+  let strict = !!cursor;
+  let seenAtFrom = new Set<string>();
   for (;;) {
     let query = supabase
       .from("restaurant_records")
-      .select(
-        versionedServer === false
-          ? "kind,record_id,payload,deleted,updated_at"
-          : "kind,record_id,payload,deleted,updated_at,version",
-      )
+      .select(columns())
       .eq("restaurant_id", restaurantId)
       .order("updated_at", { ascending: true })
       .limit(PULL_PAGE);
-    if (from) query = query.gte("updated_at", from);
+    if (from) query = strict ? query.gt("updated_at", from) : query.gte("updated_at", from);
     const { data, error } = await query;
     if (error && error.code === "42703" && versionedServer !== false) {
       versionedServer = false;
@@ -927,16 +964,25 @@ async function pull(restaurantId: string): Promise<void> {
     );
     if (rows.length) {
       await applyRemote(rows);
+      applied.push(...rows);
       const last = rows[rows.length - 1]!.updated_at;
       if (!newest || last > newest) newest = last;
       const nextSeen = last === from ? seenAtFrom : new Set<string>();
       for (const r of rows) if (r.updated_at === last) nextSeen.add(`${r.kind}:${r.record_id}`);
       seenAtFrom = nextSeen;
       from = last;
+      strict = false;
     }
     if (page.length < PULL_PAGE || !rows.length) break;
   }
-  if (newest) await db.meta.put({ key: "pullCursor", value: newest });
+  if (newest) {
+    await db.meta.put({ key: "pullCursor", value: newest });
+    // Remember what's applied inside the next overlap window, so the next poll skips it.
+    const windowFrom = pullStartFrom(newest) ?? newest;
+    for (const r of applied) seen.add(seenKey(r));
+    const keep = [...seen].filter((k) => k.slice(k.lastIndexOf("@") + 1) >= windowFrom).slice(-2000);
+    await db.meta.put({ key: PULL_SEEN, value: JSON.stringify(keep) });
+  }
 }
 
 async function syncOnce(restaurantId: string): Promise<void> {

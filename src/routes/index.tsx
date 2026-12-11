@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { placeName } from "@/lib/table-logic";
 import { useLiveQuery } from "dexie-react-hooks";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
-import { Search, Minus, Plus, Trash2, Banknote, Smartphone, CreditCard, Printer, Share, ShoppingBag, X, Star, ChefHat, Wallet, UserRound, ArrowLeftRight, BadgePercent, HandCoins, ArrowLeft, Check } from "lucide-react";
+import { Search, Minus, Plus, Trash2, Banknote, Smartphone, CreditCard, Printer, Share, ShoppingBag, X, Star, ChefHat, Wallet, UserRound, ArrowLeftRight, BadgePercent, HandCoins, ArrowLeft, Check, Gift } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useRestaurantSettings } from "@/lib/use-settings";
 import { PaymentPanel, ReasonPrompt, UpiPay } from "@/components/PaymentDialogs";
@@ -318,9 +318,9 @@ function PosPage() {
 
   const billPanel = (
     <div className="flex h-full flex-col">
-      <div className="flex items-start justify-between gap-3 border-b border-border bg-card px-4 py-3">
+      <div className="flex items-start justify-between gap-3 border-b border-border bg-card px-4 py-2.5">
         <div className="min-w-0 flex-1">
-          <div className="truncate text-xl font-bold tracking-tight">
+          <div className="truncate text-lg font-bold leading-tight tracking-tight">
             {qrBillOpen ? `QR bill · ${cart.activeOrder?.tableLabel ?? cart.activeOrder?.tableId ?? ""}` : cart.orderType === "dine-in" ? (currentTable ? `${currentTable.section} · ${currentTable.label}` : "Choose a table") : cart.customer.name && cart.activeOrder?.guestCodes ? `${cart.activeOrder.guestCodes[0]} ${cart.customer.name}` : ORDER_TYPES.find((o) => o.v === cart.orderType)?.l}
           </div>
           <div className="text-xs text-muted-foreground">{cart.activeOrder ? `${billLabel(cart.activeOrder)}, opened ${since(cart.activeOrder.createdAt)}${since(cart.activeOrder.createdAt) === "just now" ? "" : " ago"}` : "New bill"}</div>
@@ -388,11 +388,11 @@ function PosPage() {
             ) : null}
             {[...sent].reverse().map((g) => (
               <BillGroup key={g.key} title={g.cancel ? `Cancelled after ${g.kotNo ?? `KOT ${g.number}`}` : (g.kotNo ?? `KOT ${g.number}`)} tone={g.cancel ? "cancelled" : "sent"} note={`${since(g.at)}${since(g.at) === "just now" ? "" : " ago"} · ${g.station}`}
-                action={can(user, "kot.reprint") ? <button type="button" aria-label={`Print ${g.kotNo ?? `KOT ${g.number}`} again`} title="Print again" onClick={() => void allow(user, "kot.reprint", `Reprint ${g.kotNo ?? `KOT ${g.number}`}`).then((ok) => { if (ok) void printKots(g.kots, "reprint"); })} className="grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"><Printer className="size-3.5" /></button> : undefined}>
+                action={can(user, "kot.reprint") ? <button type="button" aria-label={`Print ${g.kotNo ?? `KOT ${g.number}`} again`} title="Print again" onClick={() => void allow(user, "kot.reprint", `Reprint ${g.kotNo ?? `KOT ${g.number}`}`).then((ok) => { if (ok) void printKots(g.kots, "reprint"); })} className="grid size-6 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"><Printer className="size-3.5" /></button> : undefined}>
                 {g.lines.map((sl, i) => {
                   const line = g.cancel ? undefined : lineFor(cart.lines, sl.itemId, sl.name);
                   return (
-                    <li key={`${sl.itemId ?? sl.name}-${i}`} className="flex items-center gap-2 px-4 py-1.5 text-[13px]">
+                    <li key={`${sl.itemId ?? sl.name}-${i}`} className="flex items-center gap-2 px-4 py-1 text-[13px]">
                       {line && can(user, "kot.edit") ? (
                         <button type="button" aria-label={`Cancel one ${sl.name}`} title="Cancel one" onClick={() => void allow(user, "kot.edit", `Cancel one ${sl.name} the kitchen has`).then((ok) => { if (ok) cart.setQty(line.itemId, line.qty - 1); })} className="grid size-6 shrink-0 place-items-center rounded-md text-destructive/80 hover:bg-destructive/10"><Minus className="size-3" /></button>
                       ) : <span className="size-6 shrink-0" />}
@@ -408,10 +408,10 @@ function PosPage() {
         )}
       </div>
 
-      <div className="border-t border-border bg-card p-3">
+      <div className="border-t border-border bg-card px-3 pb-3 pt-2">
         <div className="md:hidden">{billTools}</div>
         <BillBrain lines={cart.lines} menu={menu} discountPct={cart.discountPct} guestDiscount={standing} discountLimit={settings.staffDiscountLimit ?? 10} removedQty={cancelCount} onPick={pick} />
-        <dl className="grid grid-cols-3 gap-2 rounded-xl bg-secondary/70 px-3 py-2 text-center max-md:mt-2">
+        <dl className="grid grid-cols-3 gap-2 rounded-xl bg-secondary/70 px-3 py-1.5 text-center max-md:mt-2">
           <div><dt className="text-[11px] text-muted-foreground">Tax</dt><dd className="text-sm font-semibold tabular-nums">{formatINR(tax)}</dd></div>
           <div><dt className="text-[11px] text-muted-foreground">Items</dt><dd className="text-sm font-semibold tabular-nums">{count}</dd></div>
           <div><dt className="text-[11px] text-muted-foreground">Total</dt><dd className="text-lg font-bold leading-tight tabular-nums">{formatINR(cart.totals.total, 0)}</dd></div>
@@ -423,7 +423,7 @@ function PosPage() {
             {cart.totals.serviceCharge > 0 ? `Service charge ${formatINR(cart.totals.serviceCharge)}` : ""}
           </p>
         ) : null}
-        <div className="mt-2 grid grid-cols-2 gap-2">
+        <div className="mt-1.5 grid grid-cols-2 gap-2">
           <ConfirmButton id="send-kot" onConfirm={sendToKitchen} disabled={!unsentCount && !cancelCount}
             className={cn(buttonVariants({ variant: "secondary" }), "h-10")} armedClassName="!bg-gold !text-gold-foreground"
             confirm={<><ChefHat className="size-4" />{cancelCount && !unsentCount ? "Tap to send cancel" : `Tap to send ${unsentCount}`}</>}>
@@ -436,7 +436,9 @@ function PosPage() {
             <Check className="size-4" />Close NC bill
           </Button>
         ) : canSettle ? (
-          <div className="mt-2 grid grid-cols-4 gap-2">
+          <>
+          {/* Every way to pay sits on one row, so the ordered items above keep the room. */}
+          <div className="mt-1.5 grid auto-cols-fr grid-flow-col gap-2">
             {([["cash", "Cash", Banknote], ["upi", "UPI", Smartphone], ["card", "Card", CreditCard]] as const).filter(([m]) => !settings.paymentModes || settings.paymentModes.includes(m)).map(([m, l, Icon]) => (
               m === "upi" && settings.upiVpa ? (
                 // UPI shows the QR first; "Payment received" there is the second step.
@@ -457,17 +459,23 @@ function PosPage() {
               className="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl bg-primary-tint text-xs font-semibold text-primary transition-[background,transform] hover:bg-accent active:scale-[0.97] disabled:opacity-40">
               <Wallet className="size-4" />Split
             </button>
+            {giftCardsOn ? (
+              <button disabled={blocked} onClick={() => void allowSettle(user, 'Pay with a gift card', user?.restaurantId).then(ok => { if (ok) { setGiftCheckout(true); setPayOpen(true); } })}
+                className="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl border border-border bg-card text-xs font-semibold transition-[background,transform] hover:bg-muted active:scale-[0.97] disabled:opacity-40">
+                <Gift className="size-4" />Gift card
+              </button>
+            ) : null}
+          </div>
             {cart.orderType === "swiggy" || cart.orderType === "zomato" ? (
               // A platform order was paid on the platform: one tap settles it as Wallet (online), never cash.
               <ConfirmButton id="settle-platform" disabled={blocked} onConfirm={() => pay("wallet")}
-                className="col-span-4 flex min-h-11 items-center justify-center gap-2 rounded-xl bg-success text-sm font-semibold text-black disabled:opacity-40"
+                className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-success text-sm font-semibold text-black disabled:opacity-40"
                 armedClassName="ring-2 ring-success ring-offset-2 ring-offset-card"
                 confirm={<><Check className="size-4" />Settle {formatINR(cart.totals.total, 0)} as paid on {cart.orderType === "swiggy" ? "Swiggy" : "Zomato"}?</>}>
                 <Check className="size-4" />Paid on {cart.orderType === "swiggy" ? "Swiggy" : "Zomato"} · settle
               </ConfirmButton>
             ) : null}
-            {giftCardsOn ? <Button variant="outline" className="col-span-4 min-h-11" disabled={blocked} onClick={() => void allowSettle(user, 'Pay with a gift card', user?.restaurantId).then(ok => { if (ok) { setGiftCheckout(true); setPayOpen(true); } })}>Gift card</Button> : null}
-          </div>
+          </>
         ) : <p className="mt-2 rounded-lg bg-secondary p-2.5 text-center text-xs text-muted-foreground">The cashier settles this bill.</p>}
       </div>
     </div>
@@ -555,7 +563,7 @@ function PosPage() {
           </div>
 
           {/* Bill panel tablet+ */}
-          <aside className="hidden w-[22rem] shrink-0 border-l border-border bg-background md:block xl:w-[26rem]">{billPanel}</aside>
+          <aside className="hidden w-[22rem] shrink-0 border-l border-border bg-background md:block xl:w-[26rem] 2xl:w-[30rem]">{billPanel}</aside>
         </div>
       </div>
 
@@ -721,14 +729,14 @@ function ToolButton({ children, onClick, pressed }: { children: ReactNode; onCli
 function BillGroup({ title, note, tone, action, children }: { title: string; note: string; tone: "new" | "cancel" | "sent" | "cancelled"; action?: ReactNode; children: ReactNode }) {
   return (
     <section className={tone === "new" ? "bg-card" : tone === "cancel" ? "bg-destructive/5" : ""}>
-      <header className="flex items-center justify-between gap-2 px-4 pb-1 pt-2.5">
+      <header className="flex items-center justify-between gap-2 px-4 pb-0.5 pt-2">
         <h3 className="text-[11px] font-semibold">
           <span className={tone === "new" ? "text-primary" : tone === "cancel" || tone === "cancelled" ? "text-destructive" : "text-foreground"}>{title}</span>
           <span className="ml-1.5 font-normal text-muted-foreground">{note}</span>
         </h3>
         {action}
       </header>
-      <ul className="pb-1.5">{children}</ul>
+      <ul className="pb-1">{children}</ul>
     </section>
   );
 }

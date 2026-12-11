@@ -138,8 +138,9 @@ describe("multi-device sync", () => {
 
     server.fakeServer.requests = { upsert: 0, select: 0, rowsReturned: 0 };
     await syncNow("new-tablet");
-    // Only rows inside the 10-second safety overlap come back.
-    expect(server.fakeServer.requests.rowsReturned).toBeLessThanOrEqual(11);
+    // The 10-second safety overlap is checked by keys only: no row is downloaded again.
+    expect(server.fakeServer.requests.select).toBe(2);
+    expect(server.fakeServer.requests.payloadRows ?? 0).toBe(0);
     expect(await on("new-tablet", () => db.getDb().menu.count())).toBe(1234);
   });
 

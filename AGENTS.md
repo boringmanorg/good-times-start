@@ -28,7 +28,7 @@
 - Guest QR requests live in header Bookings → QR orders; Orders has only Running and History.
 - Printed QR material defaults to the Noir theme in qr-print.ts (black card, gold border, white QR tile, gold table pill; 26 Nov 2026); XTSY and Classic stay available.
 - Spare-number caches use `reservedNumbers:v3:`; cloud-refused records get a fresh number and keep the old one as printedBillNo/printedKotNo.
-- Offline-number claims run before each push but never block it (a failed claim is retried next sync; unaccepted numbers are renumbered). Live sync polls every 20 s even while realtime reports connected, so a silently dead socket heals quickly. Realtime notices are applied at once from their row (applyLiveChange) before the confirming sync; applyRemote never replaces a newer stored version with an older one. Bill and KOT edits push immediately.
+- Offline-number claims run before each push but never block it (a failed claim is retried next sync; unaccepted numbers are renumbered). Live sync polls (60 s; see "Static website and free-tier budget") even while realtime reports connected, so a silently dead socket heals quickly. Realtime notices are applied at once from their row (applyLiveChange) before the confirming sync; applyRemote never replaces a newer stored version with an older one. Bill and KOT edits push immediately.
 - A running bill pushed with no common base (a terminal's first upload of a bill the cloud has) adopts the cloud copy when the local copy adds nothing (record-versions adoptWithoutBase; local-only guest details kept); real clashes still go to staff. Each sync re-checks stored bill conflicts (healConflicts) so a terminal never stays frozen on an old copy. Counter-order cards for table bills open via ?table=, not ?bill=; useCart follows ?table changes on a mounted bill screen (a ?bill→?table redirect must switch the table, not leave "Choose a table").
 - Sync pushes data first, then app-update.ts checks for a newer published build and reloads; IndexedDB data survives the reload.
 - Signed-in shells mount AppUpdateWatcher: every 30 s (and on focus/online) it checks for a newer published build and reloads onto it when the screen is hidden or idle 10 s with no dialog open (at most once per 2 min unattended), else shows a persistent "Update now" toast. Counters stay open all day; a stale counter kept using pre-reset spare numbers (POS/0169…) and its bills were refused.
@@ -211,7 +211,7 @@ behaves exactly as it always has:
   exist when it was placed.
 - Migration: `docs/migrations/2026-11-14-qr-pay-by-screenshot.sql`.
 
-## The website reads the price catalogue (14 Nov 2026)
+## The website reads the price catalogue (14 Nov 2026) — SUPERSEDED 11 Dec 2026: the website is static
 
 The home page used to carry its own copy of the prices in `PUBLIC_PLANS`, so every change
 made in the console drifted away from what customers saw. By 14 Nov the live site showed
@@ -784,7 +784,7 @@ turned solid (orange text on solid orange, solid red alerts). Fixed at build tim
 - Purchases → spend analysis has range chips: This week, Last week, This month (default), Last month, Custom (From/To days), Last 14 days, 12 weeks, 12 months. Weeks run Monday to Sunday.
 - `periods.ts` `weekPeriod` / `dayRange` / `previousPeriod`; `purchase-logic.ts` `spendInRange` buckets by day up to 62 days, by month beyond. Each range compares against the same-length period before it.
 
-## Website analytics — first-party, website only (10 Dec 2026)
+## Website analytics — REMOVED 11 Dec 2026 (site_visits dropped; the website is static)
 - Owner rule: only website pages count (home, Restaurant POS, guides, tools, about, policies, TAB Bistro pages). App screens, sign-in, guest QR pages, the console and the installed app are never counted.
 - Table `public.site_visits` (service role only, no RLS policies); rows older than 13 months are pruned. Server: `site-analytics.server.ts` checks host (posbyxtsy.club only), website zone, bots and Do-Not-Track/GPC. Visitor = daily salted hash, no cookies.
 - Client: `usePageviews()` sits ONLY in SiteShell and the `_bistro` layout; `trackSiteEvent()` for choose_plan / whatsapp / tool_used. Never call these from app screens.
@@ -814,3 +814,14 @@ turned solid (orange text on solid orange, solid red alerts). Fixed at build tim
 - Liquor VAT: `MenuItem.vatRate` → `CartLine.vatRate` (buildLine; gstRate 0) → `computeTotals` returns `vatTaxable` / `vat` (undefined with no VAT lines; bills without liquor compute exactly as before) and keeps liquor out of `taxable`, so the cloud's taxable ≤ total rule and loyalty still hold. Service charge is on food + liquor; GST on it only for the food's share. Every place that copies totals onto a bill must copy `vatTaxable` and `vat` too. GST reports (`orderRateBuckets`, GSTR-1 HSN values, untaxed sales) leave liquor out; GSTR-1 summary has "8 — Non-GST supply: liquor under state VAT"; Reports → GST shows the liquor VAT totals; bills print "Liquor value (VAT bill)" and "VAT x%". Tested in liquor-vat.test.ts.
 - POS Billdesk runs on phones and tablets too (`APP_DEVICES.pos` = android, ios, desktop); the admin can still limit a login's devices in Settings → Logins.
 - No-printer mode: printer method `"none"` (Settings → Printing). Print buttons become "Share on WhatsApp": the saved bill is drawn as a branded picture (`bill-image.ts`, tested; brand logo/colour/tagline cached in meta `billBrand:<restaurant>`) and handed to the phone's share sheet (`share-bill.ts`); where pictures can't be shared, the picture downloads and wa.me opens with the bill text. Nothing extra is saved. KOTs aren't printed in this mode. The settled-bill dialog always offers "Send bill on WhatsApp".
+
+## Static website and free-tier budget (owner, 11 Dec 2026)
+Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egress a month). Only the apps use the cloud.
+- **The website makes no cloud call.** Website pages (home, model pages, keyword/compare pages, guides, tools, policies, TAB Bistro pages) never import supabase, server functions, `loadCatalogue` or rpc (`static-website.test.ts` enforces it). Website routes load `STATIC_CATALOGUE` (public-plans.ts, empty → compiled `PUBLIC_PLANS`), so **a price change on the website needs `PUBLIC_PLANS` edited and a publish**; the console catalogue still drives the apps and billing. `__root.tsx` renders website pages with a bare `<Outlet/>` (no AuthProvider).
+- TAB Bistro's menu pages read `virtual:tab-website` (src/build/tab-snapshot.ts): `public_storefront('tab-bistro-qr')` fetched once at build. **Menu changes show on those pages after the next publish.** Guest QR pages (/order, /book) stay live.
+- Website analytics are gone (site_visits and prune_site_visits dropped, migration 20261211150000). Use Search Console / Lovable's own analytics.
+- Sync pull (cloud-sync.ts): the 10 s overlap is checked by keys only; full rows are fetched only for keys not yet applied (meta `pullSeen`, ≤ 2000). An idle re-sync downloads no payload rows (sync-simulation test).
+- Polling: sync 60 s live / 20 s when realtime is down / 5 min after 20 min with no activity (sync-scheduler.ts). Counter print queue: 15 s only while visible, woken at once by the "print-waiting" broadcast (terminal-signal.ts) from counter-print.ts. Guest QR orders 60 s backup poll (realtime is primary); admin bell terminals 2 min.
+- Bookings (use-reservations.ts): named columns (never the guest token), arrivals of the last 90 days, a full read every 6 h, otherwise only rows changed since the newest seen (minus 60 s), merged by id (`bookingRead`, `mergeBookings`, tested).
+- Audit log keeps 90 days: trigger `prune_audit_log` (migration 20261211160000) deletes up to 1,000 expired rows for the outlet on about 1 insert in 200 (no pg_cron on the free tier). On 9 Dec TAB had 4.3 MB of audit rows for one month (~850 B a row) vs 1.9 MB of records.
+- New polling or reads in the apps: select named columns, filter by restaurant and time, and prefer realtime + a slow backup poll.

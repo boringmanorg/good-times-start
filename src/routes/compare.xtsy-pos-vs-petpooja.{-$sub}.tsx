@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ComparePage } from "@/components/site/ComparePage";
 import { PUBLIC_PLANS } from "@/lib/plans";
-import { loadCatalogue, publicPlansFrom } from "@/lib/public-plans";
+import { STATIC_CATALOGUE, publicPlansFrom } from "@/lib/public-plans";
 import { pageHead } from "@/lib/site-head";
 import { SILENT_PARAMS } from "@/lib/silent-route";
 
@@ -14,7 +14,7 @@ const FAQ = [
 
 export const Route = createFileRoute("/compare/xtsy-pos-vs-petpooja/{-$sub}")({
   params: SILENT_PARAMS,
-  loader: async () => ({ rows: await loadCatalogue() }),
+  loader: () => ({ rows: STATIC_CATALOGUE }),
   head: () => pageHead({ path: "/compare/xtsy-pos-vs-petpooja", title: "XTSY POS vs Petpooja: restaurant POS compared (2026)", description: "XTSY POS and Petpooja compared on published prices, waiter ordering, offline billing, Swiggy and Zomato, and setup, with when each is the better pick.", type: "Article", modified: "2026-12-11", faq: FAQ }),
   component: VsPetpooja,
 });

@@ -75,3 +75,31 @@ export function cancelledBillBooking(order: Order, rows: Reservation[]): Reserva
   const matches = candidates.filter((r) => Boolean(order.customer?.phone && order.customer?.name) && r.guest_phone === order.customer?.phone && r.guest_name === order.customer?.name && order.createdAt >= Date.parse(r.created_at) && order.createdAt < Date.parse(r.end_at));
   return matches.length === 1 ? matches[0] : undefined;
 }
+/*
+ * Reading bookings without re-downloading them (free database plan, 11 Dec 2026): a device keeps
+ * the last 90 days and asks only for bookings changed since its newest copy; a full re-read every
+ * 6 hours picks up anything a change-only read can't see (a deleted row).
+ */
+export const BOOKING_COLUMNS = "id,restaurant_id,table_id,table_label,section,guest_name,guest_phone,party_size,arrival_at,end_at,status,created_at,updated_at,note";
+export const BOOKINGS_KEPT_DAYS = 90;
+export const BOOKINGS_FULL_EVERY_MS = 6 * 3_600_000;
+export const BOOKINGS_OVERLAP_MS = 60_000;
+type Stamped = Reservation & { updated_at?: string };
+
+/** What to ask the cloud for: everything kept (with the oldest arrival), or only changes after `since`. */
+export function bookingRead(cached: { rows: Stamped[]; fullAt?: number } | null, now: number): { full: true; arrivalFrom: string } | { full: false; since: string } {
+  const arrivalFrom = new Date(now - BOOKINGS_KEPT_DAYS * 86_400_000).toISOString();
+  const since = (cached?.rows ?? []).reduce((m, r) => (r.updated_at && r.updated_at > m ? r.updated_at : m), "");
+  if (!cached || !since || !cached.fullAt || now - cached.fullAt >= BOOKINGS_FULL_EVERY_MS) return { full: true, arrivalFrom };
+  // Re-read a minute before the newest change: a booking committed late can carry an earlier
+  // updated_at. Rows are merged by id, so the overlap costs a few rows, never a duplicate.
+  return { full: false, since: new Date(Date.parse(since) - BOOKINGS_OVERLAP_MS).toISOString() };
+}
+
+/** The cached bookings with changed rows laid over them by id, old ones dropped, in arrival order. */
+export function mergeBookings(cached: Stamped[], changed: Stamped[], now: number): Stamped[] {
+  const keepFrom = now - BOOKINGS_KEPT_DAYS * 86_400_000;
+  const byId = new Map(cached.map((r) => [r.id, r]));
+  for (const r of changed) byId.set(r.id, r);
+  return [...byId.values()].filter((r) => Date.parse(r.arrival_at) >= keepFrom).sort((a, b) => Date.parse(a.arrival_at) - Date.parse(b.arrival_at));
+}

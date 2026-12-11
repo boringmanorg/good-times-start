@@ -3,11 +3,32 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { supabase } from "@/lib/supabase-app";
 import { getDb } from "./db";
 import { useStaff } from "./staff";
-import type { Reservation } from "./reservations";
+import { BOOKING_COLUMNS, bookingRead, mergeBookings, type Reservation } from "./reservations";
 import { applyBookingCancellations, flushBookingCancellations, queueBillBookingCancellation } from "./booking-cancellation";
 
-// 20 s, in step with live sync: at 3 s this one read was most of the database traffic and data transfer.
-const POLL_MS = 20_000;
+// Every 60 s, change-only (bookingRead): at 3 s, then 20 s with the whole list each time, this one
+// read was most of the database traffic and data transfer.
+const POLL_MS = 60_000;
+
+/** Read bookings into the device's saved copy: the full 90 days, or only what changed. */
+async function readBookings(restaurant: string, key: string): Promise<void> {
+  const row = await getDb().meta.get(key);
+  let cached: { rows: Reservation[]; at: number; fullAt?: number } | null = null;
+  try { cached = row && typeof row.value === "string" ? JSON.parse(row.value) : null; } catch { cached = null; }
+  const now = Date.now();
+  const plan = bookingRead(cached, now);
+  let query = supabase.from("guest_reservations").select(BOOKING_COLUMNS).eq("restaurant_id", restaurant);
+  query = plan.full ? query.gte("arrival_at", plan.arrivalFrom) : query.gte("updated_at", plan.since);
+  const result = await query.order("arrival_at").limit(2000);
+  if (result.error) throw result.error;
+  const changed = (result.data ?? []) as unknown as Reservation[];
+  if (!plan.full && !changed.length && cached) {
+    if (now - cached.at > 30_000) await getDb().meta.put({ key, value: JSON.stringify({ ...cached, at: now }) });
+    return;
+  }
+  const rows = plan.full ? mergeBookings([], changed, now) : mergeBookings(cached?.rows ?? [], changed, now);
+  await getDb().meta.put({ key, value: JSON.stringify({ rows, at: now, fullAt: plan.full ? now : cached?.fullAt }) });
+}
 type FeedState = { connected: boolean; error: string };
 type Feed = { state: FeedState; listeners: Set<(state: FeedState) => void>; refresh: () => void; stop: () => void };
 
@@ -35,10 +56,8 @@ function startFeed(restaurant: string, key: string): Feed {
       for (const order of voids.filter((o) => o.reservationId)) await queueBillBookingCancellation(restaurant, order);
       let cleanupError = "";
       try { await flushBookingCancellations(restaurant); } catch (e) { cleanupError = e instanceof Error ? e.message : "Booking cleanup pending."; }
-      const result = await supabase.from("guest_reservations").select("*").eq("restaurant_id", restaurant).order("arrival_at").limit(1000);
-      if (result.error) throw result.error;
+      await readBookings(restaurant, key);
       if (!alive) return;
-      await getDb().meta.put({ key, value: JSON.stringify({ rows: result.data, at: Date.now() }) });
       set({ connected: true, error: cleanupError });
     } catch { if (alive) set({ connected: false, error: "Bookings unavailable — showing saved arrivals." }); }
     finally { running = false; }
@@ -85,18 +104,16 @@ export function useReservations() {
     const result = await supabase.rpc("manage_guest_reservation", { _id: id, _status: status });
     if (result.error) throw new Error(result.error.message);
     // Never claim a status change until the server's authoritative row is read back.
-    const readback = await supabase.from("guest_reservations").select("*").eq("restaurant_id", restaurant ?? "").order("arrival_at").limit(1000);
-    if (readback.error) throw new Error("Saved, but couldn't refresh bookings. Reconnect to check the status.");
-    await getDb().meta.put({ key, value: JSON.stringify({ rows: readback.data, at: Date.now() }) });
+    try { await readBookings(restaurant ?? "", key); }
+    catch { throw new Error("Saved, but couldn't refresh bookings. Reconnect to check the status."); }
   };
   /** Give a booking its table and confirm it in one step (the guest never chose one). */
   const allot = async (id: string, table: string) => {
     if (!navigator.onLine) throw new Error("Reconnect before allotting a table.");
     const result = await supabase.rpc("allot_guest_reservation" as never, { _id: id, _table: table } as never) as unknown as { error: { message: string } | null };
     if (result.error) throw new Error(result.error.message);
-    const readback = await supabase.from("guest_reservations").select("*").eq("restaurant_id", restaurant ?? "").order("arrival_at").limit(1000);
-    if (readback.error) throw new Error("Saved, but couldn't refresh bookings. Reconnect to check the status.");
-    await getDb().meta.put({ key, value: JSON.stringify({ rows: readback.data, at: Date.now() }) });
+    try { await readBookings(restaurant ?? "", key); }
+    catch { throw new Error("Saved, but couldn't refresh bookings. Reconnect to check the status."); }
   };
   return { rows: restaurant ? cache.rows : [], at: cache.at, connected, error, update, allot };
 }

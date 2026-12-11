@@ -46,9 +46,9 @@ export function AdminAlerts() {
   const [bookings, setBookings] = useState(false);
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">(() => (typeof Notification === "undefined" ? "unsupported" : Notification.permission));
 
-  const terminals = useQuery({ queryKey: ["terminals", rid], queryFn: () => loadTerminals(rid), enabled: admin && !!rid, refetchInterval: 30_000, staleTime: 20_000 });
+  const terminals = useQuery({ queryKey: ["terminals", rid], queryFn: () => loadTerminals(rid), enabled: admin && !!rid, refetchInterval: 120_000, staleTime: 60_000 });
   const qrOn = featureOn(plan, "qr_ordering") || featureOn(plan, "online_ordering");
-  const guest = useQuery({ queryKey: ["guest-orders", rid], queryFn: () => loadGuestOrders(rid), enabled: admin && !!rid && qrOn, refetchInterval: 30_000 });
+  const guest = useQuery({ queryKey: ["guest-orders", rid], queryFn: () => loadGuestOrders(rid), enabled: admin && !!rid && qrOn, refetchInterval: 60_000 });
   const reservations = useReservations();
   const purchases = useLiveQuery(() => (admin ? getDb().stockEntries.filter((e) => approvalStatus(e) === "pending").toArray() : []), [admin], []);
 

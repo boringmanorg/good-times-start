@@ -35,6 +35,7 @@ export async function flushCounterPrints(restaurant: string): Promise<void> {
       const { error } = await supabase.rpc('enqueue_counter_print', { _id: job.id, _restaurant: restaurant, _kind: job.kind, _payload: JSON.parse(JSON.stringify(job.payload)) });
       if (error) throw new Error(error.message);
       await getDb().meta.delete(row.key);
+      void import('./terminal-signal').then((m) => m.broadcastPrintWaiting());
     }
     await getDb().meta.delete('counterPrintError');
   } catch (error) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { POLL_DOWN, POLL_LIVE, SyncScheduler, retryDelay, type Timers } from "./sync-scheduler";
+import { POLL_DOWN, POLL_LIVE, POLL_QUIET, QUIET_AFTER, SyncScheduler, retryDelay, type Timers } from "./sync-scheduler";
 
 /** A hand-driven clock: timers fire only when the test moves time on. */
 function clock() {
@@ -67,17 +67,34 @@ describe("sync scheduler", () => {
     s.stop();
   });
 
-  it("polls every 15 s while the live connection is down and every 20 s while it's up", async () => {
+  it("polls every 20 s while the live connection is down and every 60 s while it's up", async () => {
     const c = clock();
     const runs: number[] = [];
     const s = new SyncScheduler(async () => { runs.push(c.now); }, c.timers);
     s.setLive(false);
-    await c.advance(45_000);
+    await c.advance(60_000);
     expect(runs).toEqual([POLL_DOWN, 2 * POLL_DOWN, 3 * POLL_DOWN]);
     s.setLive(true);
     runs.length = 0;
-    await c.advance(15_000 + POLL_LIVE);
-    expect(runs).toEqual([60_000, 60_000 + POLL_LIVE]);
+    await c.advance(POLL_DOWN + POLL_LIVE);
+    expect(runs).toEqual([80_000, 80_000 + POLL_LIVE]);
+    s.stop();
+  });
+
+  it("slows to every 5 minutes when nothing has changed for 20 minutes, and wakes on the next edit", async () => {
+    const c = clock();
+    const runs: number[] = [];
+    const s = new SyncScheduler(async () => { runs.push(c.now); }, c.timers);
+    s.setLive(true);
+    await c.advance(QUIET_AFTER + 2 * POLL_QUIET);
+    const gaps = runs.map((t, i) => (i ? t - runs[i - 1]! : t));
+    expect(gaps.slice(0, 20).every((g) => g === POLL_LIVE)).toBe(true);
+    expect(gaps.at(-1)).toBe(POLL_QUIET);
+    runs.length = 0;
+    s.request(0); // an edit
+    await c.advance(1 + POLL_LIVE);
+    expect(runs.length).toBe(2);
+    expect(runs[1]! - runs[0]!).toBe(POLL_LIVE);
     s.stop();
   });
 

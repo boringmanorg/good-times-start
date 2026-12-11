@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Check, Minus, Plus } from "lucide-react";
 import { PUBLIC_FEATURES, choosePlanMessage, featureName, periodPrice, periodWord, whatsappLink, yearlySaving, type Billing, type PublicPlan } from "@/lib/plans";
 import { BillingToggle } from "./BillingToggle";
-import { trackSiteEvent } from "@/lib/site-track";
 import { cn } from "@/lib/utils";
 
 /**
@@ -58,7 +57,6 @@ export function PlanBuilder({ plans }: { plans: PublicPlan[] }) {
       </div>
       {plan && plan.price != null ? (
         <a href={whatsappLink(choosePlanMessage("Restaurant POS", plan.name, billing, count))} target="_blank" rel="noopener noreferrer"
-          onClick={() => trackSiteEvent("choose_plan", { plan: plan.name, billing, outlets: count })}
           className="mt-5 flex h-12 w-full items-center justify-center rounded-full bg-[#A12444] text-sm font-extrabold text-white hover:bg-[#8a1d3a]">
           Choose {plan.name} · {billing === "yearly" ? "yearly" : "monthly"}
         </a>

@@ -31,7 +31,7 @@ export const fakeServer = {
   /** The cloud has push_restaurant_records_from (device id for the audit log). */
   deviceAware: true,
   pushDevices: [] as (string | null)[],
-  requests: { upsert: 0, select: 0, rowsReturned: 0, rpc: 0 } as { upsert: number; select: number; rowsReturned: number; rpc?: number },
+  requests: { upsert: 0, select: 0, rowsReturned: 0, rpc: 0 } as { upsert: number; select: number; rowsReturned: number; rpc?: number; payloadRows?: number },
   /** Like migration 0020 being applied: push_restaurant_records exists and rows carry versions. */
   versioned: false,
   /** (restaurant|submission|station|kind) -> canonical KOT record id. */
@@ -167,10 +167,12 @@ function refusedForStaff(row: Omit<ServerRow, "updated_at">): boolean {
 class Query implements PromiseLike<{ data: ServerRow[] | null; error: { message: string } | null }> {
   constructor(private table: string = "restaurant_records") {}
   private filters: ((r: ServerRow) => boolean)[] = [];
+  cols = "*";
   private max = Infinity;
   eq(col: keyof ServerRow, v: unknown) { this.filters.push((r) => r[col] === v); return this; }
   gte(col: keyof ServerRow, v: string) { this.filters.push((r) => String(r[col]) >= v); return this; }
   gt(col: keyof ServerRow, v: string) { this.filters.push((r) => String(r[col]) > v); return this; }
+  lte(col: keyof ServerRow, v: string) { this.filters.push((r) => String(r[col]) <= v); return this; }
   in(col: keyof ServerRow, values: unknown[]) { this.filters.push((r) => values.includes(r[col])); return this; }
   order() { return this; }
   limit(n: number) { this.max = n; return this; }
@@ -188,6 +190,8 @@ class Query implements PromiseLike<{ data: ServerRow[] | null; error: { message:
           error: null,
         };
     fakeServer.requests.rowsReturned += result.data?.length ?? 0;
+    // Rows that carried their payload (the expensive part of egress).
+    if (this.cols === "*" || this.cols.includes("payload")) fakeServer.requests.payloadRows = (fakeServer.requests.payloadRows ?? 0) + (result.data?.length ?? 0);
     return Promise.resolve(result).then(ok, fail);
   }
 }
@@ -208,7 +212,7 @@ export const supabase = {
         for (const r of rows) writeRow(r);
         return { error: null };
       },
-      select(_cols: string) { return new Query(_table); },
+      select(_cols: string) { const q = new Query(_table); q.cols = _cols; return q; },
     };
   },
   auth: { async getUser() { return { data: { user: { id: `user-${fakeDevices.current}`, email: `${fakeDevices.current}@test` } }, error: null }; } },

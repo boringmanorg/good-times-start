@@ -12,7 +12,6 @@ const SITE_LINKS = [
 const UPCOMING = SITE_MODELS.filter((m) => m.status !== "live");
 import { cn } from "@/lib/utils";
 import { PUBLIC_PLANS } from "@/lib/plans";
-import { usePageviews } from "@/lib/site-track";
 
 /** Lowest Restaurant POS price, from the standby copy of the catalogue (kept in step by plans.test). */
 const FROM_PRICE = Math.min(...PUBLIC_PLANS.map((p) => p.price ?? Infinity));
@@ -25,7 +24,6 @@ import logo from "@/assets/logo.png";
  */
 
 export function SiteShell({ children, enquireHref = "/#plans" }: { children: ReactNode; enquireHref?: string }) {
-  usePageviews();
   return (
     <div className="theme-xtsy min-h-screen bg-background text-foreground">
       <AnnouncementBar />

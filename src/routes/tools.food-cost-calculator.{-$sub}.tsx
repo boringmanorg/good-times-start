@@ -5,7 +5,6 @@ import { GuidePage } from "@/components/site/GuidePage";
 import { pageHead } from "@/lib/site-head";
 import { SILENT_PARAMS } from "@/lib/silent-route";
 import { foodCost, type ToolIngredient } from "@/lib/tools-logic";
-import { trackSiteEvent } from "@/lib/site-track";
 
 /* Free tool (SEO/AEO plan): food cost per plate, food cost %, margin and the price that hits a target. Nothing leaves the browser. */
 const FAQ = [
@@ -35,14 +34,7 @@ function FoodCostTool() {
   const [inclusive, setInclusive] = useState(true);
   const [target, setTarget] = useState(30);
   const r = foodCost(lines, price, { gstPct: 5, inclusive, targetPct: target });
-  const touched = useRef(false);
-  const counted = useRef(false);
-  useEffect(() => {
-    if (!touched.current || counted.current) return;
-    counted.current = true;
-    trackSiteEvent("tool_used", { tool: "food_cost" });
-  }, [lines, price, inclusive, target]);
-  const edit = (fn: () => void) => { touched.current = true; fn(); };
+  const edit = (fn: () => void) => fn();
   const set = (i: number, patch: Partial<ToolIngredient>) => edit(() => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l))));
 
   return (

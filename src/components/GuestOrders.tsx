@@ -61,7 +61,8 @@ function useGuestOrders(restaurantId: string | null, enabled: boolean) {
     queryKey: key,
     enabled: enabled && !!restaurantId,
     queryFn: () => loadGuestOrders(restaurantId ?? ""),
-    refetchInterval: 20_000,
+    // Realtime brings new orders at once; this is only the safety net for a dead socket.
+    refetchInterval: 60_000,
     refetchIntervalInBackground: true,
   });
   useEffect(() => {

@@ -480,6 +480,7 @@ export async function resetDevice(): Promise<void> {
       for (const key of [
         "restaurantId",
         "pullCursor",
+        "pullSeen",
         "restaurantSettings",
         "lastSyncAt",
         "syncError",

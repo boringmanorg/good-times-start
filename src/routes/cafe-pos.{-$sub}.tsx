@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { LandingPage } from "@/components/site/LandingPage";
 import { landingFor } from "@/lib/landing-pages";
 import { PUBLIC_PLANS } from "@/lib/plans";
-import { loadCatalogue, publicPlansFrom } from "@/lib/public-plans";
+import { STATIC_CATALOGUE, publicPlansFrom } from "@/lib/public-plans";
 import { landingHead } from "@/lib/site-head";
 import { SILENT_PARAMS } from "@/lib/silent-route";
 
@@ -11,7 +11,7 @@ const PAGE = landingFor("/cafe-pos");
 
 export const Route = createFileRoute("/cafe-pos/{-$sub}")({
   params: SILENT_PARAMS,
-  loader: async () => ({ rows: await loadCatalogue() }),
+  loader: () => ({ rows: STATIC_CATALOGUE }),
   head: ({ loaderData }) => landingHead(PAGE, loaderData?.rows?.length ? publicPlansFrom(loaderData.rows) : PUBLIC_PLANS),
   component: CafePosPage,
 });

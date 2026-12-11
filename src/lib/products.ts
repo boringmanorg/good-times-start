@@ -56,8 +56,8 @@ export const SECTIONS: { v: Section; l: string }[] = [
 ];
 const isSection = (v: unknown): v is Section => SECTIONS.some((s) => s.v === v);
 
-export type ConsoleTab = "overview" | "outlets" | "plans" | "website" | "activity" | "system";
-const TABS: ConsoleTab[] = ["overview", "outlets", "plans", "website", "activity", "system"];
+export type ConsoleTab = "overview" | "outlets" | "plans" | "activity" | "system";
+const TABS: ConsoleTab[] = ["overview", "outlets", "plans", "activity", "system"];
 
 export interface ConsoleRoute { tab: ConsoleTab; restaurant?: string; section?: Section }
 
