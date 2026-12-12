@@ -1,3 +1,4 @@
+import { legalHead } from "@/lib/site-head";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { LegalPage } from "@/components/site/LegalPage";
 import { APP_ORIGIN } from "@/lib/site-config";
@@ -5,7 +6,7 @@ import { SILENT_PARAMS } from "@/lib/silent-route";
 
 export const Route = createFileRoute("/terms/{-$sub}")({
   params: SILENT_PARAMS,
-  head: () => ({ links: [{ rel: "canonical", href: `${APP_ORIGIN}/terms` }], meta: [{ title: "Terms of service — XTSY POS" }, { name: "description", content: "The terms on which XTSY Ventures Private Limited provides XTSY POS to restaurants." }] }),
+  head: () => legalHead("/terms", "Terms of service — XTSY POS", "The terms on which XTSY Ventures Private Limited provides XTSY POS to restaurants."),
   component: Terms,
 });
 

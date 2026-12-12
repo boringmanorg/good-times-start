@@ -1,3 +1,7 @@
+import { faqNode, graph, organizationNode, softwareNode, webPageNode, websiteNode } from "@/lib/site-schema";
+import { lastModified } from "@/lib/sitemap-data";
+import { DEMOS } from "@/lib/site-content";
+import { demoPosterUrl } from "@/lib/site-media";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowRight, Check } from "lucide-react";
 import { DemoVideo } from "@/components/site/DemoVideo";
@@ -28,19 +32,10 @@ export const Route = createFileRoute("/homepage")({
   head: ({ loaderData }) => {
     const url = siteUrl();
     const restaurant = loaderData?.rows?.length ? publicPlansFrom(loaderData.rows) : PUBLIC_PLANS;
-    const range = priceRange(restaurant);
-    const jsonLd = {
-      "@context": "https://schema.org",
-      "@graph": [
-        { "@type": "Organization", name: "XTSY Ventures Private Limited", alternateName: "XTSY", url: "https://xtsy.one", logo: `${url.replace(/\/$/, "")}/brand/xtsy-logo.png`,
-          address: { "@type": "PostalAddress", addressLocality: "Coimbatore", addressRegion: "Tamil Nadu", addressCountry: "IN" } },
-        { "@type": "SoftwareApplication", name: "XTSY POS", alternateName: "POS by XTSY", applicationCategory: "BusinessApplication",
-          operatingSystem: "Web, Windows, macOS, Android, iOS", description: SITE_DESCRIPTION, url,
-          offers: { "@type": "AggregateOffer", priceCurrency: "INR", lowPrice: range.low, highPrice: range.high, offerCount: range.count } },
-        { "@type": "ItemList", name: "XTSY POS", itemListElement: SITE_MODELS.filter((m) => m.status === "live").map((m, i) => ({ "@type": "ListItem", position: i + 1, name: m.name, url: `${url.replace(/\/$/, "")}${m.path}` })) },
-        { "@type": "FAQPage", mainEntity: faqFor(restaurant).map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
-      ],
-    };
+    const jsonLd = graph(organizationNode(), websiteNode(), softwareNode(restaurant, DEMOS.map((d) => demoPosterUrl(d.id))),
+      webPageNode({ path: "/", title: SITE_TITLE, description: SITE_DESCRIPTION, modified: lastModified("/") }),
+      { "@type": "ItemList", name: "XTSY POS pages by outlet type", itemListElement: OUTLET_TYPES.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, url: `${url.replace(/\/$/, "")}${t.path}` })) },
+      faqNode(faqFor(restaurant)));
     return {
       meta: [
         { title: SITE_TITLE },
@@ -56,7 +51,7 @@ export const Route = createFileRoute("/homepage")({
         { name: "theme-color", content: "#1F2230" },
       ],
       links: [{ rel: "canonical", href: url }],
-      scripts: [{ type: "application/ld+json", children: JSON.stringify(jsonLd) }],
+      scripts: [{ type: "application/ld+json", children: jsonLd }],
     };
   },
   component: HomePage,

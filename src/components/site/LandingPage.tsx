@@ -1,3 +1,4 @@
+import { updatedText } from "@/lib/sitemap-data";
 import { ArrowRight, Check } from "lucide-react";
 import type { PublicPlan } from "@/lib/plans";
 import type { LandingPage as Landing } from "@/lib/landing-pages";
@@ -19,6 +20,7 @@ export function LandingPage({ page, plans }: { page: Landing & { plan?: PlanFit 
           <div>
             <p className="xt-eyebrow text-primary">{page.eyebrow}</p>
             <h1 className="mt-2 text-[3rem] leading-[0.92] sm:text-6xl lg:text-7xl">{page.h1}</h1>
+            <p className="mt-3 text-xs text-[#1F2230]/60">Updated {updatedText(page.path)} · By the <a href="/about" className="underline underline-offset-2">XTSY POS team</a>, who run billing at TAB Bistro by XTSY every day</p>
             <p className="mt-6 max-w-[38rem] text-lg leading-relaxed text-[#1F2230]/85">{page.answer}</p>
             {page.plan ? <p className="mt-5 inline-flex rounded-full bg-white px-4 py-2 text-sm font-bold ring-1 ring-[#1F2230]/15">Suggested plan: <span className="ml-1 text-primary">{PLAN_FIT_NAME[page.plan]}</span></p> : null}
             <div className="mt-8 flex flex-wrap gap-3">

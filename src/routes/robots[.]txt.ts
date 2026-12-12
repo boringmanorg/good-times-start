@@ -4,7 +4,9 @@ import { isMarketingHost } from "@/lib/site-config";
 /** The website's pages and their files; everything else (staff apps, guest pages, sign-in, console) stays out. */
 const ALLOW = ["/$", "/about$", "/guides/", "/tools/", "/compare/", "/pos/", "/restaurant-billing-software$", "/restaurant-billing-app$", "/cafe-pos$", "/restaurant-management-software$", "/integration-free-restaurant-pos$", "/restaurant-pos$", "/privacy$", "/terms$", "/refunds$", "/tab-bistro$", "/tab-bistro/", "/llms.txt$", "/videos/", "/site/", "/assets/", "/brand/", "/og-xtsy-pos.png"];
 /** Answer engines named one by one, so a later rule can never shut them out by accident (SEO/AEO plan). */
-const AGENTS = ["*", "Googlebot", "Bingbot", "Google-Extended", "GPTBot", "OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "ClaudeBot", "Claude-SearchBot", "Applebot", "Applebot-Extended"];
+// Including the fetchers that open a page while answering someone's question (ChatGPT-User,
+// Perplexity-User, Claude-User, DuckAssistBot…), so live answers can cite the site.
+const AGENTS = ["*", "Googlebot", "Bingbot", "Google-Extended", "GPTBot", "OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "Perplexity-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "Applebot", "Applebot-Extended", "DuckAssistBot", "Amazonbot", "meta-externalagent", "MistralAI-User"];
 
 export function websiteRobots(origin: string): string {
   const rules = `${ALLOW.map((a) => `Allow: ${a}`).join("\n")}\nDisallow: /\n`;

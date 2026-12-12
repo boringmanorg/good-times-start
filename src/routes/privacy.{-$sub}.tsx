@@ -1,3 +1,4 @@
+import { legalHead } from "@/lib/site-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalPage } from "@/components/site/LegalPage";
 import { APP_ORIGIN } from "@/lib/site-config";
@@ -5,7 +6,7 @@ import { SILENT_PARAMS } from "@/lib/silent-route";
 
 export const Route = createFileRoute("/privacy/{-$sub}")({
   params: SILENT_PARAMS,
-  head: () => ({ links: [{ rel: "canonical", href: `${APP_ORIGIN}/privacy` }], meta: [{ title: "Privacy policy — XTSY POS" }, { name: "description", content: "What XTSY POS collects, why, who can see it and how to have it corrected or deleted." }] }),
+  head: () => legalHead("/privacy", "Privacy policy — XTSY POS", "What XTSY POS collects, why, who can see it and how to have it corrected or deleted."),
   component: Privacy,
 });
 

@@ -1,3 +1,4 @@
+import { legalHead } from "@/lib/site-head";
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalPage } from "@/components/site/LegalPage";
 import { APP_ORIGIN } from "@/lib/site-config";
@@ -5,7 +6,7 @@ import { SILENT_PARAMS } from "@/lib/silent-route";
 
 export const Route = createFileRoute("/refunds/{-$sub}")({
   params: SILENT_PARAMS,
-  head: () => ({ links: [{ rel: "canonical", href: `${APP_ORIGIN}/refunds` }], meta: [{ title: "Refund and cancellation policy — XTSY POS" }, { name: "description", content: "How cancelling an XTSY POS plan works, and when XTSY refunds a payment." }] }),
+  head: () => legalHead("/refunds", "Refund and cancellation policy — XTSY POS", "How cancelling an XTSY POS plan works, and when XTSY refunds a payment."),
   component: Refunds,
 });
 

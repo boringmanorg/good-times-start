@@ -1,3 +1,4 @@
+import { updatedText } from "@/lib/sitemap-data";
 import { Check } from "lucide-react";
 import type { PublicPlan } from "@/lib/plans";
 import { STATUS_LABEL, type SiteModel } from "@/lib/site-models";
@@ -25,6 +26,7 @@ export function ModelPage({ model, plansByModel }: { model: SiteModel; plansByMo
           <div>
             <p className="xt-eyebrow text-primary">{model.name} · {STATUS_LABEL[model.status]}</p>
             <h1 className="mt-2 text-[3.1rem] leading-[0.92] sm:text-7xl">{model.headline}</h1>
+            <p className="mt-3 text-xs text-[#1F2230]/60">Updated {updatedText(model.path)} · By the <a href="/about" className="underline underline-offset-2">XTSY POS team</a>, who run billing at TAB Bistro by XTSY every day</p>
             <p className="mt-5 max-w-[36rem] text-lg leading-relaxed text-muted-foreground">{model.intro}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               {low !== undefined ? <a href="#plans" className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-extrabold text-primary-foreground hover:opacity-90">{`Plans from ₹${low.toLocaleString("en-IN")} a month`}</a> : null}
