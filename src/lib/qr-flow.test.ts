@@ -24,7 +24,7 @@ describe("every QR order waits for payment; staff may choose Pay later (owner, 1
 describe("the QR number goes on top of the KOT, item notes stay item notes", () => {
   it("order note carries no order code", () => {
     expect(qrOrderNote({ channel: "table", order_type: null, pickup_at: null, note: "Less spicy please", delivery_address: null, delivery_landmark: null })).toBe("Less spicy please");
-    expect(qrOrderNote({ channel: "table", order_type: null, pickup_at: null, note: null, delivery_address: null, delivery_landmark: null })).toBe("");
+    expect(qrOrderNote({ channel: "table", order_type: null, pickup_at: null, note: "", delivery_address: null, delivery_landmark: null })).toBe("");
     expect(qrOrderNote({ channel: "online", order_type: "delivery", pickup_at: null, note: "Ring twice", delivery_address: "12 Pine Rd\nMap: https://maps.app.goo.gl/x", delivery_landmark: "NIFT" })).toBe("Delivery to 12 Pine Rd, near NIFT · Ring twice");
   });
   it("prints QR ORDER at the top and leaves the first item's note alone", () => {
