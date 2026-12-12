@@ -45,6 +45,8 @@ export interface OrderingConfig {
   message?: string;
   /** Room service by QR: which hostel rooms take QR orders (see room-logic.ts). */
   rooms?: import("./room-logic").RoomOrdering;
+  /** QR ordering hours, India time (ordering-hours.ts); none or off = always open. */
+  hours?: import("./ordering-hours").OrderingHours;
 }
 
 export const FEATURE_LABELS: Record<PlanFeature, string> = {

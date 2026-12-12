@@ -14,6 +14,7 @@ import { VegMark } from "@/components/VegMark";
 import { computeTotals, formatINR, upiLink } from "@/lib/billing";
 import { GuestPayment } from "@/components/guest/GuestPayment";
 import { canPayOnRoomBill } from "@/lib/guest-payment-logic";
+import { useOrderingHours } from "@/lib/use-ordering-hours";
 import { needsOptions, orderCategories, outsideHours } from "@/lib/menu-logic";
 import {
   GUEST_STATUS_LABEL, PUBLIC_ORDER_TYPES, guestMenuItems, addToGuestCart, guestEntry, guestRequired, cleanMapLink, mapPinUrl, pinCoords, publicTypeFrom, withMapPin, orderTypeFor, type PublicOrderType, asMenuItem, guestLineFor, guestOrderPayload, guestSubtotal, pickupChoices, setGuestQty,
@@ -197,6 +198,9 @@ function Notice({ icon: Icon, title, body, action }: { icon: typeof Store; title
 /* ---------------- menu and cart ---------------- */
 
 function Menu({ store, channel, publicType, tableId, tableLabel, source, stay = false }: { store: Storefront; channel: GuestChannel; publicType?: PublicOrderType | null; tableId?: string | undefined; tableLabel?: string | undefined; source: string; stay?: boolean }) {
+  // QR ordering hours (owner, 12 Dec 2026): outside them the menu stays visible but nothing can be ordered.
+  const orderingHours = useOrderingHours(store.slug);
+  const stopped = store.paused || !orderingHours.open;
   const navigate = Route.useNavigate();
   const items = useMemo(() => guestMenuItems(store.menu), [store.menu]);
   const categories = useMemo(() => orderCategories(items.map((i) => i.category), store.categoryOrder), [items, store.categoryOrder]);
@@ -262,7 +266,7 @@ function Menu({ store, channel, publicType, tableId, tableLabel, source, stay = 
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-tint text-primary">{stay || roomTable ? <BedDouble className="size-5" /> : channel === "table" ? <UtensilsCrossed className="size-5" /> : publicType === "delivery" ? <Truck className="size-5" /> : publicType === "dine-in" ? <Users className="size-5" /> : <ShoppingBag className="size-5" />}</span>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold">{stay ? "Room service" : channel === "table" ? `Ordering to ${tableLabel ?? ""}` : publicType === "delivery" ? "Delivery order" : publicType === "dine-in" ? "Dine-in order" : "Takeaway order"}</p>
-              <p className="text-xs text-muted-foreground">{stay || roomTable ? "We bring it to your room. It goes on your room bill: pay before check-out, or whenever the front desk asks." : publicType === "dine-in" ? "We'll confirm your order before you pay by UPI, then seat you when you arrive." : "The restaurant confirms your order before you pay by UPI and send the screenshot."}</p>
+              <p className="text-xs text-muted-foreground">{stay || roomTable ? "We bring it to your room. The restaurant confirms your order first, then you pay by UPI from this page." : publicType === "dine-in" ? "We'll confirm your order before you pay by UPI, then seat you when you arrive." : "The restaurant confirms your order before you pay by UPI and send the screenshot."}</p>
               {channel === "online" ? (
                 <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Order type">
                   {PUBLIC_ORDER_TYPES.map((t) => <button key={t.id} type="button" role="radio" aria-checked={publicType === t.id} onClick={() => void navigate({ search: { s: source, mode: t.id }, replace: true })}
@@ -274,7 +278,8 @@ function Menu({ store, channel, publicType, tableId, tableLabel, source, stay = 
               ) : null}
             </div>
           </div>
-          {store.paused ? <p role="status" className="mt-3 rounded-lg bg-gold/15 px-3 py-2 text-xs font-semibold text-warning">The kitchen isn't taking orders here for a little while. You can still look at the menu.</p> : null}
+          {store.paused ? <p role="status" className="mt-3 rounded-lg bg-gold/15 px-3 py-2 text-xs font-semibold text-warning">The kitchen isn't taking orders here for a little while. You can still look at the menu.</p>
+            : orderingHours.closedNote ? <p role="status" className="mt-3 rounded-lg bg-gold/15 px-3 py-2 text-xs font-semibold text-warning">QR ordering is closed right now. {orderingHours.closedNote}. You can still look at the menu.{orderingHours.hoursLine ? <span className="mt-0.5 block font-normal">Ordering hours: {orderingHours.hoursLine}</span> : null}</p> : null}
           {store.branding?.welcome ? <p className="mt-3 text-sm">{store.branding.welcome}</p> : null}
           {store.message ? <p className="mt-3 text-sm">{store.message}</p> : null}
           {placed.length ? (
@@ -357,7 +362,7 @@ function Menu({ store, channel, publicType, tableId, tableLabel, source, stay = 
                         {off && i.hours ? <p className="mt-1 pl-5 text-[11px] font-semibold text-muted-foreground">Served {i.hours.from}–{i.hours.to}</p> : null}
                       </div>
                       <div className="flex shrink-0 items-center">
-                        {off || store.paused ? null : n === 0 ? (
+                        {off || stopped ? null : n === 0 ? (
                           <Button size="sm" variant="outline" aria-label={`Add ${i.name}`} className="min-w-20 border-primary font-bold text-primary" onClick={() => (needsOptions(i) ? setChoosing(i) : add(i))}>Add{needsOptions(i) ? " +" : ""}</Button>
                         ) : (
                           <div className="flex items-center rounded-lg bg-primary text-primary-foreground">
@@ -424,6 +429,8 @@ function Checkout({ store, channel, publicType, stay, roomTable, tableId, tableL
   store: Storefront; channel: GuestChannel; publicType: PublicOrderType | null; stay: boolean; roomTable: boolean; tableId?: string | undefined; tableLabel?: string | undefined; cart: GuestCartLine[]; items: MenuItem[]; source: string;
   setCart: (update: (c: GuestCartLine[]) => GuestCartLine[]) => void; onPlaced: (ref: PlacedRef) => void;
 }) {
+  const hoursOpen = useOrderingHours(store.slug).open;
+  const stopped = store.paused || !hoursOpen;
   const saved = readJson<{ name?: string; phone?: string; optIn?: boolean }>("xtsy-guest-contact", {});
   const askOptIn = store.branding?.askOptIn !== false;
   // Never pre-ticked: offers only go to guests who choose them.
@@ -492,7 +499,7 @@ function Checkout({ store, channel, publicType, stay, roomTable, tableId, tableL
   };
 
   const place = async () => {
-    if (submitting.current || !cart.length || short || missing || store.paused || paymentUnavailable) return;
+    if (submitting.current || !cart.length || short || missing || stopped || paymentUnavailable) return;
     submitting.current = true;
     setBusy(true);
     setError("");
@@ -638,7 +645,7 @@ function Checkout({ store, channel, publicType, stay, roomTable, tableId, tableL
       {short ? <p className="mt-3 text-sm font-semibold text-destructive">The minimum {kind === "delivery" ? "delivery" : "takeaway"} order is {formatINR(store.minOrder, 0)}.</p> : null}
       {missing && !busy ? <p className="mt-3 text-sm text-muted-foreground">To place the order, add {gaps.join(", ")}.</p> : null}
       {error ? <p role="alert" className="mt-3 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p> : null}
-      <Button className="mt-4 h-12 w-full text-base" disabled={busy || !cart.length || short || missing || store.paused || paymentUnavailable} onClick={() => void place()}>
+      <Button className="mt-4 h-12 w-full text-base" disabled={busy || !cart.length || short || missing || stopped || paymentUnavailable} onClick={() => void place()}>
         {busy ? "Sending…" : `Place order · ${formatINR(totals.total, 0)}`}
       </Button>
     </div>

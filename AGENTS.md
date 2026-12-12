@@ -870,3 +870,9 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 - llms.txt opens with "Key facts" (exact prices from `PUBLIC_PLANS`, offline, devices, GST, Swiggy/Zomato not integrated, price lock, switching and referral offers, support) and ends with the home FAQ as Q&A. Keep every line true: it is what answer engines quote.
 - robots.txt names the AI crawlers and the fetchers that open pages while answering (ChatGPT-User, Perplexity-User, Claude-User, DuckAssistBot…).
 - TAB Bistro pages: canonical on www (was the bare domain), Restaurant schema from the build snapshot, with the full menu (sections, items, prices) on /tab-bistro/menu. No opening hours in the schema until the pages show them.
+
+## QR ordering hours (owner, 12 Dec 2026)
+- Guest QR codes (tables, rooms, takeaway, delivery) take orders only in the outlet's ordering windows, set by the outlet's owner or manager in Settings → Guest ordering → QR ordering hours (`restaurants.ordering.hours` = { on, windows: [{ label, from, to }] }, India time, up to 4 windows, a window may cross midnight). No XTSY step. Off / not set = always open.
+- Rules in `src/lib/ordering-hours.ts` (tested); the cloud enforces the same on every new guest order (`guard_qr_ordering_hours` BEFORE INSERT trigger with `qr_ordering_open`, supabase/migrations/20261212090000; 7 local Postgres cases). The guest page reads only `guest_ordering_hours(slug)` → { hours, open } (`useOrderingHours`), shows "QR ordering is closed right now. Ordering opens at 4 pm (Dinner)" with the hours line, and disables ordering like "paused". The menu stays visible.
+- TAB Bistro set by the migration (only if unset): Breakfast 08:45–12:00, Dinner 16:00–23:00. Hours are not shown on the public website (owner: not for the website showcase).
+- Table bookings are not affected by ordering hours.

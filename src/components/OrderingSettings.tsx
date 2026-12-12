@@ -16,6 +16,8 @@ import { isAdmin, useModelProfile, useStaff } from "@/lib/staff";
 import { useAccount } from "@/lib/use-account";
 import { saveOrderingConfig } from "@/lib/guest-order-actions";
 import { RoomServiceSettings } from "./RoomServiceSettings";
+import { OrderingHoursSettings } from "./OrderingHoursSettings";
+import { hoursProblem } from "@/lib/ordering-hours";
 import { orderPageUrl } from "@/lib/guest-order-logic";
 import { hasFeature, slugError, type OrderingConfig } from "@/lib/saas-logic";
 import { useRestaurantSettings } from "@/lib/use-settings";
@@ -127,6 +129,8 @@ export function OrderingSettings({ className, ref, ...props }: OrderingSettingsP
 
   const save = async () => {
     if (problem) return;
+    const hoursIssue = hoursProblem(form.hours);
+    if (hoursIssue) { toast.error(hoursIssue); return; }
     setBusy(true);
     const clean: OrderingConfig = {
       ...form,
@@ -193,6 +197,7 @@ export function OrderingSettings({ className, ref, ...props }: OrderingSettingsP
           <Row title="Online ordering for pickup" hint="Share the link on WhatsApp, Instagram and Google. Guests order ahead and collect.">
             <Switch checked={!!form.online} disabled={!canEdit || !onlineAllowed} onCheckedChange={(v) => set({ online: v })} className="mt-0.5" />
           </Row>
+          <OrderingHoursSettings value={form.hours} disabled={!canEdit} onChange={(hours) => set({ hours })} />
           <Row title="Pause guest orders" hint="For a rush or closing time. Guests still see the menu but can't order.">
             <Switch checked={!!form.paused} disabled={!canEdit} onCheckedChange={(v) => set({ paused: v })} className="mt-0.5" />
           </Row>
