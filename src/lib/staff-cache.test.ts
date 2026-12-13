@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { membershipWithdrawn, opensWithoutCloud, recheckDue, RECHECK_CONFIRMED_MS, staffFromCache } from "./staff-cache";
+import { mayOpen, membershipWithdrawn, recheckDue, RECHECK_CONFIRMED_MS, staffFromCache } from "./staff-cache";
 import { GRANT_DAYS, GRANT_PUBLIC_KEY, rolesFromGrant } from "./staff-grant";
 import { grantPublicKey, signGrantWith } from "./staff-grant.server";
 import type { SignedInStaff } from "./staff";
@@ -76,9 +76,10 @@ describe("asking the cloud again about a remembered sign-in", () => {
 });
 
 describe("opening before the cloud confirms the sign-in", () => {
-  it("is for POS Billdesk only", () => {
-    expect(opensWithoutCloud("pos")).toBe(true);
-    expect(opensWithoutCloud("manager")).toBe(false);
-    expect(opensWithoutCloud("waiter")).toBe(false);
+  it("is never allowed, for any app", () => {
+    expect(mayOpen(false)).toBe(false);
+  });
+  it("an app the cloud confirmed in this window stays open", () => {
+    expect(mayOpen(true)).toBe(true);
   });
 });

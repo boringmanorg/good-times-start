@@ -3,16 +3,15 @@ import { supabase } from "@/lib/supabase-app";
 import { loginForEmail, type LoginRow } from "./staff-login-logic";
 import { AuthContext, type Membership, type SignedInStaff } from "./staff";
 import { chosenOutlet, pickActive } from "./active-outlet";
-import { clearAfterWithdrawal, membershipWithdrawn, opensWithoutCloud, readCachedStaff, recheckDue, storedGrant, writeCachedStaff } from "./staff-cache";
-import { appFromLocation, appsFor } from "./staff-login-logic";
-import { getChosenApp } from "./app-mode";
+import { clearAfterWithdrawal, mayOpen, membershipWithdrawn, readCachedStaff, recheckDue, storedGrant, writeCachedStaff } from "./staff-cache";
+import { isPublicPath } from "./public-paths";
 import { getStaffGrant } from "./staff-grant.functions";
 import type { StaffGrant } from "./staff-grant";
 
 /*
- * The signed-in person and their role are remembered on this device, so the
- * app opens instantly and keeps enforcing roles when the internet is down.
- * The cloud copy refreshes it whenever there's a connection (rules: staff-cache.ts).
+ * No staff app opens until the cloud has confirmed the sign-in in this window: a login removed
+ * while the device was shut cannot reopen the bills saved on it. Once confirmed, the open app
+ * keeps working through an outage on the remembered role (rules: staff-cache.ts).
  */
 function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
   return Promise.race([work, new Promise<T>((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))]);
@@ -31,12 +30,6 @@ function modelOfBranding(branding: unknown): string | undefined {
 /** The cloud-signed roles to keep beside the remembered person; the last one when a new one can't be fetched. */
 async function freshGrant(): Promise<StaffGrant | null> {
   try { return await withTimeout(getStaffGrant(), 8000); } catch { return storedGrant(); }
-}
-
-/** Whether this window's app may open on the remembered sign-in before the cloud answers (POS Billdesk only). */
-function offlineStartAllowed(cached: SignedInStaff): boolean {
-  const app = appFromLocation(window.location.pathname, window.location.search) ?? getChosenApp() ?? appsFor(cached.login ?? null, cached.role)[0] ?? "pos";
-  return opensWithoutCloud(app);
 }
 
 async function resolveStaff(id: string, email: string): Promise<SignedInStaff> {
@@ -73,7 +66,7 @@ async function resolveStaff(id: string, email: string): Promise<SignedInStaff> {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SignedInStaff | null>(null);
   const [loading, setLoading] = useState(true);
-  // POS Manager or Waiter Pro opened with a remembered sign-in the cloud has not confirmed yet.
+  // The app was opened and the cloud has not confirmed the sign-in yet.
   const [needsInternet, setNeedsInternet] = useState(false);
   // Whether the cloud has confirmed this sign-in since the app opened, and when it last did.
   const confirmed = useRef(false);
@@ -87,8 +80,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const session = data.session;
     if (!session) { confirmed.current = false; setNeedsInternet(false); setUser(null); setLoading(false); return; }
     const cached = readCachedStaff(session.user.id);
-    // Only POS Billdesk opens before the cloud answers; the other apps wait for it.
-    const held = !!cached && !confirmed.current && !offlineStartAllowed(cached);
+    // Nothing opens before the cloud answers; an app it already confirmed carries on through an outage.
+    const held = !mayOpen(confirmed.current);
     if (cached && !held) { keep(cached); setLoading(false); }
     try {
       const fresh = await withTimeout(resolveStaff(session.user.id, session.user.email ?? ""), 8000);
@@ -101,7 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
       writeCachedStaff(fresh, await freshGrant());
     } catch {
-      // Held apps stay on the loading screen (nothing redirects) with a note that they need the internet.
+      // A held app stays on the loading screen (nothing redirects) with a note that they need the internet.
       if (held) { setNeedsInternet(true); return; }
       // Offline or slow: keep the remembered role (re-checked until the cloud answers, see below).
       // A first sign-in on a new device needs the internet once. A screen already open is left alone.
@@ -135,7 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // A fresh sign-in: hold staff screens on "loading" until we know who this is,
       // so they never mistake "signing in" for "signed out" and bounce back to the login page.
       const cached = readCachedStaff(session.user.id);
-      const held = !!cached && !confirmed.current && !offlineStartAllowed(cached);
+      const held = !mayOpen(confirmed.current);
       if (event === "SIGNED_IN" && active) { if (cached && !held) setUser(cached); else setLoading(true); }
       void resolveStaff(session.user.id, session.user.email ?? "").then(async (resolved) => {
         if (membershipWithdrawn(cached, resolved)) await clearAfterWithdrawal();
@@ -159,11 +152,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider value={{ user, loading, refresh: load }}>
       {children}
-      {needsInternet && loading ? (
+      {needsInternet && loading && !isPublicPath(window.location.pathname) ? (
         <div role="alert" className="fixed inset-0 z-[200] grid place-items-center bg-background p-6 text-center text-foreground">
           <div className="max-w-sm space-y-3">
-            <h1 className="text-2xl">This screen needs the internet to open</h1>
-            <p className="text-sm text-muted-foreground">We couldn't reach the cloud to check this sign-in. It opens by itself when the connection is back. Only POS Billdesk opens without the internet.</p>
+            <h1 className="text-2xl">Connect to the internet to open</h1>
+            <p className="text-sm text-muted-foreground">We couldn't reach the cloud to check this sign-in. It opens by itself when the connection is back. Bills saved on this device are safe, and a counter that is already open keeps billing without the internet.</p>
             <button type="button" className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground" onClick={() => { void load().catch(() => undefined); }}>Try again</button>
           </div>
         </div>

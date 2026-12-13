@@ -1,11 +1,12 @@
 /**
- * The signed-in person remembered on this device, so the app opens at once and keeps working
+ * The signed-in person remembered on this device, so an open app keeps working
  * through an outage. Three rules keep that from being a way around access control:
  *  - roles come only from the cloud-signed grant stored beside the person (staff-grant.ts); a
  *    role edited in the browser's storage, or a copy with no grant, is not used;
  *  - a grant is trusted for GRANT_DAYS after the cloud issued it;
- *  - only POS Billdesk opens on a remembered sign-in before the cloud confirms it (it is the one
- *    app that bills offline); POS Manager and Waiter Pro wait for the cloud's answer;
+ *  - no app opens on a remembered sign-in: every opening waits for the cloud to confirm it
+ *    (owner, 13 Dec 2026). The remembered copy only carries an app that is ALREADY open and
+ *    confirmed through an outage, so an open counter keeps billing offline;
  *  - when the cloud says the person no longer belongs to any restaurant, the device's copy of
  *    the restaurant's data is cleared (unless something on it is still waiting for the cloud).
  */
@@ -58,9 +59,9 @@ export function recheckDue(confirmed: boolean, sinceConfirmedMs: number, online:
   return !confirmed || sinceConfirmedMs >= RECHECK_CONFIRMED_MS;
 }
 
-/** Pure (tested): whether this app may open on the remembered sign-in before the cloud confirms it. */
-export function opensWithoutCloud(app: "manager" | "pos" | "waiter"): boolean {
-  return app === "pos";
+/** Pure (tested): whether an app may show staff screens. Never before the cloud confirmed this window's sign-in. */
+export function mayOpen(confirmedThisWindow: boolean): boolean {
+  return confirmedThisWindow;
 }
 
 export function readCachedStaff(id: string): SignedInStaff | null {
