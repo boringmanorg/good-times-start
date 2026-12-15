@@ -211,5 +211,5 @@
 - [x] Remembered sign-in lasts 3 days without the cloud (was 7); an open app re-checks it every minute until the cloud answers, then every 30 min; a removed login clears the device.
 - [x] POS Manager and Waiter Pro no longer open on a remembered sign-in until the cloud confirms it; only POS Billdesk opens offline (owner's rule: only Billdesk bills offline). Accepted remainder: a removed login at a Billdesk counter kept offline, up to 3 days.
 - [x] Roles on the device come only from a cloud-signed grant; an edited role is rejected.
-- [x] 13 Dec 2026 (owner: "Require online check"): no app, POS Billdesk included, opens until the cloud confirms the sign-in; a counter already open keeps billing offline. Supersedes the line above about Billdesk opening offline.
-- [ ] Not yet checked with a real sign-in on a counter (needs a staff password); verify offline start after publishing.
+- [x] 15 Dec 2026 (owner: "Never log out devices automatically"): supersedes the 13 Dec online-opening rule and all earlier grant-expiry rules. Every approved app reopens offline indefinitely; only explicit sign-out or cloud-confirmed admin termination forgets it. Deliberate sign-out is local to the device and works offline.
+- [ ] Not yet checked with a real sign-in on a counter (needs a staff password); verify offline reopening and manual sign-out after publishing.

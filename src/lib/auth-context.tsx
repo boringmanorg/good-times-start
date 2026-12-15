@@ -3,15 +3,15 @@ import { supabase } from "@/lib/supabase-app";
 import { loginForEmail, type LoginRow } from "./staff-login-logic";
 import { AuthContext, type Membership, type SignedInStaff } from "./staff";
 import { chosenOutlet, pickActive } from "./active-outlet";
-import { clearAfterWithdrawal, mayOpen, membershipWithdrawn, readCachedStaff, recheckDue, storedGrant, writeCachedStaff } from "./staff-cache";
-import { isPublicPath } from "./public-paths";
+import { clearAfterWithdrawal, membershipWithdrawn, readCachedStaff, readRememberedStaff, recheckDue, storedGrant, writeCachedStaff } from "./staff-cache";
 import { getStaffGrant } from "./staff-grant.functions";
 import type { StaffGrant } from "./staff-grant";
+import { markStaffSignIn, signOutStaff, staffSignOutRequested, STAFF_SIGNED_OUT_EVENT } from "./staff-session";
 
 /*
- * No staff app opens until the cloud has confirmed the sign-in in this window: a login removed
- * while the device was shut cannot reopen the bills saved on it. Once confirmed, the open app
- * keeps working through an outage on the remembered role (rules: staff-cache.ts).
+ * An approved device stays signed in and reopens offline with no time limit. Only an explicit
+ * Sign out or an admin termination confirmed by the cloud forgets it; an expired connection
+ * session, a failed refresh and a lost network never do. Saved bills remain on the device.
  */
 function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
   return Promise.race([work, new Promise<T>((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))]);
@@ -66,8 +66,6 @@ async function resolveStaff(id: string, email: string): Promise<SignedInStaff> {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SignedInStaff | null>(null);
   const [loading, setLoading] = useState(true);
-  // The app was opened and the cloud has not confirmed the sign-in yet.
-  const [needsInternet, setNeedsInternet] = useState(false);
   // Whether the cloud has confirmed this sign-in since the app opened, and when it last did.
   const confirmed = useRef(false);
   const confirmedAt = useRef(0);
@@ -78,42 +76,58 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // The session is stored on the device: no network needed to know who's signed in.
     const { data } = await supabase.auth.getSession();
     const session = data.session;
-    if (!session) { confirmed.current = false; setNeedsInternet(false); setUser(null); setLoading(false); return; }
+    if (!session) {
+      confirmed.current = false;
+      // A connection session can expire by itself. Only a deliberate sign-out forgets the grant.
+      const remembered = staffSignOutRequested() ? null : readRememberedStaff();
+      if (!remembered && staffSignOutRequested()) writeCachedStaff(null);
+      setUser(remembered);
+      setLoading(false);
+      return;
+    }
+    markStaffSignIn();
     const cached = readCachedStaff(session.user.id);
-    // Nothing opens before the cloud answers; an app it already confirmed carries on through an outage.
-    const held = !mayOpen(confirmed.current);
-    if (cached && !held) { keep(cached); setLoading(false); }
+    // Approved devices open immediately, including offline; the membership re-check runs when online.
+    if (cached) { keep(cached); setLoading(false); }
     try {
       const fresh = await withTimeout(resolveStaff(session.user.id, session.user.email ?? ""), 8000);
-      // The cloud says this person no longer belongs anywhere: the restaurant's data leaves the device.
-      if (membershipWithdrawn(cached, fresh)) await clearAfterWithdrawal();
+      if (staffSignOutRequested()) { setUser(null); setLoading(false); return; }
+      // Admin termination is one of the only two ways this remembered sign-in can end.
+      if (membershipWithdrawn(cached, fresh)) {
+        await clearAfterWithdrawal();
+        await signOutStaff();
+        setUser(null);
+        setLoading(false);
+        return;
+      }
       confirmed.current = true;
       confirmedAt.current = Date.now();
-      setNeedsInternet(false);
       keep(fresh);
       setLoading(false);
-      writeCachedStaff(fresh, await freshGrant());
+      const grant = await freshGrant();
+      if (!staffSignOutRequested()) writeCachedStaff(fresh, grant);
     } catch {
-      // A held app stays on the loading screen (nothing redirects) with a note that they need the internet.
-      if (held) { setNeedsInternet(true); return; }
-      // Offline or slow: keep the remembered role (re-checked until the cloud answers, see below).
-      // A first sign-in on a new device needs the internet once. A screen already open is left alone.
+      // Offline, expired or slow: keep the remembered role. A failed check never signs out.
       if (!cached) setUser((u) => u ?? { id: session.user.id, email: session.user.email ?? "", displayName: session.user.email?.split("@")[0] ?? "Staff", role: "unknown", restaurantId: null, restaurantName: "", memberships: [], login: loginForEmail(session.user.email), loginRow: null });
     }
     setLoading(false);
   }, [keep]);
 
-  // A remembered sign-in the cloud could not confirm is asked about again every minute and the
-  // moment the connection returns, so a removed login loses the device's data as soon as the cloud
-  // can be reached; a confirmed one is asked again every half hour while the app stays open.
+  // Ask the cloud again on reconnect and periodically while online so admin termination takes effect.
   useEffect(() => {
     const check = () => {
       if (recheckDue(confirmed.current, Date.now() - confirmedAt.current, typeof navigator === "undefined" || navigator.onLine !== false)) void load().catch(() => undefined);
     };
     const back = () => { void load().catch(() => undefined); };
+    const signedOut = () => { confirmed.current = false; setUser(null); setLoading(false); };
     const timer = window.setInterval(check, 60_000);
     window.addEventListener("online", back);
-    return () => { window.clearInterval(timer); window.removeEventListener("online", back); };
+    window.addEventListener(STAFF_SIGNED_OUT_EVENT, signedOut);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("online", back);
+      window.removeEventListener(STAFF_SIGNED_OUT_EVENT, signedOut);
+    };
   }, [load]);
 
   useEffect(() => {
@@ -121,26 +135,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!(["SIGNED_IN", "SIGNED_OUT", "USER_UPDATED"] as string[]).includes(event)) return;
       if (!session?.user) {
-        writeCachedStaff(null);
-        if (active) setUser(null);
+        const remembered = staffSignOutRequested() ? null : readRememberedStaff();
+        if (!remembered && staffSignOutRequested()) writeCachedStaff(null);
+        if (active) { setUser(remembered); setLoading(false); }
         return;
       }
-      // A fresh sign-in: hold staff screens on "loading" until we know who this is,
-      // so they never mistake "signing in" for "signed out" and bounce back to the login page.
+      markStaffSignIn();
+      // A fresh sign-in: show its remembered role at once, then confirm membership in the cloud.
       const cached = readCachedStaff(session.user.id);
-      const held = !mayOpen(confirmed.current);
-      if (event === "SIGNED_IN" && active) { if (cached && !held) setUser(cached); else setLoading(true); }
+      if (event === "SIGNED_IN" && active) { if (cached) setUser(cached); else setLoading(true); }
       void resolveStaff(session.user.id, session.user.email ?? "").then(async (resolved) => {
-        if (membershipWithdrawn(cached, resolved)) await clearAfterWithdrawal();
+        if (staffSignOutRequested()) { if (active) setUser(null); return; }
+        if (membershipWithdrawn(cached, resolved)) {
+          await clearAfterWithdrawal();
+          await signOutStaff();
+          if (active) setUser(null);
+          return;
+        }
         confirmed.current = true;
         confirmedAt.current = Date.now();
-        void freshGrant().then((grant) => writeCachedStaff(resolved, grant));
-        if (active) { setNeedsInternet(false); setUser(resolved); }
+        void freshGrant().then((grant) => { if (!staffSignOutRequested()) writeCachedStaff(resolved, grant); });
+        if (active) setUser(resolved);
       }).catch(() => {
-        if (held) { if (active) setNeedsInternet(true); return; }
-        // Offline: keep what we have, or a minimal signed-in person.
+        // Offline: keep what we have, or a minimal signed-in person. Never turn this into sign-out.
         if (active && !cached) setUser((u) => u ?? { id: session.user.id, email: session.user.email ?? "", displayName: session.user.email?.split("@")[0] ?? "Staff", role: "unknown", restaurantId: null, restaurantName: "", memberships: [], login: loginForEmail(session.user.email), loginRow: null });
-      }).finally(() => { if (active && !(held && !confirmed.current)) setLoading(false); });
+      }).finally(() => { if (active) setLoading(false); });
     });
     void load().catch(() => { if (active) setLoading(false); });
     return () => {
@@ -149,18 +168,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [load]);
 
-  return (
-    <AuthContext.Provider value={{ user, loading, refresh: load }}>
-      {children}
-      {needsInternet && loading && !isPublicPath(window.location.pathname) ? (
-        <div role="alert" className="fixed inset-0 z-[200] grid place-items-center bg-background p-6 text-center text-foreground">
-          <div className="max-w-sm space-y-3">
-            <h1 className="text-2xl">Connect to the internet to open</h1>
-            <p className="text-sm text-muted-foreground">We couldn't reach the cloud to check this sign-in. It opens by itself when the connection is back. Bills saved on this device are safe, and a counter that is already open keeps billing without the internet.</p>
-            <button type="button" className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground" onClick={() => { void load().catch(() => undefined); }}>Try again</button>
-          </div>
-        </div>
-      ) : null}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={{ user, loading, refresh: load }}>{children}</AuthContext.Provider>;
 }

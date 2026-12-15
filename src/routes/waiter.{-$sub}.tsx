@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { ArrowLeft, ArrowRightLeft, Bell, Check, ChefHat, Combine, LogOut, Minus, Plus, Printer, Search, Users, WifiOff } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/lib/supabase-app";
+import { signOutStaff } from "@/lib/staff-session";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { VegMark } from "@/components/VegMark";
@@ -100,7 +100,7 @@ function WaiterApp() {
     if (!(await safeToSignOut(user?.restaurantId))) return;
     await queryClient.cancelQueries();
     queryClient.clear();
-    await supabase.auth.signOut();
+    await signOutStaff();
     await navigate({ to: signInPath(), replace: true });
   };
 

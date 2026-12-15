@@ -48,7 +48,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ROLE_LABELS, isAdmin, useStaff } from "@/lib/staff";
 import { productById, productOf } from "@/lib/products";
-import { supabase } from "@/lib/supabase-app";
+import { signOutStaff } from "@/lib/staff-session";
 import {
   requeueHeldRecords,
   clearSyncNotice,
@@ -318,7 +318,7 @@ export function SyncChip({ statusOnly = false }: { statusOnly?: boolean } = {}) 
     if (!(await safeToSignOut(staff?.restaurantId))) return;
     await queryClient.cancelQueries();
     queryClient.clear();
-    await supabase.auth.signOut();
+    await signOutStaff();
     await navigate({ to: signInPath(), replace: true });
   };
 
@@ -532,7 +532,7 @@ function AccessBlocked({ problem, own }: { problem: string; own: AppKind | null 
     if (!(await safeToSignOut(user?.restaurantId))) return;
     await queryClient.cancelQueries();
     queryClient.clear();
-    await supabase.auth.signOut();
+    await signOutStaff();
     await navigate({ to: signInPath(), replace: true });
   };
   return (

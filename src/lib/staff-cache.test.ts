@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { mayOpen, membershipWithdrawn, recheckDue, RECHECK_CONFIRMED_MS, staffFromCache } from "./staff-cache";
-import { GRANT_DAYS, GRANT_PUBLIC_KEY, rolesFromGrant } from "./staff-grant";
+import { membershipWithdrawn, recheckDue, rememberedStaff, RECHECK_CONFIRMED_MS, staffFromCache } from "./staff-cache";
+import { GRANT_PUBLIC_KEY, rolesFromGrant } from "./staff-grant";
 import { grantPublicKey, signGrantWith } from "./staff-grant.server";
 import type { SignedInStaff } from "./staff";
 
@@ -34,9 +34,8 @@ describe("remembered sign-in", () => {
   it("is refused for a restaurant the grant does not name", () => {
     expect(read(saved({ restaurantId: "r2" }))).toBeNull();
   });
-  it("lapses once the cloud has not confirmed it for longer than the allowance", () => {
-    expect(read(saved({}, grant(now - (GRANT_DAYS - 1) * DAY)))?.role).toBe("cashier");
-    expect(read(saved({}, grant(now - GRANT_DAYS * DAY - 1)))).toBeNull();
+  it("never lapses with age, but still refuses a grant from the future", () => {
+    expect(read(saved({}, grant(now - 3650 * DAY)))?.role).toBe("cashier");
     expect(read(saved({}, grant(now + DAY)))).toBeNull();
   });
   it("belongs to one person only and never returns the grant as part of the person", () => {
@@ -46,6 +45,11 @@ describe("remembered sign-in", () => {
   });
   it("accepts only real roles", () => {
     expect(rolesFromGrant(grant(now, { r1: "superuser" }), "u1", now, KEY)).toEqual({});
+  });
+  it("reopens an approved device from its remembered identity without a connection session", () => {
+    expect(rememberedStaff(saved({}, grant(now - 3650 * DAY)), now, KEY)?.id).toBe("u1");
+    expect(rememberedStaff(saved({}, null), now, KEY)).toBeNull();
+    expect(rememberedStaff("not json", now, KEY)).toBeNull();
   });
 });
 
@@ -69,17 +73,5 @@ describe("asking the cloud again about a remembered sign-in", () => {
   });
   it("does not ask while the device is offline", () => {
     expect(recheckDue(false, 0, false)).toBe(false);
-  });
-  it("trusts a remembered sign-in for 3 days without the cloud", () => {
-    expect(GRANT_DAYS).toBe(3);
-  });
-});
-
-describe("opening before the cloud confirms the sign-in", () => {
-  it("is never allowed, for any app", () => {
-    expect(mayOpen(false)).toBe(false);
-  });
-  it("an app the cloud confirmed in this window stays open", () => {
-    expect(mayOpen(true)).toBe(true);
   });
 });

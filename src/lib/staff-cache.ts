@@ -1,12 +1,10 @@
 /**
- * The signed-in person remembered on this device, so an open app keeps working
- * through an outage. Three rules keep that from being a way around access control:
+ * The signed-in person remembered on this approved device.
  *  - roles come only from the cloud-signed grant stored beside the person (staff-grant.ts); a
  *    role edited in the browser's storage, or a copy with no grant, is not used;
- *  - a grant is trusted for GRANT_DAYS after the cloud issued it;
- *  - no app opens on a remembered sign-in: every opening waits for the cloud to confirm it
- *    (owner, 13 Dec 2026). The remembered copy only carries an app that is ALREADY open and
- *    confirmed through an outage, so an open counter keeps billing offline;
+ *  - the grant has no time or connection expiry: an approved device reopens offline indefinitely
+ *    (owner, 15 Dec 2026), until the admin terminates access or the user explicitly signs out;
+ *  - while online, the app re-checks membership so an admin termination ends access;
  *  - when the cloud says the person no longer belongs to any restaurant, the device's copy of
  *    the restaurant's data is cleared (unless something on it is still waiting for the cloud).
  */
@@ -35,6 +33,15 @@ export function staffFromCache(raw: string | null, id: string, now: number, publ
   return { ...rest, role: role as SignedInStaff["role"], memberships } as SignedInStaff;
 }
 
+/** Pure (tested): reopen the approved device even if its connection session expired while offline. */
+export function rememberedStaff(raw: string | null, now: number, publicKey = GRANT_PUBLIC_KEY): SignedInStaff | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as { id?: unknown };
+    return typeof parsed.id === "string" ? staffFromCache(raw, parsed.id, now, publicKey) : null;
+  } catch { return null; }
+}
+
 /** The grant stored on this device, whatever its state (re-used when a fresh one can't be fetched). */
 export function storedGrant(): StaffGrant | null {
   try {
@@ -59,13 +66,12 @@ export function recheckDue(confirmed: boolean, sinceConfirmedMs: number, online:
   return !confirmed || sinceConfirmedMs >= RECHECK_CONFIRMED_MS;
 }
 
-/** Pure (tested): whether an app may show staff screens. Never before the cloud confirmed this window's sign-in. */
-export function mayOpen(confirmedThisWindow: boolean): boolean {
-  return confirmedThisWindow;
-}
-
 export function readCachedStaff(id: string): SignedInStaff | null {
   try { return staffFromCache(window.localStorage.getItem(STAFF_CACHE), id, Date.now()); } catch { return null; }
+}
+
+export function readRememberedStaff(): SignedInStaff | null {
+  try { return rememberedStaff(window.localStorage.getItem(STAFF_CACHE), Date.now()); } catch { return null; }
 }
 
 /** Call only with what the cloud just confirmed (or null to forget). Without a grant it can't be read back. */

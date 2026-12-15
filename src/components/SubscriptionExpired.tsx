@@ -2,7 +2,7 @@ import { LogOut, MessageCircle, PauseCircle } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/lib/supabase-app";
+import { signOutStaff } from "@/lib/staff-session";
 import { subscriptionText, whatsappLink, type Entitlements } from "@/lib/plans";
 import logo from "@/assets/logo.png";
 import { signInPath } from "@/lib/login-doors";
@@ -20,7 +20,7 @@ export function SubscriptionExpired({ plan, admin, restaurantName }: { plan: Ent
   const paused = plan.status === "suspended";
   const signOut = async () => {
     await queryClient.cancelQueries(); queryClient.clear();
-    await supabase.auth.signOut();
+    await signOutStaff();
     await navigate({ to: signInPath(), replace: true });
   };
   return (

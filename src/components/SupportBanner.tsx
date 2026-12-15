@@ -2,7 +2,7 @@ import { useState } from "react";
 import { LifeBuoy, LogOut } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { supabase } from "@/lib/supabase-app";
+import { signOutStaff } from "@/lib/staff-session";
 import { getDb, resetDevice } from "@/lib/db";
 import { supportBannerText } from "@/lib/support-logic";
 import { clearSupport, currentSupport } from "@/lib/support-session";
@@ -25,7 +25,7 @@ export function SupportBanner() {
       if (waiting > 0) { toast.error(`${waiting} change${waiting === 1 ? " is" : "s are"} still on the way to the cloud. Wait a moment (or Sync now), then end support.`); return; }
       await queryClient.cancelQueries();
       queryClient.clear();
-      await supabase.auth.signOut();
+      await signOutStaff();
       await resetDevice();
       clearSupport();
       window.location.replace(signInPath());

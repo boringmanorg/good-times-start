@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { LayoutDashboard, Store, Tablet } from "lucide-react";
 import { supabase } from "@/lib/supabase-app";
+import { signOutStaff } from "@/lib/staff-session";
 import { Button } from "@/components/ui/button";
 import { setAppMode, syncAppModeFromUrl, useChosenApp } from "@/lib/app-mode";
 import { useStaff } from "@/lib/staff";
@@ -94,14 +95,14 @@ export function SignInScreen({ door }: { door: Door }) {
       // Each product has its own door: a restaurant login can't open the property app, and back.
       const outlets = await outletsOf(result.data.user.id).catch(() => null);
       const wrong = outlets ? wrongDoorMessage(door, outlets.map((o) => o.product)) : null;
-      if (wrong) { await supabase.auth.signOut(); setMessage(wrong); return; }
+      if (wrong) { await signOutStaff(); setMessage(wrong); return; }
       // This device may still hold another outlet's copy (e.g. the preview after TAB Bistro): clear it if safe.
       const blocked = outlets?.length ? await freeDeviceFor(outlets.map((o) => o.id)) : null;
-      if (blocked) { await supabase.auth.signOut(); setMessage(blocked); return; }
+      if (blocked) { await signOutStaff(); setMessage(blocked); return; }
       const internal = loginForEmail(email);
       const own = appsFor(internal, null);
       if (app && internal && !own.includes(app)) {
-        await supabase.auth.signOut();
+        await signOutStaff();
         setMessage(`${LOGINS[internal].label} uses ${nameOf(own[0] as AppKind).name}, not ${nameOf(app).name}.`);
         return;
       }
@@ -123,7 +124,7 @@ export function SignInScreen({ door }: { door: Door }) {
   const otherLinks = <>{others.map((d, i) => <span key={d.product}>{i ? " · " : ""}<a className="underline" href={d.path}>{d.name} sign-in</a></span>)}</>;
   const signOutHere = async () => {
     setBusy(true);
-    try { await supabase.auth.signOut(); } finally { window.location.replace(info.path); }
+    try { await signOutStaff(); } finally { window.location.replace(info.path); }
   };
   return (
     <main className={"grid min-h-screen bg-background lg:grid-cols-[1fr_minmax(26rem,34rem)]"}>
