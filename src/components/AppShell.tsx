@@ -76,6 +76,7 @@ import { isLovablePreview } from "@/lib/preview-host";
 import { isSupportSession } from "@/lib/support-session";
 import { SupportBanner } from "./SupportBanner";
 import { LaunchSplash, XtsyLoader } from "./LaunchSplash";
+import { launchPlaysOn } from "@/lib/launch-logic";
 import { CloudStuckNotice } from "./CloudStuckNotice";
 import {
   APP_DEVICES,
@@ -581,6 +582,7 @@ export function PersistentFrame({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const framed = isFramedPath(pathname);
   const staffApp = framed || pathname === "/waiter";
+  const showLaunch = staffApp && launchPlaysOn(pathname);
   const app = useAppMode(user);
   useEffect(() => {
     syncAppModeFromUrl();
@@ -611,7 +613,7 @@ export function PersistentFrame({ children }: { children: ReactNode }) {
   if (staffApp && (loading || !user)) {
     return (
       <>
-        {staffApp ? <LaunchSplash /> : null}
+        {showLaunch ? <LaunchSplash /> : null}
         <XtsyLoader />
       </>
     );
@@ -697,7 +699,7 @@ export function PersistentFrame({ children }: { children: ReactNode }) {
   }
   const gates = staffApp ? (
     <>
-      <LaunchSplash />
+      {showLaunch ? <LaunchSplash /> : null}
       <CloudStuckNotice />
       <SupportBanner />
       <PolicySync />

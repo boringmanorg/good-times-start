@@ -6,6 +6,11 @@ export function shouldPlayLaunch(seen: string | null): boolean {
   return !seen;
 }
 
+/** Tables is the counter's working screen: never cover its first floor paint with the brand intro. */
+export function launchPlaysOn(pathname: string): boolean {
+  return pathname !== "/tables";
+}
+
 /**
  * How far into the launch we are when the splash mounts again (the loading screen hands over
  * to the app mid-animation): the new copy carries on from there instead of starting over.
