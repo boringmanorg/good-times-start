@@ -12,7 +12,6 @@ import { lazy, Suspense, useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { AuthProvider } from "@/lib/auth-context";
 import { isPublicPath } from "@/lib/public-paths";
 import { homeLinkFor, zoneOf } from "@/lib/site-boundary";
 
@@ -24,6 +23,8 @@ function useHomeLink() {
 
 /** The staff layer (sync, printing, the POS frame) as its own chunk: public pages never download it. */
 const StaffLayer = lazy(() => import("@/components/StaffLayer"));
+/** Guest pages keep sign-in context without putting staff auth and cryptography in the shared entry. */
+const PublicAuthLayer = lazy(() => import("@/components/PublicAuthLayer"));
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
@@ -184,7 +185,17 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <Toaster position="top-center" richColors closeButton />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      {websitePage ? <Outlet /> : publicPage ? <AuthProvider><Outlet /></AuthProvider> : <Suspense fallback={null}><StaffLayer><Outlet /></StaffLayer></Suspense>}
+      {websitePage ? (
+        <Outlet />
+      ) : publicPage ? (
+        <Suspense fallback={null}>
+          <PublicAuthLayer><Outlet /></PublicAuthLayer>
+        </Suspense>
+      ) : (
+        <Suspense fallback={null}>
+          <StaffLayer><Outlet /></StaffLayer>
+        </Suspense>
+      )}
     </QueryClientProvider>
   );
 }

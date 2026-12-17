@@ -36,7 +36,19 @@ import {
   type RecordKind,
 } from "@/lib/sync-core";
 import type { InventoryItem, Kot, Order } from "@/lib/types";
+import { saveSyncError, setLiveStatus } from "@/lib/sync-status";
 import { repairedSettlementPayments } from "./payment-logic";
+
+// Backwards-compatible exports for existing sync consumers and tests. New shell code imports
+// these lightweight helpers from sync-status directly, without loading the sync engine.
+export {
+  clearSyncNotice,
+  describeNotice,
+  getLiveStatus,
+  getSyncSnapshot,
+  onLiveStatus,
+  saveSyncError,
+} from "@/lib/sync-status";
 import {
   baseKey,
   buildUnits,
@@ -1082,26 +1094,6 @@ export function syncCloudData(restaurantId: string): Promise<void> {
   return inFlight;
 }
 
-/* ---------- live connection status, for the sync chip ---------- */
-
-export type LiveStatus = "connecting" | "live" | "reconnecting" | "off";
-let liveStatus: LiveStatus = "off";
-const liveListeners = new Set<() => void>();
-function setLiveStatus(next: LiveStatus) {
-  if (next === liveStatus) return;
-  liveStatus = next;
-  for (const l of liveListeners) l();
-}
-export function getLiveStatus(): LiveStatus {
-  return liveStatus;
-}
-export function onLiveStatus(listener: () => void): () => void {
-  liveListeners.add(listener);
-  return () => {
-    liveListeners.delete(listener);
-  };
-}
-
 /**
  * Keeps this device in step with the restaurant. Syncs on start; within two
  * seconds of local edits (however busy the counter is); within a quarter
@@ -1235,54 +1227,6 @@ export async function applyLocalStockSale(
   if (ref) await recordSaleConsumption(soldLines, ref);
 }
 
-export async function getSyncSnapshot() {
-  const db = getDb();
-  const [total, pendingOrders, lastSync, error, notice] = await Promise.all([
-    db.outbox.count(),
-    db.outbox.where("kind").equals("order").count(),
-    db.meta.get("lastSyncAt"),
-    db.meta.get("syncError"),
-    db.meta.get("syncNotice"),
-  ]);
-  return {
-    pendingOrders,
-    pendingStock: total - pendingOrders,
-    lastSyncAt: typeof lastSync?.value === "number" ? lastSync.value : null,
-    error: typeof error?.value === "string" ? error.value : "",
-    notice: describeNotice(notice?.value),
-  };
-}
-
-const KIND_WORDS: Record<string, string> = {
-  settings: "restaurant details",
-  menu: "menu",
-  material: "purchase items",
-  supplier: "suppliers",
-  order: "settled bills",
-};
-
-/** Plain words for changes the cloud refused and this device put back. */
-export function describeNotice(value: unknown): string {
-  if (typeof value !== "string") return "";
-  try {
-    const n = JSON.parse(value) as { count?: number; kinds?: string[]; prelaunch?: number };
-    const parts: string[] = [];
-    if (n.prelaunch)
-      parts.push(
-        `${n.prelaunch} test record${n.prelaunch === 1 ? "" : "s"} from before launch (old bills or kitchen tickets) ${n.prelaunch === 1 ? "was" : "were"} removed from this device. They are not part of the restaurant's books.`,
-      );
-    if (n.count) {
-      const what = (n.kinds ?? []).map((k) => KIND_WORDS[k] ?? k).join(", ");
-      parts.push(
-        `${n.count} change${n.count === 1 ? "" : "s"} to ${what || "records"} ${n.count === 1 ? "was" : "were"} undone: only the owner or a manager can make ${n.count === 1 ? "it" : "them"}.`,
-      );
-    }
-    return parts.length ? `${parts.join(" ")} Everything else synced normally.` : "";
-  } catch {
-    return "";
-  }
-}
-
 /* Bills and kitchen tickets the cloud refused stay on this device and are re-sent on Retry/reconnect. */
 const HELD_KEY = "heldRecords";
 async function readHeld(): Promise<[RecordKind, string][]> {
@@ -1308,21 +1252,4 @@ export async function requeueHeldRecords(): Promise<number> {
   await getDb().meta.delete(HELD_KEY);
   await markDirty(...held);
   return held.length;
-}
-
-export async function clearSyncNotice() {
-  await getDb().meta.delete("syncNotice");
-}
-
-export async function saveSyncError(error: unknown) {
-  const message =
-    error instanceof Error
-      ? error.message
-      : typeof error === "object" &&
-          error !== null &&
-          "message" in error &&
-          typeof (error as { message: unknown }).message === "string"
-        ? (error as { message: string }).message
-        : "Sync could not be completed.";
-  await getDb().meta.put({ key: "syncError", value: message.slice(0, 500) });
 }

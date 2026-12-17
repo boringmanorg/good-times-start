@@ -1,5 +1,11 @@
 # POS expansion
 
+## Staff startup: faster Tables without weakening offline billing — 17 Dec 2026
+- [x] Baseline: published Tables cold load LCP 1.48 s, FCP 0.69 s; main JavaScript ~249 KB and app shell ~82 KB transferred. Local comparison load: LCP 1.96 s.
+- [x] Kept auth, IndexedDB billing, durable drafts/outbox, numbering and printing behavior unchanged; guest/admin tools now load outside the eager shell, public auth outside the shared entry, and the cloud sync engine just after the frame with reconnect retry.
+- [x] All 951 tests pass. A real local UI flow sent KOT/0101 for a ₹60 running bill with the device offline; reopening still offline retained the bill, KOT and five queued changes. Deliberate offline sign-out returned to /restaurantpos and cleared the remembered login. Guest QR menu still loads with no page errors.
+- [x] One matching local cold-load comparison: Tables LCP 1.96 s → 1.20 s (39% faster); shared development entry 407.5 KB → 345.1 KB (15% smaller); measured long-task time 427 ms → 219 ms. Production bundle sizes and visitor LCP need a later publish and fresh readings.
+
 ## Two selected security findings — 11 Dec 2026
 - [x] Move TAB Bistro recipes and ingredient costs to server-only data; both import paths require confirmed TAB Bistro owner/manager membership.
 

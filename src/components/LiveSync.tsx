@@ -1,12 +1,12 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { REMOTE_SYNC_EVENT } from "@/lib/terminal-signal";
 import { useStaff } from "@/lib/staff";
-import { startLiveSync } from "@/lib/cloud-sync";
 import { prepareOfflineNumbers } from "@/lib/restaurant-numbering";
-import { PurchaseAlerts } from "@/components/PurchaseAlerts";
-import { BookingAlerts } from "./BookingAlerts";
 import { allowAppWorker } from "@/lib/app-install-logic";
+
+const BookingAlerts = lazy(() => import("./BookingAlerts").then((m) => ({ default: m.BookingAlerts })));
+const PurchaseAlerts = lazy(() => import("@/components/PurchaseAlerts").then((m) => ({ default: m.PurchaseAlerts })));
 
 /**
  * Runs once at the app root (not per page) so the realtime channel and sync
@@ -20,7 +20,29 @@ export function LiveSync() {
     if (!restaurantId) return;
     // Ask the browser never to clear this device's saved bills/KOTs when storage runs low.
     void navigator.storage?.persist?.().catch(() => false);
-    return startLiveSync(restaurantId);
+    let stopped = false;
+    let loading = false;
+    let stop: (() => void) | undefined;
+    const start = () => {
+      if (stopped || stop || loading) return;
+      loading = true;
+      void import("@/lib/cloud-sync")
+        .then((m) => {
+          if (!stopped) stop = m.startLiveSync(restaurantId);
+        })
+        .catch(() => {
+          // A cold offline reopen may not have this new chunk cached yet. Local billing
+          // and its outbox still work; the online event retries the sync engine.
+        })
+        .finally(() => { loading = false; });
+    };
+    start();
+    window.addEventListener("online", start);
+    return () => {
+      stopped = true;
+      stop?.();
+      window.removeEventListener("online", start);
+    };
   }, [restaurantId]);
   const queryClient = useQueryClient();
   // Sync now on another terminal also refreshes Bookings and QR requests here (they live outside the record sync).
@@ -43,5 +65,5 @@ export function LiveSync() {
     const timer = window.setInterval(refill, 60_000);
     return () => { window.removeEventListener("online", refill); window.clearInterval(timer); };
   }, [restaurantId, preparesNumbers]);
-  return <><BookingAlerts /><PurchaseAlerts /></>;
+  return <Suspense fallback={null}><BookingAlerts /><PurchaseAlerts /></Suspense>;
 }

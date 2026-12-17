@@ -4,7 +4,6 @@ import { AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
-import { resolveSyncConflict } from "@/lib/cloud-sync";
 import { parseConflicts } from "@/lib/record-versions";
 
 /**
@@ -21,6 +20,7 @@ export function SyncConflictAlert() {
   const decide = async (key: string, choice: "mine" | "cloud") => {
     setBusy(key);
     try {
+      const { resolveSyncConflict } = await import("@/lib/cloud-sync");
       await resolveSyncConflict(key, choice);
       toast.success(choice === "mine" ? "Your changes will be sent on the next sync" : "Updated to the latest copy");
     } catch (error) {

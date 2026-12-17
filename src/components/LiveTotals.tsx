@@ -1,6 +1,6 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { getDb } from "@/lib/db";
-import { getSyncSnapshot } from "@/lib/cloud-sync";
+import { getSyncSnapshot } from "@/lib/sync-status";
 import { formatINR } from "@/lib/billing";
 import { reportOrders } from "@/lib/report-orders";
 import { businessDayBounds as dayBounds, businessDateLabel as dateLabel } from "@/lib/business-day";

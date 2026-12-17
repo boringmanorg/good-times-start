@@ -2,6 +2,8 @@ import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import { useMarketingAccess, useMarketingOutbox } from "@/lib/marketing-access";
 import {
   createContext,
+  lazy,
+  Suspense,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -50,14 +52,11 @@ import { ROLE_LABELS, isAdmin, useStaff } from "@/lib/staff";
 import { productById, productOf } from "@/lib/products";
 import { signOutStaff } from "@/lib/staff-session";
 import {
-  requeueHeldRecords,
-  clearSyncNotice,
   getLiveStatus,
   getSyncSnapshot,
   onLiveStatus,
   saveSyncError,
-  syncCloudData,
-} from "@/lib/cloud-sync";
+} from "@/lib/sync-status";
 import { diagnoseCloudSync } from "@/lib/sync-diagnosis.functions";
 import logo from "@/assets/logo.png";
 import { getDb } from "@/lib/db";
@@ -67,9 +66,6 @@ import { InstallButton } from "@/components/AppInstall";
 import { AdminCodeButton, PinGate, PolicySync } from "@/components/PinGate";
 import { usePolicy } from "@/lib/use-policy";
 import { can, screenPermitted } from "@/lib/permissions";
-import { GuestOrdersButton } from "@/components/GuestOrders";
-import { AdminAlerts } from "@/components/AdminAlerts";
-import { OutletSwitcher } from "@/components/OutletSwitcher";
 import { currentDevice, setAppMode, syncAppModeFromUrl, useAppMode } from "@/lib/app-mode";
 import { touchTerminal, useTerminalStatus } from "@/lib/terminal-actions";
 import { isLovablePreview } from "@/lib/preview-host";
@@ -89,7 +85,6 @@ import {
   type AppKind,
 } from "@/lib/staff-login-logic";
 import { isTestBrowser } from "@/lib/test-browser";
-import { SyncConflictAlert } from "@/components/SyncConflictAlert";
 import { toast } from "sonner";
 import { applyAppUpdate, checkForAppUpdate, currentBuildId } from "@/lib/app-update";
 import { broadcastSyncAll } from "@/lib/terminal-signal";
@@ -104,11 +99,30 @@ import {
   type Feature,
 } from "@/lib/plans";
 import { AppUpdateWatcher } from "./AppUpdateWatcher";
-import { TerminalWaiting } from "./TerminalApproval";
-import { SubscriptionExpired } from "./SubscriptionExpired";
 import { signInPath } from "@/lib/login-doors";
 import { silent } from "@/lib/silent-route";
 import { setUrlModel, urlModelOf } from "@/lib/public-urls";
+
+// These tools are useful after the floor is visible, but their dialogs and report/history
+// dependencies must not be parsed with the first staff frame.
+const GuestOrdersButton = lazy(() =>
+  import("@/components/GuestOrders").then((m) => ({ default: m.GuestOrdersButton })),
+);
+const AdminAlerts = lazy(() =>
+  import("@/components/AdminAlerts").then((m) => ({ default: m.AdminAlerts })),
+);
+const OutletSwitcher = lazy(() =>
+  import("@/components/OutletSwitcher").then((m) => ({ default: m.OutletSwitcher })),
+);
+const SyncConflictAlert = lazy(() =>
+  import("@/components/SyncConflictAlert").then((m) => ({ default: m.SyncConflictAlert })),
+);
+const TerminalWaiting = lazy(() =>
+  import("./TerminalApproval").then((m) => ({ default: m.TerminalWaiting })),
+);
+const SubscriptionExpired = lazy(() =>
+  import("./SubscriptionExpired").then((m) => ({ default: m.SubscriptionExpired })),
+);
 
 const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -264,6 +278,7 @@ export function SyncChip({ statusOnly = false }: { statusOnly?: boolean } = {}) 
     }
     setBusy(true);
     try {
+      const { requeueHeldRecords, syncCloudData } = await import("@/lib/cloud-sync");
       await requeueHeldRecords();
       await syncCloudData(restaurantId);
       // Guest requests and bookings live in their own Supabase tables, not restaurant_records.
@@ -625,11 +640,13 @@ export function PersistentFrame({ children }: { children: ReactNode }) {
   // and only XTSY (the super admin) can switch it back on. Data stays safe on the devices.
   if (staffApp && user && plan && !plan.live && !isLovablePreview()) {
     return (
-      <SubscriptionExpired
-        plan={plan}
-        admin={isAdmin(user)}
-        restaurantName={user.restaurantName || "This restaurant"}
-      />
+      <Suspense fallback={<XtsyLoader />}>
+        <SubscriptionExpired
+          plan={plan}
+          admin={isAdmin(user)}
+          restaurantName={user.restaurantName || "This restaurant"}
+        />
+      </Suspense>
     );
   }
   // A terminal the admin blocked stops working for staff; the admin can still sign in to fix it.
@@ -693,11 +710,13 @@ export function PersistentFrame({ children }: { children: ReactNode }) {
     !isLovablePreview()
   ) {
     return (
-      <TerminalWaiting
-        restaurantId={rid}
-        app={pathname.startsWith("/waiter") ? "waiter" : app}
-        device={currentDevice()}
-      />
+      <Suspense fallback={<XtsyLoader />}>
+        <TerminalWaiting
+          restaurantId={rid}
+          app={pathname.startsWith("/waiter") ? "waiter" : app}
+          device={currentDevice()}
+        />
+      </Suspense>
     );
   }
   const gates = staffApp ? (
@@ -909,9 +928,9 @@ function Frame({ children, tone }: { children: ReactNode; tone: Tone }) {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <OutletSwitcher />
-            {app !== "manager" ? <GuestOrdersButton /> : null}
-            <AdminAlerts />
+            <Suspense fallback={null}><OutletSwitcher /></Suspense>
+            {app !== "manager" ? <Suspense fallback={null}><GuestOrdersButton /></Suspense> : null}
+            <Suspense fallback={null}><AdminAlerts /></Suspense>
             <AdminCodeButton />
             <InstallButton />
             <SyncChip />
@@ -941,7 +960,7 @@ function Frame({ children, tone }: { children: ReactNode; tone: Tone }) {
           </Link>
         ) : null}
         <main className="min-w-0 flex-1 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0">
-          <SyncConflictAlert />
+          <Suspense fallback={null}><SyncConflictAlert /></Suspense>
           {needsRestaurant ? (
             <NotLinked />
           ) : blocked ? (
