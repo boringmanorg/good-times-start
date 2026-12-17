@@ -582,7 +582,10 @@ export function PersistentFrame({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const framed = isFramedPath(pathname);
   const staffApp = framed || pathname === "/waiter";
-  const showLaunch = staffApp && launchPlaysOn(pathname);
+  // The intro belongs to the initial app launch, never a later in-app navigation.
+  // In particular, starting on Tables skips it for this whole mounted session.
+  const launchPath = useRef(pathname);
+  const showLaunch = staffApp && launchPlaysOn(launchPath.current);
   const app = useAppMode(user);
   useEffect(() => {
     syncAppModeFromUrl();

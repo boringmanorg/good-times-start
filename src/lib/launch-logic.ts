@@ -6,7 +6,11 @@ export function shouldPlayLaunch(seen: string | null): boolean {
   return !seen;
 }
 
-/** Tables is the counter's working screen: never cover its first floor paint with the brand intro. */
+/**
+ * Whether the intro plays for an app session, based on its initial screen.
+ * Tables is the counter's working screen: starting there skips the intro for the whole session,
+ * rather than letting it appear when staff later open another screen.
+ */
 export function launchPlaysOn(pathname: string): boolean {
   return pathname !== "/tables";
 }

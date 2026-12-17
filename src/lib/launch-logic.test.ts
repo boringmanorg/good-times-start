@@ -6,7 +6,7 @@ describe("launch splash", () => {
     expect(shouldPlayLaunch(null)).toBe(true);
     expect(shouldPlayLaunch("1764100000000")).toBe(false);
   });
-  it("never holds up the Tables floor, but still plays on other staff screens", () => {
+  it("skips the whole session when it starts on Tables, but plays from other staff screens", () => {
     expect(launchPlaysOn("/tables")).toBe(false);
     expect(launchPlaysOn("/")).toBe(true);
     expect(launchPlaysOn("/dashboard")).toBe(true);
