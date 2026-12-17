@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { isPublicPath } from "@/lib/public-paths";
 import { homeLinkFor, zoneOf } from "@/lib/site-boundary";
+import { installWebsiteGtm } from "@/lib/website-gtm";
 
 /** "Go home" only on the website: the software and the website never link to each other. */
 function useHomeLink() {
@@ -165,6 +166,9 @@ function RootComponent() {
   const publicPage = isPublicPath(pathname);
   // The website is static (owner, 11 Dec 2026): its pages start no sign-in and reach no database.
   const websitePage = publicPage && zoneOf(pathname, searchStr) === "website";
+  useEffect(() => {
+    if (websitePage) installWebsiteGtm();
+  }, [websitePage]);
   useEffect(() => {
     const onPreload = (e: Event) => { e.preventDefault(); reloadOnceForStaleChunk(); };
     const onRejection = (e: PromiseRejectionEvent) => {
