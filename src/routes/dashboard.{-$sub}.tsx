@@ -2,6 +2,7 @@ import { featureOn } from "@/lib/plans";
 import { useEntitlements } from "@/lib/use-entitlements";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { useLiveQuery } from "dexie-react-hooks";
 import { AlertTriangle, Ban, BadgePercent, Clock, Gift, HandCoins, IndianRupee, LineChart, Package, Receipt, ShoppingBag, Smartphone, Store, UtensilsCrossed, XCircle } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -17,8 +18,11 @@ import { type Range } from "@/lib/report-logic";
 import { businessDayStart as dayStart } from "@/lib/business-day";
 import { kpiForecast, LOOKBACK_DAYS } from "@/lib/forecast";
 import { cn } from "@/lib/utils";
-import { can } from "@/lib/permissions";
+import { can, needsPin } from "@/lib/permissions";
 import { useStaff } from "@/lib/staff";
+import { currentScreenApproval } from "@/lib/pin-gate";
+import { loadProtectedRecords } from "@/lib/protected-records";
+import type { Order } from "@/lib/types";
 import { SILENT_PARAMS } from "@/lib/silent-route";
 
 export const Route = createFileRoute("/dashboard/{-$sub}")({
@@ -64,6 +68,36 @@ const PERIOD_PRESETS: Preset[] = ["today", "yesterday", "thisWeek", "lastWeek", 
 const toInput = (at: number) => { const d = new Date(at); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const fromInput = (v: string) => { const [y, m, d] = v.split("-").map(Number); return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1).getTime(); };
 
+/** Code-required staff get figures only from the approval-checked cloud RPC, never from local reads. */
+function useDashboardData(span: Range, includeAllHeld = false) {
+  const { user } = useStaff();
+  const protectedRead = needsPin(user, "dashboard.view");
+  const approval = currentScreenApproval("dashboard.view");
+  const cloud = useQuery({
+    queryKey: ["approved-dashboard", approval, span.from, span.to],
+    enabled: protectedRead && !!approval,
+    retry: false,
+    queryFn: () => loadProtectedRecords(approval!, span.from, span.to),
+  });
+  const local = useLiveQuery(async () => {
+    const db = getDb();
+    const lastSync = await db.meta.get("lastSyncAt");
+    const syncAt = typeof lastSync?.value === "number" ? lastSync.value : null;
+    if (protectedRead) return { orders: [], kots: [], stock: [], lastSync: syncAt };
+    const [reported, kots, stock, held] = await Promise.all([
+      reportOrders(span),
+      db.kots.where("createdAt").between(span.from, span.to, true, false).toArray(),
+      db.stockEntries.where("at").between(span.from, span.to, true, false).toArray(),
+      includeAllHeld ? db.orders.where("status").equals("held").toArray() : [],
+    ]);
+    const orders = [...new Map([...reported, ...held].map((o) => [o.uid ?? o.id ?? o.billNo, o])).values()];
+    return { orders, kots, stock, lastSync: syncAt };
+  }, [protectedRead, includeAllHeld, span.from, span.to]);
+  return protectedRead
+    ? { data: cloud.data ? { ...cloud.data, lastSync: local?.lastSync ?? null } : undefined, error: cloud.error }
+    : { data: local, error: null };
+}
+
 function Overview() {
   const settings = useRestaurantSettings();
   const [preset, setPreset] = useState<Preset | "custom">("today");
@@ -74,18 +108,9 @@ function Overview() {
   const [chartPreset, setChartPreset] = useState<Preset>("last15");
   const chartPicked = dashboardRange(chartPreset);
   const chartRange = useMemo(() => ({ from: chartPicked.from, to: chartPicked.to }), [chartPicked.from, chartPicked.to]);
-  const span = { from: Math.min(range.from, chartRange.from), to: Math.max(range.to, chartRange.to) };
-
-  const data = useLiveQuery(async () => {
-    const db = getDb();
-    const [orders, kots, stock, lastSync] = await Promise.all([
-      reportOrders(span),
-      db.kots.where("createdAt").between(range.from, range.to, true, false).toArray(),
-      db.stockEntries.where("at").between(new Date(range.from).setHours(0, 0, 0, 0), range.to, true, false).toArray(),
-      db.meta.get("lastSyncAt"),
-    ]);
-    return { orders, kots, stock, lastSync: typeof lastSync?.value === "number" ? lastSync.value : null };
-  }, [span.from, span.to, range.from, range.to]);
+  const forecastRange = { from: dayStart(Date.now() - (LOOKBACK_DAYS + 1) * 86_400_000), to: dashboardRange("today").to };
+  const span = { from: Math.min(range.from, chartRange.from, forecastRange.from), to: Math.max(range.to, chartRange.to, forecastRange.to) };
+  const { data, error } = useDashboardData(span);
 
   const o = useMemo(() => (data ? businessOverview(data.orders, data.kots, data.stock, range) : null), [data, range]);
 
@@ -94,6 +119,7 @@ function Overview() {
 
   return (
     <div className="space-y-6">
+      {error ? <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">Couldn&apos;t load the approved dashboard figures. Connect to the internet and enter a fresh admin code.</p> : null}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">{settings.name ? `Welcome, ${settings.name}` : "Dashboard"}</h1>
@@ -168,7 +194,7 @@ function Overview() {
         </div>
 
         <aside className="space-y-6">
-          <ForecastCard />
+          <ForecastCard orders={data?.orders} />
           <Card title="Sales breakup">
             <dl className="divide-y divide-border">
               <Line icon={Store} label="Billing counter" value={money(o?.breakup.pos ?? 0)} />
@@ -194,13 +220,9 @@ function Overview() {
 }
 
 /** Where today and this month are heading, from the usual pattern of past days. Refreshes every minute. */
-function ForecastCard() {
+function ForecastCard({ orders }: { orders: Order[] | undefined }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 60_000); return () => window.clearInterval(t); }, []);
-  const from = dayStart(now - (LOOKBACK_DAYS + 1) * 86_400_000);
-  // Read up to tomorrow, not the mount time: the live query re-runs on every new bill, and a
-  // fixed "to" froze "billed so far" at whatever was settled when the screen opened.
-  const orders = useLiveQuery(() => reportOrders({ from, to: Date.now() + 86_400_000 }), [from]);
   const f = useMemo(() => (orders ? kpiForecast(orders, now) : null), [orders, now]);
   const weekday = new Date(now).toLocaleDateString("en-IN", { weekday: "long" });
   return (
@@ -346,17 +368,14 @@ function niceStep(raw: number): number {
 /* ---------------- live status ---------------- */
 
 function LiveStatus() {
-  const data = useLiveQuery(async () => {
-    const db = getDb();
-    const held = await db.orders.where("status").equals("held").toArray();
-    const ids = held.map((o) => o.id).filter((id): id is number => id !== undefined);
-    const kots = ids.length ? await db.kots.where("orderId").anyOf(ids).toArray() : [];
-    return { held, kots };
-  }, [], { held: [], kots: [] });
-  const live = useMemo(() => liveStatus(data.held, data.kots), [data]);
+  const today = dashboardRange("today");
+  const span = { from: dayStart(today.from - 365 * 86_400_000), to: today.to };
+  const { data, error } = useDashboardData(span, true);
+  const live = useMemo(() => liveStatus(data?.orders ?? [], data?.kots ?? []), [data]);
   const now = Date.now();
   return (
     <div>
+      {error ? <p role="alert" className="mb-4 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">Couldn&apos;t load the approved live figures. Connect to the internet and enter a fresh admin code.</p> : null}
       <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Live status</h1>

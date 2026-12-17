@@ -80,12 +80,22 @@ export async function allow(user: Who, action: Action, label: string): Promise<b
 /* Discounts and cancelling items the kitchen already has, "On with admin code": the cloud's
    approval travels on the bill (discountApproval / kotEditApproval), and the cloud refuses a
    cashier's or captain's discount change or kitchen cancellation without it. */
-type ApprovalPurpose = "discount" | "kot_edit" | "points";
+type ApprovalPurpose = "discount" | "kot_edit" | "points" | "dashboard" | "costing";
 const actionApprovals: Partial<Record<ApprovalPurpose, { id: string; at: number }>> = {};
 function approvalPurposeOf(action: Action): ApprovalPurpose | null {
   if (action === "bill.discount" || action === "bill.nc") return "discount";
   if (action === "kot.edit") return "kot_edit";
+  if (action === "dashboard.view") return "dashboard";
+  if (action === "costing.view") return "costing";
   return null;
+}
+
+/** A protected screen sends this id to the cloud; the cloud checks user, purpose and age again. */
+export function currentScreenApproval(action: Action, now = Date.now()): string | undefined {
+  const purpose = approvalPurposeOf(action);
+  if (purpose !== "dashboard" && purpose !== "costing") return undefined;
+  const approval = actionApprovals[purpose];
+  return approval && now - approval.at < APPROVAL_TTL_MS ? approval.id : undefined;
 }
 /** The fresh approvals to stamp on a bill being saved (none when nothing was approved lately). */
 export function approvalStamp(now = Date.now()): { discountApproval?: string; kotEditApproval?: string; pointsApproval?: string } {

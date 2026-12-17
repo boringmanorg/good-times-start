@@ -1,5 +1,11 @@
 # POS expansion
 
+## Six selected access-control findings — 17 Dec 2026
+- [x] Offline number claims require the caller's own active designated terminal; current owner membership replaces the account creator's lingering authority for outlets, billing details and payment history.
+- [x] Code-required Dashboard and Dish costing read only through a cloud RPC that checks approval id, caller, purpose and 14-minute age; Brand now uses the same gate as Menu.
+- [x] All 962 app tests pass; isolated SQL checks cover all six rules, and browser checks confirm Dashboard and Dish costing request no figures before approval and send the exact approval afterwards. No production test writes.
+- [ ] Apply docs/migrations/2026-12-17-selected-access-fixes.sql to the owner's live database before publishing the new approved-read screens; this sandbox has no direct connection to that database.
+
 ## Staff startup: faster Tables without weakening offline billing — 17 Dec 2026
 - [x] Baseline: published Tables cold load LCP 1.48 s, FCP 0.69 s; main JavaScript ~249 KB and app shell ~82 KB transferred. Local comparison load: LCP 1.96 s.
 - [x] Kept auth, IndexedDB billing, durable drafts/outbox, numbering and printing behavior unchanged; guest/admin tools now load outside the eager shell, public auth outside the shared entry, and the cloud sync engine just after the frame with reconnect retry.

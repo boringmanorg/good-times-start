@@ -14,6 +14,7 @@ import { brandPnl, brandTotals, newOutletProblem, outletCountText, pnlByOutlet, 
 import { useEntitlements } from "@/lib/use-entitlements";
 import { isAdmin, useStaff } from "@/lib/staff";
 import { can } from "@/lib/permissions";
+import { AdminCodeGate } from "@/components/AdminCodeGate";
 import { cn } from "@/lib/utils";
 import { GiftCards } from "@/components/brand/GiftCards";
 import { DishCosting } from "@/components/brand/DishCosting";
@@ -206,8 +207,12 @@ function BrandPage() {
 
         <PushMenu outlets={outlets} mine={user?.restaurantId ?? null} />
 
-        {/* Admin only: the bill desk gets it only when the admin allows it (Settings → Roles → Dish costing), from Menu. */}
-        {can(user, "costing.view") ? <DishCosting enabled={featureOn(plan, "recipes")} /> : null}
+        {/* Admin only: the bill desk gets it only when the admin allows it (Settings → Roles → Dish costing). */}
+        {can(user, "costing.view") ? (
+          <AdminCodeGate user={user} action="costing.view" label="Opening dish costing">
+            <DishCosting enabled={featureOn(plan, "recipes")} />
+          </AdminCodeGate>
+        ) : null}
 
         <GiftCards accountId={brand.data?.accountId ?? null} outlets={outlets} mine={user?.restaurantId ?? null} me={user?.id ?? null} admin={isAdmin(user)} enabled={featureOn(plan, "gift_cards")} />
 

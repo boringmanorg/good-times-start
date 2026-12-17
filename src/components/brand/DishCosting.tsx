@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
+import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Download, Search, ChefHat, TrendingDown, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/Segmented";
@@ -11,6 +12,10 @@ import { downloadXlsx } from "@/lib/xlsx";
 import { useRestaurantSettings } from "@/lib/use-settings";
 import { atPrice, fullyCosted, costingSummary, dishCosts, ingredientImpact, materialPrices, QUADRANTS, withSales, type CostBasis, type DishCost, type Quadrant } from "@/lib/costing-logic";
 import { cn } from "@/lib/utils";
+import { needsPin } from "@/lib/permissions";
+import { currentScreenApproval } from "@/lib/pin-gate";
+import { loadProtectedRecords } from "@/lib/protected-records";
+import { useStaff } from "@/lib/staff";
 
 /*
  * Dish costing (Brand, Pro): what every dish and portion costs to make from its recipe at what
@@ -36,6 +41,16 @@ const QUAD_TONE: Record<Quadrant, string> = {
 };
 
 export function DishCosting({ enabled }: { enabled: boolean }) {
+  const { user } = useStaff();
+  const protectedRead = needsPin(user, "costing.view");
+  const approval = currentScreenApproval("costing.view");
+  const cloudRange = useMemo(() => { const now = Date.now(); return { from: now - 365 * 86_400_000, to: now + 86_400_000 }; }, []);
+  const cloud = useQuery({
+    queryKey: ["approved-costing", approval, cloudRange.from, cloudRange.to],
+    enabled: enabled && protectedRead && !!approval,
+    retry: false,
+    queryFn: () => loadProtectedRecords(approval!, cloudRange.from, cloudRange.to),
+  });
   const settings = useRestaurantSettings();
   const inclusive = settings.pricesIncludeGst !== false && settings.gstMode !== "unregistered";
   const [days, setDays] = useState<(typeof PERIODS)[number]>(30);
@@ -48,11 +63,15 @@ export function DishCosting({ enabled }: { enabled: boolean }) {
   const [sort, setSort] = useState<Sort>("foodcost");
   const [open, setOpen] = useState<string | null>(null);
 
-  const menu = useLiveQuery(() => getDb().menu.toArray(), [], []);
-  const materials = useLiveQuery(() => getDb().materials.toArray(), [], []);
-  const entries = useLiveQuery(() => getDb().stockEntries.where("type").equals("purchase").toArray(), [], []);
+  const localMenu = useLiveQuery(() => protectedRead ? [] : getDb().menu.toArray(), [protectedRead], []);
+  const localMaterials = useLiveQuery(() => protectedRead ? [] : getDb().materials.toArray(), [protectedRead], []);
+  const localEntries = useLiveQuery(() => protectedRead ? [] : getDb().stockEntries.where("type").equals("purchase").toArray(), [protectedRead], []);
   const since = useMemo(() => Date.now() - days * 86_400_000, [days]);
-  const orders = useLiveQuery(async () => (await getDb().orders.where("status").equals("settled").toArray()).filter((o) => (o.settledAt ?? o.createdAt) >= since), [since], []);
+  const localOrders = useLiveQuery(async () => protectedRead ? [] : (await getDb().orders.where("status").equals("settled").toArray()).filter((o) => (o.settledAt ?? o.createdAt) >= since), [protectedRead, since], []);
+  const menu = protectedRead ? cloud.data?.menu ?? [] : localMenu;
+  const materials = protectedRead ? cloud.data?.materials ?? [] : localMaterials;
+  const entries = protectedRead ? (cloud.data?.stock ?? []).filter((e) => e.type === "purchase") : localEntries;
+  const orders = protectedRead ? (cloud.data?.orders ?? []).filter((o) => o.status === "settled" && (o.settledAt ?? o.createdAt) >= since) : localOrders;
 
   const rows = useMemo(() => {
     const prices = materialPrices(materials, entries, basis);
@@ -96,6 +115,17 @@ export function DishCosting({ enabled }: { enabled: boolean }) {
         rows: impact.map((i) => [i.name, i.unit, i.cost, pct(i.share), i.dishes, i.change]) },
     ], { title: "Dish costing" });
   };
+
+  if (protectedRead && enabled && (cloud.isLoading || cloud.error)) {
+    return (
+      <section className="rounded-2xl border border-border bg-card p-5">
+        <h2 className="flex items-center gap-2 font-semibold"><ChefHat className="size-4 text-primary" />Dish costing</h2>
+        <p role={cloud.error ? "alert" : undefined} className="mt-1 text-sm text-muted-foreground">
+          {cloud.error ? "Couldn't load the approved costing figures. Connect to the internet and enter a fresh admin code." : "Loading the approved costing figures…"}
+        </p>
+      </section>
+    );
+  }
 
   if (!enabled) {
     return (
