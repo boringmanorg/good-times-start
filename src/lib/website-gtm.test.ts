@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { gtmAllowed, installWebsiteGtm, GTM_CONTAINER_ID } from "./website-gtm";
+import { gtmAllowed, installWebsiteGtm, GTM_CONTAINER_ID, GA4_MEASUREMENT_ID } from "./website-gtm";
 
 describe("website GTM", () => {
-  it("uses the owner's container", () => {
-    expect(GTM_CONTAINER_ID).toBe("GTM-W6CXLC4T");
+  it("uses the owner's current GTM container and GA4 stream", () => {
+    expect(GTM_CONTAINER_ID).toBe("GTM-NRMG4NHM");
+    expect(GA4_MEASUREMENT_ID).toBe("G-LM9XMYZ4LH");
   });
   it("allows public website pages", () => {
     for (const path of ["/", "/homepage", "/restaurant-pos", "/about", "/privacy", "/tab-bistro/menu", "/guides/best-restaurant-pos-india"]) {
@@ -32,6 +33,9 @@ describe("website GTM", () => {
       },
     ]);
     expect(target.dataLayer[1]).toMatchObject({ event: "gtm.js" });
+    expect(Array.from(target.dataLayer[2] as ArrayLike<unknown>)).toEqual(["js", expect.any(Date)]);
+    expect(Array.from(target.dataLayer[3] as ArrayLike<unknown>)).toEqual(["config", GA4_MEASUREMENT_ID]);
+    expect(document.getElementById("xtsy-website-gtm")).toHaveAttribute("src", `https://www.googletagmanager.com/gtm.js?id=${GTM_CONTAINER_ID}`);
     document.getElementById("xtsy-website-gtm")?.remove();
     delete target.dataLayer;
     delete (window as Window & { gtag?: unknown }).gtag;

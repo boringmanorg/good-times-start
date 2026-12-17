@@ -1,7 +1,8 @@
 import { zoneOf } from "./site-boundary";
 import { applySignals, canTrack, onConsentChange } from "./consent";
 
-export const GTM_CONTAINER_ID = "GTM-W6CXLC4T";
+export const GTM_CONTAINER_ID = "GTM-NRMG4NHM";
+export const GA4_MEASUREMENT_ID = "G-LM9XMYZ4LH";
 const SCRIPT_ID = "xtsy-website-gtm";
 
 export function gtmAllowed(pathname: string, search = ""): boolean {
@@ -29,6 +30,9 @@ export function installWebsiteGtm(): void {
     });
   }
   target.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
+  // GTM supplies the Google tag runtime; this config adds the GA4 destination without a second tag script.
+  consentWindow.gtag?.("js", new Date());
+  consentWindow.gtag?.("config", GA4_MEASUREMENT_ID);
   const script = document.createElement("script");
   script.id = SCRIPT_ID;
   script.async = true;
