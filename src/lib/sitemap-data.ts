@@ -26,7 +26,7 @@ export const SITEMAP: { path: string; modified: string }[] = [
   { path: "/tools/food-cost-calculator", modified: "2026-12-10" },
   { path: "/guides/gst-on-restaurant-bills", modified: "2026-12-10" },
   { path: "/about", modified: "2026-12-10" },
-  { path: "/privacy", modified: "2026-12-10" },
+  { path: "/privacy", modified: "2026-12-17" },
   { path: "/terms", modified: "2026-11-26" },
   { path: "/refunds", modified: "2026-11-26" },
   { path: "/tab-bistro", modified: "2026-11-26" },

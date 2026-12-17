@@ -219,3 +219,9 @@
 - [x] Roles on the device come only from a cloud-signed grant; an edited role is rejected.
 - [x] 15 Dec 2026 (owner: "Never log out devices automatically"): supersedes the 13 Dec online-opening rule and all earlier grant-expiry rules. Every approved app reopens offline indefinitely; only explicit sign-out or cloud-confirmed admin termination forgets it. Deliberate sign-out is local to the device and works offline.
 - [ ] Not yet checked with a real sign-in on a counter (needs a staff password); verify offline reopening and manual sign-out after publishing.
+
+## Website consent and GTM — 17 Dec 2026
+- [x] Add region-only consent choices and permanent Cookie settings on public pages.
+- [x] Verify accept, reject, separate choices, privacy reading, mobile layout, privacy signals, and staff exclusions.
+- [x] Inspect published GTM-W6CXLC4T: real runtime initializes GA4 G-LM9XMYZ4LH and sends measurement requests (intercepted in testing). No Google Ads destination found in the published resource.
+- [ ] Google account owner: disable automatic user-provided data collection unless intentionally approved; verify property receipt in Tag Assistant / GA4 after the website is published. Account settings and live receipt cannot be changed or confirmed from this project.

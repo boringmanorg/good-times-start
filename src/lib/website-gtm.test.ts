@@ -34,5 +34,6 @@ describe("website GTM", () => {
     expect(target.dataLayer[1]).toMatchObject({ event: "gtm.js" });
     document.getElementById("xtsy-website-gtm")?.remove();
     delete target.dataLayer;
+    delete (window as Window & { gtag?: unknown }).gtag;
   });
 });

@@ -14,7 +14,8 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { isPublicPath } from "@/lib/public-paths";
 import { homeLinkFor, zoneOf } from "@/lib/site-boundary";
-import { installWebsiteGtm } from "@/lib/website-gtm";
+import { installWebsiteGtm, startWebsiteConsent } from "@/lib/website-gtm";
+import consentDefaults from "@/lib/consent-defaults.js?raw";
 
 /** "Go home" only on the website: the software and the website never link to each other. */
 function useHomeLink() {
@@ -24,6 +25,7 @@ function useHomeLink() {
 
 /** The staff layer (sync, printing, the POS frame) as its own chunk: public pages never download it. */
 const StaffLayer = lazy(() => import("@/components/StaffLayer"));
+const WebsiteConsent = lazy(() => import("@/components/site/WebsiteConsent"));
 /** Guest pages keep sign-in context without putting staff auth and cryptography in the shared entry. */
 const PublicAuthLayer = lazy(() => import("@/components/PublicAuthLayer"));
 import { Toaster } from "@/components/ui/sonner";
@@ -56,6 +58,7 @@ function NotFoundComponent() {
             </button>
           )}
         </div>
+        {home ? <Suspense fallback={null}><WebsiteConsent /></Suspense> : null}
       </div>
     </div>
   );
@@ -98,6 +101,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
             </a>
           ) : null}
         </div>
+        {home ? <Suspense fallback={null}><WebsiteConsent /></Suspense> : null}
       </div>
     </div>
   );
@@ -105,6 +109,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
+    scripts: [{ children: consentDefaults }],
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
@@ -135,7 +140,9 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        <div id="website-content">
         {children}
+        </div>
         <Scripts />
       </body>
     </html>
@@ -167,7 +174,9 @@ function RootComponent() {
   // The website is static (owner, 11 Dec 2026): its pages start no sign-in and reach no database.
   const websitePage = publicPage && zoneOf(pathname, searchStr) === "website";
   useEffect(() => {
-    if (websitePage) installWebsiteGtm();
+    if (!websitePage) return;
+    installWebsiteGtm();
+    return startWebsiteConsent();
   }, [websitePage]);
   useEffect(() => {
     const onPreload = (e: Event) => { e.preventDefault(); reloadOnceForStaleChunk(); };
@@ -190,7 +199,7 @@ function RootComponent() {
       <Toaster position="top-center" richColors closeButton />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       {websitePage ? (
-        <Outlet />
+        <><Outlet /><Suspense fallback={null}><WebsiteConsent /></Suspense></>
       ) : publicPage ? (
         <Suspense fallback={null}>
           <PublicAuthLayer><Outlet /></PublicAuthLayer>
