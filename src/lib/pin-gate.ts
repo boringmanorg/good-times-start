@@ -97,6 +97,13 @@ export function currentScreenApproval(action: Action, now = Date.now()): string 
   const approval = actionApprovals[purpose];
   return approval && now - approval.at < APPROVAL_TTL_MS ? approval.id : undefined;
 }
+/** Re-lock the visible gate when the cloud stops accepting this screen's approval. */
+export function screenApprovalExpiresAt(action: Action): number | undefined {
+  const purpose = approvalPurposeOf(action);
+  if (purpose !== "dashboard" && purpose !== "costing") return undefined;
+  const approval = actionApprovals[purpose];
+  return approval ? approval.at + APPROVAL_TTL_MS : undefined;
+}
 /** The fresh approvals to stamp on a bill being saved (none when nothing was approved lately). */
 export function approvalStamp(now = Date.now()): { discountApproval?: string; kotEditApproval?: string; pointsApproval?: string } {
   const fresh = (a: { id: string; at: number } | undefined) => (a && now - a.at < APPROVAL_TTL_MS ? a.id : undefined);
