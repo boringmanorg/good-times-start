@@ -176,17 +176,20 @@ function TablesPage() {
   const plan = useEntitlements();
   // Basic has no QR ordering: the button would only open an always-empty requests list.
   const qrOn = featureOn(plan, "qr_ordering");
-  const floorTables = useLiveQuery(async () => {
+  const floor = useLiveQuery(async () => {
     const db = getDb();
-    const [floor, held, closed, drafts] = await Promise.all([
+    const [tables, held, drafts] = await Promise.all([
       db.restTables.toArray(),
       db.orders.where("status").equals("held").toArray(),
-      db.orders.where("status").anyOf("settled", "void").toArray(),
       db.drafts.toArray(),
     ]);
-    const newDraftTables = drafts.filter((d) => !d.orderUid && d.lines.length && d.tableId).map((d) => d.tableId).filter((id): id is string => !!id);
-    return withOpenBills(floor, held, closed, newDraftTables);
-  }, [], []);
+    held.sort((a, b) => a.createdAt - b.createdAt);
+    const draftTableIds = drafts.filter((d) => !d.orderUid && d.lines.length && d.tableId).map((d) => d.tableId).filter((id): id is string => !!id);
+    return { tables, held, draftTableIds };
+  }, [], { tables: [] as RestaurantTable[], held: [] as Order[], draftTableIds: [] as string[] });
+  // Full history reconciles stale floor mirrors, but must not hold back the first usable floor.
+  const closedHistory = useLiveQuery(() => getDb().orders.where("status").anyOf("settled", "void").toArray(), [], [] as Order[]);
+  const floorTables = withOpenBills(floor.tables, floor.held, closedHistory, floor.draftTableIds);
   const [start, end] = dayBounds(dateLabel());
   const activity = useLiveQuery(async () => {
     const db = getDb();

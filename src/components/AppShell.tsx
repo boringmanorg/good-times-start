@@ -588,7 +588,7 @@ const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayout
  * only the page: the sidebar, header, sync chip and live orders connection
  * stay put instead of being rebuilt on every tap.
  */
-export function PersistentFrame({ children }: { children: ReactNode }) {
+export function PersistentFrame({ children, onContentReady, backgroundReady }: { children: ReactNode; onContentReady: () => void; backgroundReady: boolean }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [tone, setTone] = useState<Tone>("light");
   const { user, loading } = useStaff();

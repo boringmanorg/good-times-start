@@ -36,7 +36,9 @@ export function PreloadScreens() {
         handle = w.requestIdleCallback ? w.requestIdleCallback(next, { timeout: 2000 }) : window.setTimeout(next, 200);
       });
     };
-    const start = window.setTimeout(next, 1200);
+    // Background services already wait for the first content. Give its data and fonts another
+    // quiet window before downloading whole screens the person may never open.
+    const start = window.setTimeout(next, 4000);
     return () => {
       cancelled = true;
       window.clearTimeout(start);

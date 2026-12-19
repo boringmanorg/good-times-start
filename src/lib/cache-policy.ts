@@ -7,7 +7,7 @@
 const PUBLIC_PAGES = /^\/(about|integration-free-restaurant-pos|restaurant-management-software|restaurant-billing-software|restaurant-billing-app|cafe-pos|compare\/[a-z0-9-]+|guides\/[a-z0-9-]+|tools\/[a-z0-9-]+|pos\/[a-z0-9-]+|homepage|restaurant-pos|privacy|terms|refunds|tab-bistro(\/.*)?)?\/?$/;
 const MEDIA = /^\/(videos|site|brand|icons)\/|^\/(og-xtsy-pos\.png|favicon\.png)$/;
 
-export const PAGE_CACHE = "public, max-age=0, s-maxage=300, stale-while-revalidate=86400";
+export const PAGE_CACHE = "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400";
 export const MEDIA_CACHE = "public, max-age=86400, stale-while-revalidate=604800";
 
 export function cacheHeaderFor(method: string, pathname: string, status: number, hasCookie: boolean): string | null {

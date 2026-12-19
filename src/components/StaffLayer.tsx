@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { PersistentFrame } from "@/components/AppShell";
 import { AuthProvider } from "@/lib/auth-context";
 import { AppInstall } from "@/components/AppInstall";
@@ -13,15 +13,22 @@ import { CounterPrintWatcher, IncomingKotWatcher, PrintHost } from "@/components
  * server's HTML (hydration error on every staff screen).
  */
 export default function StaffLayer({ children }: { children: ReactNode }) {
+  // Sync, printing and install services are needed all day, but not during the first floor paint.
+  const [backgroundReady, setBackgroundReady] = useState(false);
+  const onContentReady = useCallback(() => setBackgroundReady(true), []);
   return (
     <AuthProvider>
-      <LiveSync />
-      <PrintHost />
-      <IncomingKotWatcher />
-      <CounterPrintWatcher />
-      <AppInstall />
-      <PreloadScreens />
-      <PersistentFrame>{children}</PersistentFrame>
+      {backgroundReady ? (
+        <>
+          <LiveSync />
+          <PrintHost />
+          <IncomingKotWatcher />
+          <CounterPrintWatcher />
+          <AppInstall />
+          <PreloadScreens />
+        </>
+      ) : null}
+      <PersistentFrame onContentReady={onContentReady} backgroundReady={backgroundReady}>{children}</PersistentFrame>
     </AuthProvider>
   );
 }

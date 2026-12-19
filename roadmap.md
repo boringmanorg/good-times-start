@@ -1,5 +1,12 @@
 # POS expansion
 
+## Real-visitor LCP improvement — 19 Dec 2026
+- [x] Baseline: overall LCP p75 4.58 s (82 readings); Tables 5.27 s (39), Manager 4.56 s (19), public home 2.76 s (7, too little data to rate). Home TTFB p75 1.15 s (22). A slow-connection/slower-CPU Tables check requested 113 resources before its main content.
+- [ ] Let the floor paint from tables, running bills and drafts while full closed-bill history reconciles stale display state separately.
+- [ ] Hold sync, printing, install, alerts and update checks until two seconds after signed-in content; preload other screens four seconds later still.
+- [ ] Keep public website HTML CDN-cacheable for one hour; staff, guest and sign-in responses remain uncached.
+- [ ] Repeat cold-open browser checks, run regressions and compare the production build before publishing; fresh real-visitor p75 needs new readings after publication.
+
 ## Six selected access-control findings — 17 Dec 2026
 - [x] Offline number claims require the caller's own active designated terminal; current owner membership replaces the account creator's lingering authority for outlets, billing details and payment history.
 - [x] Code-required Dashboard and Dish costing read only through a cloud RPC that checks approval id, caller, purpose and 14-minute age; Brand now uses the same gate as Menu.
