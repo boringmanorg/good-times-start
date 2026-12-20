@@ -32,6 +32,7 @@ describe("AdminCodeGate protected screen expiry", () => {
   it.each([
     ["dashboard.view", "dashboard"],
     ["costing.view", "dishCosting"],
+    ["reports.summary", "salesSummary"],
   ] as const)("asks for a fresh code instead of leaving %s blank after 14 minutes", async (action: Action, policyAction) => {
     vi.useFakeTimers();
     vi.setSystemTime(START);

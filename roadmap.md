@@ -1,5 +1,11 @@
 # POS expansion
 
+## Three selected security findings — 20 Dec 2026
+- [x] Move report reads and exports inside the approval boundary; code-required reports use approved server records and expire after 14 minutes. Preserve operational Bills and offline billing.
+- [x] All 972 regression tests pass; isolated PostgreSQL verifies staff-limit activation, existing-member edits, permitted activation, live/expired guest updates, and report approval expiry. Browser verifies no approved report request before code and populated figures afterward; latest build is green. No production test writes.
+- [ ] Apply docs/migrations/2026-12-20-selected-security-fixes.sql to the live external database (17 Dec migration prerequisite); no direct live schema deployment connection is available here.
+- [ ] Owner decision: completely preventing staff from deriving sales from recent receipts requires restricting operational receipt/sync access, which would change offline service. No such restriction applied.
+
 ## Remaining LCP startup work — 20 Dec 2026
 - [x] Fresh visitor baseline: Tables LCP p75 5.045 s (38 readings), FCP 2.843 s (38), TTFB 249 ms (45); home LCP 2.716 s (5, too little data to rate).
 - [x] Make deferred installation tools truly lazy in both staff entry points; wait until first content before marketing outbox downloads. Do not preload the body font: the active theme uses a fallback family, so a preload would waste bandwidth; typography is unchanged.

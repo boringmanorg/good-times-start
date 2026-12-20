@@ -4,19 +4,20 @@ import { getSyncSnapshot } from "@/lib/sync-status";
 import { formatINR } from "@/lib/billing";
 import { reportOrders } from "@/lib/report-orders";
 import { businessDayBounds as dayBounds, businessDateLabel as dateLabel } from "@/lib/business-day";
+import type { Order } from "@/lib/types";
 import { liveTotals } from "@/lib/live-totals";
 
 /** Today's totals straight from this device's records; re-render whenever any terminal's sync lands. */
-export function LiveTotals() {
+export function LiveTotals({ approvedOrders }: { approvedOrders?: Order[] } = {}) {
   const [from, to] = dayBounds(dateLabel());
   const data = useLiveQuery(async () => {
     const [today, running, sync] = await Promise.all([
-      reportOrders({ from, to: to - 1 }),
-      getDb().orders.where("status").equals("held").toArray(),
+      approvedOrders ?? reportOrders({ from, to: to - 1 }),
+      approvedOrders ? approvedOrders.filter((order) => order.status === "held") : getDb().orders.where("status").equals("held").toArray(),
       getSyncSnapshot(),
     ]);
     return { totals: liveTotals(today, running, from, to), sync };
-  }, [from, to]);
+  }, [from, to, approvedOrders]);
   if (!data) return null;
   const { totals: t, sync } = data;
   const split = [

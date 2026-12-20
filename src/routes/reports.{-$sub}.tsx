@@ -14,7 +14,6 @@ import { rangeLabel, reportsWorkbook } from "@/lib/report-excel";
 import { downloadXlsx } from "@/lib/xlsx";
 import { Receipt } from "@/components/Receipt";
 import { BillPrintButton } from "@/components/BillPrintButton";
-import { allow } from "@/lib/pin-gate";
 import { usePolicy } from "@/lib/use-policy";
 import { SalesSummary } from "@/components/SalesSummary";
 import { ReasonPrompt } from "@/components/PaymentDialogs";
@@ -36,7 +35,7 @@ import { Segmented } from "@/components/Segmented";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { cn } from "@/lib/utils";
 import { can } from "@/lib/permissions";
-import { reportOrders } from "@/lib/report-orders";
+import { ReportRecords } from "@/components/ReportRecords";
 import { reportAction } from "@/lib/report-access";
 import { SummaryInsights } from "@/components/SummaryInsights";
 import { LossWatch } from "@/components/LossWatch";
@@ -278,17 +277,13 @@ function ReportsPage() {
   const [custom, setCustom] = useState<Range>(() => presetRange("7d"));
   const [chosenTab, setChosenTab] = useState<Tab>(full ? "overview" : staffTabs[0]?.v ?? "overview");
   const tab: Tab = full ? chosenTab : staffTabs.some((t) => t.v === chosenTab) ? chosenTab : staffTabs[0]?.v ?? "overview";
-  const setTab = (t: Tab) => {
-    if ((t === "summary" || (t === "overview" && !pos)) && !full) void allow(user, "reports.summary", "Open the Sales Summary").then((ok) => { if (ok) setChosenTab(t); });
-    else setChosenTab(t);
-  };
+  // The mounted gate owns approval and its expiry; changing tabs never reads reports first.
+  const setTab = (t: Tab) => setChosenTab(t);
   const range = preset === "custom" ? custom : presetRange(preset);
-  const all = useLiveQuery(() => reportOrders(range), [range.from, range.to], []);
-  const orders = inRange(all, range);
   const restaurant = useRestaurantSettings().name;
   // Insights come with Pro Lite and above (the plans that carry purchases).
   const insightsOn = featureOn(useEntitlements(), "purchases");
-  const exportAll = async () => {
+  const exportAll = async (orders: Order[]) => {
     const db = getDb();
     downloadXlsx(`reports-${file}`, reportsWorkbook(orders, await db.menu.toArray(), range, restaurant), { title: `${restaurant} reports` });
   };
@@ -319,7 +314,7 @@ function ReportsPage() {
             <p className="text-sm text-muted-foreground">Bills from every device in the restaurant that has synced.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {full && can(user, "reports.export") ? <Button variant="outline" disabled={!orders.length} onClick={() => void exportAll()}><Download />Excel (all reports)</Button> : null}
+
           </div>
         </header>
 
@@ -340,7 +335,11 @@ function ReportsPage() {
           </div>
 
         <AdminCodeGate user={user} action={reportAction(tab)} label="Opening sales reports">
-        {tab !== "bills" && (full || can(user, "reports.summary")) ? <LiveTotals /> : null}
+        <ReportRecords range={range} action={reportAction(tab)}>{(all) => {
+        const orders = inRange(all, range);
+        return <>
+        {full && can(user, "reports.export") ? <Button variant="outline" disabled={!orders.length} onClick={() => void exportAll(orders)}><Download />Excel (all reports)</Button> : null}
+        {tab !== "bills" && (full || can(user, "reports.summary")) ? <LiveTotals approvedOrders={all} /> : null}
         {tab === "overview" && full ? <Overview orders={orders} range={range} /> : null}
         {!full && (tab === "summary" || (tab === "overview" && can(user, "reports.summary"))) ? (
           tab === "overview" ? <Overview orders={orders} range={range} /> : <SalesSummary orders={orders} range={range} restaurant={restaurant} canExport={can(user, "reports.export")} />
@@ -353,6 +352,8 @@ function ReportsPage() {
         {tab === "loss" && full ? <LossWatch orders={orders} range={range} file={file} /> : null}
         {tab === "bills" ? <BillsList orders={orders} /> : null}
         {!full && !staffTabs.length ? <p className="py-10 text-center text-sm text-muted-foreground">Reports aren't switched on for this login. Ask the admin.</p> : null}
+        </>;
+        }}</ReportRecords>
         </AdminCodeGate>
         </section>
       </div>
