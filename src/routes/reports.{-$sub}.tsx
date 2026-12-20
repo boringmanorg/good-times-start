@@ -318,6 +318,11 @@ function ReportsPage() {
           </div>
         </header>
 
+        <aside role="note" aria-label="Sales data access warning" className="rounded-lg border border-gold/40 bg-gold/10 p-4 text-sm text-warning">
+          <p className="font-semibold">Recent receipts can reveal sales totals</p>
+          <p className="mt-1">Staff retain access to recent receipts so offline billing can continue. They can use those receipts to calculate sales totals, even when sales reports require an admin code. The code protects the report screen, not all underlying sales data.</p>
+        </aside>
+
         <section aria-label="Reports" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
             {tabs.length > 1 ? <Segmented ariaLabel="Report" value={tab} onChange={setTab} options={tabs.map((t) => ({ value: t.v, label: t.l }))} /> : <span />}
