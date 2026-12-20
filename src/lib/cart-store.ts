@@ -610,7 +610,7 @@ export function useCart(initialTableId?: string) {
       orderType, tableId: tableId ?? latest?.tableId, tableLabel: latest?.tableLabel ?? await tableLabelOf(tableId), lines: billLines, subtotal: t.subtotal, discountPct, discountAmt: t.discountAmt,
       serviceChargePct, serviceCharge: t.serviceCharge, cgst: t.cgst, sgst: t.sgst, roundOff: t.roundOff, total: t.total,
       taxable: t.taxable, vatTaxable: t.vatTaxable, vat: t.vat, tax,
-      payments, status: "settled", settledAt: Date.now(), settledDeviceId: await getDeviceId(), createdAt: latest?.createdAt ?? Date.now(), synced: false,
+      payments, status: "settled", settledAt: Date.now(), settledDeviceId: await getDeviceId(), ...(user?.id ? { cloudUserId: user.id } : {}), createdAt: latest?.createdAt ?? Date.now(), synced: false,
       tableSection: latest?.tableSection ?? (tableId ? (await getDb().restTables.get(tableId))?.section : undefined),
       customer, guestCount, reservationId: latest?.reservationId ?? reservationId,
       ...(closedBy ? { closedBy } : {}),
@@ -645,7 +645,7 @@ export function useCart(initialTableId?: string) {
     await finishTable([["order", order.uid ?? ""], ...ticketChanges]);
     toast.success(`Bill ${order.billNo} settled`);
     return order;
-  }, [checkStillOpen, customer, guestCount, discountPct, finishTable, lines, orderType, pendingCancelLines, pendingKitchenLines, reservationId, sendKitchenWithOrder, serviceChargePct, tableId, tax, user?.restaurantId]);
+  }, [checkStillOpen, customer, guestCount, discountPct, finishTable, lines, orderType, pendingCancelLines, pendingKitchenLines, reservationId, sendKitchenWithOrder, serviceChargePct, tableId, tax, user?.restaurantId, user?.id]);
 
   /**
    * Settle part of a running bill now (guests paying separately). The chosen
@@ -680,7 +680,7 @@ export function useCart(initialTableId?: string) {
       subtotal: t.subtotal, discountPct, discountAmt: t.discountAmt, serviceChargePct, serviceCharge: t.serviceCharge,
       cgst: t.cgst, sgst: t.sgst, roundOff: t.roundOff, total: t.total, payments: settledPayments(payment, t.total),
       taxable: t.taxable, vatTaxable: t.vatTaxable, vat: t.vat, tax,
-      status: "settled", settledAt: now, settledDeviceId: await getDeviceId(), tableSection: latest?.tableSection ?? (tableId ? (await getDb().restTables.get(tableId))?.section : undefined), createdAt: now, synced: false,
+      status: "settled", settledAt: now, settledDeviceId: await getDeviceId(), ...(user?.id ? { cloudUserId: user.id } : {}), tableSection: latest?.tableSection ?? (tableId ? (await getDb().restTables.get(tableId))?.section : undefined), createdAt: now, synced: false,
       kotSubmittedQty: Object.fromEntries(split.map((l) => [l.itemId, l.qty])),
       customer, guestCount,
       ...(closedBy ? { closedBy } : {}),
@@ -722,7 +722,7 @@ export function useCart(initialTableId?: string) {
     setLines(remaining);
     toast.success(`Bill ${part.billNo} settled; the rest stays on the table`);
     return part;
-  }, [checkStillOpen, pendingCancelLines, customer, guestCount, discountPct, lines, orderType, serviceChargePct, settle, tableId, tax]);
+  }, [checkStillOpen, pendingCancelLines, customer, guestCount, discountPct, lines, orderType, serviceChargePct, settle, tableId, tax, user?.id]);
 
   /** Cancel a running order (nothing was paid). Kept as a void bill with the reason. */
   const cancelOrder = useCallback(async (reason: string, closedBy?: string) => {

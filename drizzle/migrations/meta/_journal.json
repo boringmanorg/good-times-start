@@ -428,6 +428,13 @@
       "when": 1796764352895,
       "tag": "0060_remove_temporary_account_export",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797751746701,
+      "tag": "0061_limit_closed_receipt_access",
+      "breakpoints": true
     }
   ]
 }

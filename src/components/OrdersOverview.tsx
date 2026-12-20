@@ -30,9 +30,12 @@ import { useAppMode } from "@/lib/app-mode";
 import { thermalDestination } from "@/lib/print-routing";
 import { BillPrintButton } from "./BillPrintButton";
 import { billLabel } from "@/lib/bill-numbering";
+import { canReadLocalReceipt } from "@/lib/receipt-access";
+import { ReceiptLookup } from "./ReceiptLookup";
 
 export interface OrdersOverviewProps { onClose: () => void }
 export function OrdersOverview({ onClose }: OrdersOverviewProps) {
+  const { user } = useStaff();
   const [view, setView] = useState<"running" | "history">("running");
   const bookings = useReservations();
   const active = activeReservations(bookings.rows, Date.now());
@@ -56,12 +59,11 @@ export function OrdersOverview({ onClose }: OrdersOverviewProps) {
   const tables = useLiveQuery(() => getDb().restTables.toArray(), [], []);
   // Bills settled that day, plus cancelled bills (few) so a bill cancelled today but opened earlier shows today.
   const history = useLiveQuery(async () => ({ bills: [...new Map([...await reportOrders({ from: start, to: end - 1 }), ...await getDb().orders.where("status").equals("void").toArray()].map((o) => [o.uid ?? o.id ?? o.billNo, o])).values()], kots: await getDb().kots.where("createdAt").between(start, end, true, false).reverse().toArray() }), [start, end], { bills: [], kots: [] });
-  const datedBills = (type: HistoryKind) => historyBills(history.bills, type, [start, end]);
+  const datedBills = (type: HistoryKind) => historyBills(history.bills.filter((order) => canReadLocalReceipt(order, user, now)), type, [start, end]);
   const shownBills = kind === "settled" ? datedBills("settled").filter((o) => paidBy(o, paid)) : datedBills(kind);
   // Newest first in every list: the last KOT sent, the last bill settled or cancelled.
   const submissions = kotSubmissions(history.kots);
   const settings = useRestaurantSettings(); const config = usePrintConfig();
-  const { user } = useStaff();
   const app = useAppMode(user);
   const [printing, setPrinting] = useState<string | null>(null);
   const [amending, setAmending] = useState<string | null>(null);
@@ -119,6 +121,7 @@ export function OrdersOverview({ onClose }: OrdersOverviewProps) {
       {running.map((o) => <div key={o.uid ?? o.billNo} className="flex h-16 items-center gap-2"><Button variant="ghost" className="h-16 min-w-0 flex-1 justify-between gap-3 rounded-none text-left" onClick={() => open(o)}><span className="min-w-0"><span className="block truncate font-bold">{o.tableLabel ?? tables.find((t) => t.id === o.tableId)?.label ?? o.orderType}</span><span className="block truncate text-xs font-normal text-muted-foreground">{billLabel(o)} · {o.lines.reduce((n, l) => n + l.qty, 0)} items{o.customer?.name ? ` · ${o.customer.name}` : ""}</span></span><span className="flex shrink-0 flex-col items-end"><span>{formatINR(o.total, 0)}</span><span title={`First KOT ${new Date(o.startedAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}`} className={`text-xs font-semibold tabular-nums ${now - o.startedAt >= 3 * 3_600_000 ? "text-warning" : "text-muted-foreground"}`}>Open {openFor(o.startedAt, now)}</span></span></Button><BillPrintButton order={o} className="shrink-0" /></div>)}
       {!running.length ? <p className="py-8 text-center text-sm text-muted-foreground">No running bills.</p> : null}
     </div> : <>
+      {!isAdmin(user) ? <div className="shrink-0"><p className="mb-2 text-xs text-muted-foreground">History shows only receipts you settled in the last 36 hours. Other receipts need online admin approval.</p><ReceiptLookup /></div> : null}
       <Segmented className="shrink-0" ariaLabel="History dates" value={period} onChange={(v) => { setPeriod(v); setDetail(null); }} options={[{ value: "today", label: "Today" }, { value: "yesterday", label: "Yesterday" }, { value: "before", label: "Day before" }, { value: "custom", label: "Custom" }]} />
       {period === "custom" ? <label className="block text-sm">Date<input type="date" aria-label="History date" value={custom} onChange={(e) => { if (e.target.value) { setCustom(e.target.value); setDetail(null); } }} className="ml-3 rounded-md border border-input bg-card p-2" /></label> : null}
       <Segmented className="shrink-0" ariaLabel="History type" value={kind} onChange={(v) => { setKind(v); setDetail(null); }} options={[{ value: "kots", label: "KOTs", badge: submissions.length }, { value: "settled", label: "Settled", badge: datedBills("settled").length }, { value: "nc", label: "NC", badge: datedBills("nc").length }, { value: "cancelled", label: "Cancelled", badge: datedBills("cancelled").length }]} />

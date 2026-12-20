@@ -1,5 +1,11 @@
 # POS expansion
 
+## Limited receipt access — 20 Dec 2026
+- [ ] Enforce own closed receipts for 36 hours using immutable first-closure evidence, not mutable editor/time fields; other receipts use an exact, online admin-code lookup.
+- [ ] Keep running bills and offline settlement unchanged; status-only closure checks retire only synced mirrors with no pending writes, conflicts or drafts.
+- [ ] Verify database rules, offline service, receipt lookup and history restrictions; retain an honest warning about data already observed and totals of own receipts.
+- [ ] Confirm deployment to the separate live database before publishing; Lovable's database tools target the frozen copy, not the live outlet.
+
 ## Three selected security findings — 20 Dec 2026
 - [x] Move report reads and exports inside the approval boundary; code-required reports use approved server records and expire after 14 minutes. Preserve operational Bills and offline billing.
 - [x] All 972 regression tests pass; isolated PostgreSQL verifies staff-limit activation, existing-member edits, permitted activation, live/expired guest updates, and report approval expiry. Browser verifies no approved report request before code and populated figures afterward; latest build is green. No production test writes.

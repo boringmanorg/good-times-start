@@ -989,6 +989,36 @@ export type Database = {
           },
         ]
       }
+      receipt_owners: {
+        Row: {
+          closed_at: string
+          order_uid: string
+          restaurant_id: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          closed_at: string
+          order_uid: string
+          restaurant_id: string
+          user_id?: string | null
+        }
+        Update: {
+          closed_at?: string
+          order_uid?: string
+          restaurant_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "receipt_owners_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       restaurant_admin_keys: {
         Row: {
           created_at_ms: number
@@ -1843,6 +1873,10 @@ export type Database = {
         Args: { _account: string; _feature: string }
         Returns: boolean
       }
+      open_receipt_with_code: {
+        Args: { _bill_no: string; _code: string; _restaurant: string }
+        Returns: Json
+      }
       outlet_purchases: {
         Args: { _from: string; _outlets: string[]; _to: string }
         Returns: {
@@ -1866,6 +1900,10 @@ export type Database = {
           takeaway: number
           tax: number
         }[]
+      }
+      own_recent_receipt: {
+        Args: { _restaurant: string; _uid: string }
+        Returns: boolean
       }
       place_guest_order: {
         Args: {
@@ -2002,6 +2040,10 @@ export type Database = {
       readable_restaurant_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]
+      }
+      receipt_access_state: {
+        Args: { _ids: string[]; _restaurant: string }
+        Returns: Json
       }
       redeem_gift_card: {
         Args: {

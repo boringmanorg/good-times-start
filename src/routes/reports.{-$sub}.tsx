@@ -36,6 +36,7 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { cn } from "@/lib/utils";
 import { can } from "@/lib/permissions";
 import { ReportRecords } from "@/components/ReportRecords";
+import { ReceiptLookup } from "@/components/ReceiptLookup";
 import { reportAction } from "@/lib/report-access";
 import { SummaryInsights } from "@/components/SummaryInsights";
 import { LossWatch } from "@/components/LossWatch";
@@ -319,11 +320,12 @@ function ReportsPage() {
         </header>
 
         <aside role="note" aria-label="Sales data access warning" className="rounded-lg border border-gold/40 bg-gold/10 p-4 text-sm text-warning">
-          <p className="font-semibold">Recent receipts can reveal sales totals</p>
-          <p className="mt-1">Staff retain access to recent receipts so offline billing can continue. They can use those receipts to calculate sales totals, even when sales reports require an admin code. The code protects the report screen, not all underlying sales data.</p>
+          <p className="font-semibold">Receipt access is limited, not complete sales-data isolation</p>
+          <p className="mt-1">Staff can reopen their own receipts for 36 hours; other receipts require online admin approval. Running bills and offline billing remain available. Staff can still total their own receipts or information they already saw. Protection against new downloads requires the receipt rules to be deployed to the live database.</p>
         </aside>
 
         <section aria-label="Reports" className="space-y-4">
+          {tab === "bills" && !isAdmin(user) ? <ReceiptLookup /> : null}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
             {tabs.length > 1 ? <Segmented ariaLabel="Report" value={tab} onChange={setTab} options={tabs.map((t) => ({ value: t.v, label: t.l }))} /> : <span />}
             {dateChips}
@@ -378,7 +380,7 @@ function BillsList({ orders }: { orders: Order[] }) {
   const shown = [...orders]
     .sort((a, b) => summaryAt(b) - summaryAt(a))
     .filter((o) => !term || o.billNo.toLowerCase().includes(term) || (o.customer?.phone ?? "").includes(term) || (o.tableLabel ?? o.tableId ?? "").toLowerCase() === term);
-  const live = open ? orders.find((o) => o.uid === open.uid) ?? open : null;
+  const live = open ? orders.find((o) => o.uid === open.uid) ?? null : null;
 
   const doVoid = async (reason: string) => {
     if (!live) return;

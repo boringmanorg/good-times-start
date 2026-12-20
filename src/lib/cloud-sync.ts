@@ -38,6 +38,7 @@ import {
 import type { InventoryItem, Kot, Order } from "@/lib/types";
 import { saveSyncError, setLiveStatus } from "@/lib/sync-status";
 import { repairedSettlementPayments } from "./payment-logic";
+import { refreshReceiptAccess } from "./receipt-cache";
 
 // Backwards-compatible exports for existing sync consumers and tests. New shell code imports
 // these lightweight helpers from sync-status directly, without loading the sync engine.
@@ -1050,6 +1051,8 @@ async function syncOnce(restaurantId: string): Promise<void> {
   await push(restaurantId);
   await pull(restaurantId);
   await healConflicts(restaurantId);
+  try { await refreshReceiptAccess(restaurantId); }
+  catch { await db.meta.put({ key: "receiptAccessError", value: "Receipt history protection is awaiting an online refresh. Offline billing remains available." }); }
   await db.meta.put({ key: "lastSyncAt", value: Date.now() });
   await db.meta.put({ key: "syncError", value: "" });
 }
