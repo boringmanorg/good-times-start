@@ -2,10 +2,11 @@
 
 ## Real-visitor LCP improvement — 19 Dec 2026
 - [x] Baseline: overall LCP p75 4.58 s (82 readings); Tables 5.27 s (39), Manager 4.56 s (19), public home 2.76 s (7, too little data to rate). Home TTFB p75 1.15 s (22). A slow-connection/slower-CPU Tables check requested 113 resources before its main content.
-- [ ] Let the floor paint from tables, running bills and drafts while full closed-bill history reconciles stale display state separately.
-- [ ] Hold sync, printing, install, alerts and update checks until two seconds after signed-in content; preload other screens four seconds later still.
-- [ ] Keep public website HTML CDN-cacheable for one hour; staff, guest and sign-in responses remain uncached.
-- [ ] Repeat cold-open browser checks, run regressions and compare the production build before publishing; fresh real-visitor p75 needs new readings after publication.
+- [x] Let the floor paint from tables, running bills and drafts while full closed-bill history reconciles stale display state separately; reuse the running-bill read for counter cards.
+- [x] Hold sync, install, alerts and update checks until two seconds after signed-in content; preload other screens four seconds later still. Keep explicit printing and incoming print watchers immediate.
+- [x] Keep public website HTML CDN-cacheable for one hour; staff, guest and sign-in responses remain uncached. Preload the self-hosted heading font used by the public headline.
+- [x] All 968 tests pass and production build succeeds. Browser verifies offline floor, delayed Bookings, opening a table bill, public headline and font preload with no page errors. Cold local measurement: 33 resources versus 47 earlier, but LCP 2.09 s versus 2.00 s, so no speed gain is claimed from this noisy development comparison.
+- [ ] Publish and collect fresh real-visitor p75 to verify improvement. A production before/after timing is not verified: the temporary Vite preview cannot serve this worker build (expects an absent server.js).
 
 ## Six selected access-control findings — 17 Dec 2026
 - [x] Offline number claims require the caller's own active designated terminal; current owner membership replaces the account creator's lingering authority for outlets, billing details and payment history.

@@ -56,6 +56,20 @@ describe("floor status", () => {
     expect(settled.status).toBe("settled");
   });
 
+  it("keeps running bills and drafts safe before closed history finishes loading", () => {
+    const mirrors = [t("D1", "free"), t("D2", "occupied", 200), t("D3", "occupied", 300)];
+    const running = [bill("D1", 100)];
+    const early = withOpenBills(mirrors, running, [], ["D2"]);
+    expect(early.map((x) => [x.id, x.status, x.runningTotal])).toEqual([
+      ["D1", "occupied", 100], ["D2", "occupied", 200], ["D3", "occupied", 300],
+    ]);
+    const reconciled = withOpenBills(mirrors, running, [bill("D3", 300, "settled")], ["D2"]);
+    expect(reconciled.map((x) => [x.id, x.status, x.runningTotal])).toEqual([
+      ["D1", "occupied", 100], ["D2", "occupied", 200], ["D3", "free", 0],
+    ]);
+    expect(mirrors[2]?.runningTotal).toBe(300);
+  });
+
   it("does not release a room with a newer open bill, QR bill or unsent draft", () => {
     const stale = t("ROOM-7A", "occupied", 1380);
     const closed = [bill("ROOM-7A", 1380, "settled")];

@@ -1,10 +1,11 @@
-import { useCallback, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useState, type ReactNode } from "react";
 import { PersistentFrame } from "@/components/AppShell";
 import { AuthProvider } from "@/lib/auth-context";
 import { AppInstall } from "@/components/AppInstall";
-import { LiveSync } from "@/components/LiveSync";
 import { PreloadScreens } from "@/components/PreloadScreens";
 import { CounterPrintWatcher, IncomingKotWatcher, PrintHost } from "@/components/PrintHost";
+
+const LiveSync = lazy(() => import("@/components/LiveSync").then((m) => ({ default: m.LiveSync })));
 
 /**
  * Everything the staff apps need around every screen. Loaded only off public pages (see
@@ -13,20 +14,20 @@ import { CounterPrintWatcher, IncomingKotWatcher, PrintHost } from "@/components
  * server's HTML (hydration error on every staff screen).
  */
 export default function StaffLayer({ children }: { children: ReactNode }) {
-  // Sync, printing and install services are needed all day, but not during the first floor paint.
+  // Background downloads wait for content; explicit local print jobs remain available immediately.
   const [backgroundReady, setBackgroundReady] = useState(false);
   const onContentReady = useCallback(() => setBackgroundReady(true), []);
   return (
     <AuthProvider>
+      <PrintHost />
+      <IncomingKotWatcher />
+      <CounterPrintWatcher />
       {backgroundReady ? (
-        <>
+        <Suspense fallback={null}>
           <LiveSync />
-          <PrintHost />
-          <IncomingKotWatcher />
-          <CounterPrintWatcher />
           <AppInstall />
           <PreloadScreens />
-        </>
+        </Suspense>
       ) : null}
       <PersistentFrame onContentReady={onContentReady} backgroundReady={backgroundReady}>{children}</PersistentFrame>
     </AuthProvider>

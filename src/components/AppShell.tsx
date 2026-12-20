@@ -592,6 +592,11 @@ export function PersistentFrame({ children, onContentReady, backgroundReady }: {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [tone, setTone] = useState<Tone>("light");
   const { user, loading } = useStaff();
+  useEffect(() => {
+    if (loading || !user || backgroundReady) return;
+    const timer = window.setTimeout(onContentReady, 2000);
+    return () => window.clearTimeout(timer);
+  }, [loading, user, backgroundReady, onContentReady]);
   // Shared screens (guests, settings) show under this product's folder: /hostel/guests, /restaurant/guests.
   if (user) setUrlModel(urlModelOf(user.product));
   const navigate = useNavigate();
@@ -738,7 +743,7 @@ export function PersistentFrame({ children, onContentReady, backgroundReady }: {
   return (
     <FrameContext.Provider value={setTone}>
       {gates}
-      <Frame tone={tone}>{children}</Frame>
+      <Frame tone={tone} backgroundReady={backgroundReady}>{children}</Frame>
     </FrameContext.Provider>
   );
 }
@@ -755,7 +760,7 @@ export function AppShell({ children, tone = "light" }: { children: ReactNode; to
 
 const WIDE_KEY = "xtsy-sidebar-wide";
 
-function Frame({ children, tone }: { children: ReactNode; tone: Tone }) {
+function Frame({ children, tone, backgroundReady = true }: { children: ReactNode; tone: Tone; backgroundReady?: boolean }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   // The menu opens with labels or stays a slim icon rail; each device remembers its choice.
   const [wide, setWide] = useState(false);
@@ -928,13 +933,13 @@ function Frame({ children, tone }: { children: ReactNode; tone: Tone }) {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <Suspense fallback={null}><OutletSwitcher /></Suspense>
-            {app !== "manager" ? <Suspense fallback={null}><GuestOrdersButton /></Suspense> : null}
-            <Suspense fallback={null}><AdminAlerts /></Suspense>
+            {backgroundReady ? <Suspense fallback={null}><OutletSwitcher /></Suspense> : null}
+            <span className="inline-flex min-w-10 justify-center">{backgroundReady && app !== "manager" ? <Suspense fallback={null}><GuestOrdersButton /></Suspense> : null}</span>
+            {backgroundReady ? <Suspense fallback={null}><AdminAlerts /></Suspense> : null}
             <AdminCodeButton />
             <InstallButton />
             <SyncChip />
-            <AppUpdateWatcher />
+            {backgroundReady ? <AppUpdateWatcher /> : null}
           </div>
         </header>
         {planNotice && plan ? (
@@ -960,7 +965,7 @@ function Frame({ children, tone }: { children: ReactNode; tone: Tone }) {
           </Link>
         ) : null}
         <main className="min-w-0 flex-1 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0">
-          <Suspense fallback={null}><SyncConflictAlert /></Suspense>
+          {backgroundReady ? <Suspense fallback={null}><SyncConflictAlert /></Suspense> : null}
           {needsRestaurant ? (
             <NotLinked />
           ) : blocked ? (

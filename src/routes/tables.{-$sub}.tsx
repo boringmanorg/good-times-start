@@ -198,8 +198,7 @@ function TablesPage() {
   }, [start, end], { closed: [] });
   const tables = boardTables(withReservations(floorTables, bookings.rows, Date.now()), activity.closed, start, end);
   // Running bills with no table: takeaway, delivery, app and guest pickup orders.
-  const counterBills = useLiveQuery(async () => (await getDb().orders.where("status").equals("held").toArray())
-    .sort((a, b) => a.createdAt - b.createdAt), [], [] as Order[]);
+  const counterBills = floor.held;
   const qrBills = tables.filter((t) => t.qrBill).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
   const { user } = useStaff();
   const canEdit = can(user, "tables.edit");
