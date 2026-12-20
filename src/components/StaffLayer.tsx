@@ -1,11 +1,11 @@
 import { lazy, Suspense, useCallback, useState, type ReactNode } from "react";
 import { PersistentFrame } from "@/components/AppShell";
 import { AuthProvider } from "@/lib/auth-context";
-import { AppInstall } from "@/components/AppInstall";
 import { PreloadScreens } from "@/components/PreloadScreens";
 import { CounterPrintWatcher, IncomingKotWatcher, PrintHost } from "@/components/PrintHost";
 
 const LiveSync = lazy(() => import("@/components/LiveSync").then((m) => ({ default: m.LiveSync })));
+const AppInstall = lazy(() => import("@/components/AppInstall").then((m) => ({ default: m.AppInstall })));
 
 /**
  * Everything the staff apps need around every screen. Loaded only off public pages (see

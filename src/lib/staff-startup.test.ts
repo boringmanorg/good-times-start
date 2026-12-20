@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 const root = readFileSync("src/routes/__root.tsx", "utf8");
 const shell = readFileSync("src/components/AppShell.tsx", "utf8");
 const live = readFileSync("src/components/LiveSync.tsx", "utf8");
+const staff = readFileSync("src/components/StaffLayer.tsx", "utf8");
 
 describe("staff startup boundaries", () => {
   it("keeps staff authentication out of the shared entry", () => {
@@ -22,5 +23,13 @@ describe("staff startup boundaries", () => {
     expect(live).not.toContain('import { startLiveSync } from "@/lib/cloud-sync"');
     expect(live).toContain('import("@/lib/cloud-sync")');
     expect(live).toContain('window.addEventListener("online", start)');
+  });
+
+  it("keeps installation downloads and marketing uploads behind first content", () => {
+    expect(staff).not.toMatch(/^import \{ AppInstall \}/m);
+    expect(shell).not.toMatch(/^import \{ InstallButton \}/m);
+    expect(staff).toContain('lazy(() => import("@/components/AppInstall")');
+    expect(shell).toContain('import("@/components/AppInstall").then');
+    expect(shell).toContain('useMarketingOutbox(backgroundReady && marketing.denied === null)');
   });
 });

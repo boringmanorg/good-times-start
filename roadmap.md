@@ -1,5 +1,11 @@
 # POS expansion
 
+## Remaining LCP startup work — 20 Dec 2026
+- [x] Fresh visitor baseline: Tables LCP p75 5.045 s (38 readings), FCP 2.843 s (38), TTFB 249 ms (45); home LCP 2.716 s (5, too little data to rate).
+- [x] Make deferred installation tools truly lazy in both staff entry points; wait until first content before marketing outbox downloads. Do not preload the body font: the active theme uses a fallback family, so a preload would waste bandwidth; typography is unchanged.
+- [x] Homepage and populated offline Tables browser checks pass without page errors or horizontal overflow; printing stays immediate in startup tests. All 969 tests pass; latest app build is green. Development timing is noisy and does not establish a production LCP gain.
+- [ ] Publish and gather new visitor readings before claiming a real-world LCP improvement.
+
 ## Real-visitor LCP improvement — 19 Dec 2026
 - [x] Baseline: overall LCP p75 4.58 s (82 readings); Tables 5.27 s (39), Manager 4.56 s (19), public home 2.76 s (7, too little data to rate). Home TTFB p75 1.15 s (22). A slow-connection/slower-CPU Tables check requested 113 resources before its main content.
 - [x] Let the floor paint from tables, running bills and drafts while full closed-bill history reconciles stale display state separately; reuse the running-bill read for counter cards.

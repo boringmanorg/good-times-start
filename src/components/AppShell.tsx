@@ -62,7 +62,6 @@ import logo from "@/assets/logo.png";
 import { getDb } from "@/lib/db";
 import { safeToSignOut } from "@/lib/unsent";
 import { useRestaurantSettings } from "@/lib/use-settings";
-import { InstallButton } from "@/components/AppInstall";
 import { AdminCodeButton, PinGate, PolicySync } from "@/components/PinGate";
 import { usePolicy } from "@/lib/use-policy";
 import { can, screenPermitted } from "@/lib/permissions";
@@ -105,6 +104,9 @@ import { setUrlModel, urlModelOf } from "@/lib/public-urls";
 
 // These tools are useful after the floor is visible, but their dialogs and report/history
 // dependencies must not be parsed with the first staff frame.
+const InstallButton = lazy(() =>
+  import("@/components/AppInstall").then((m) => ({ default: m.InstallButton })),
+);
 const GuestOrdersButton = lazy(() =>
   import("@/components/GuestOrders").then((m) => ({ default: m.GuestOrdersButton })),
 );
@@ -787,7 +789,7 @@ function Frame({ children, tone, backgroundReady = true }: { children: ReactNode
   const app = useAppMode(user);
   usePolicy();
   const marketing = useMarketingAccess(user?.role);
-  useMarketingOutbox(marketing.denied === null); // queued marketing changes upload even when Marketing isn't open
+  useMarketingOutbox(backgroundReady && marketing.denied === null); // queued changes upload after first content, even off Marketing
   const plan = useEntitlements();
   const notInPlan = (to: string) => {
     const f = SCREEN_FEATURE[to];
@@ -937,7 +939,7 @@ function Frame({ children, tone, backgroundReady = true }: { children: ReactNode
             <span className="inline-flex min-w-10 justify-center">{backgroundReady && app !== "manager" ? <Suspense fallback={null}><GuestOrdersButton /></Suspense> : null}</span>
             {backgroundReady ? <Suspense fallback={null}><AdminAlerts /></Suspense> : null}
             <AdminCodeButton />
-            <InstallButton />
+            {backgroundReady ? <Suspense fallback={null}><InstallButton /></Suspense> : null}
             <SyncChip />
             {backgroundReady ? <AppUpdateWatcher /> : null}
           </div>
