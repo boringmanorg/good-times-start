@@ -14,6 +14,8 @@ import { loadGuestOrders } from "@/lib/guest-order-actions";
 import { groupHeldBills, heldBillLine, loadHeldBills } from "@/lib/held-bills";
 import { toast } from "sonner";
 import { HeldBillsPanel } from "@/components/HeldBillsPanel";
+import { missingBills, type MissingBill } from "@/lib/missing-bills";
+import { format } from "date-fns";
 import { useReservations } from "@/lib/use-reservations";
 import { useEntitlements } from "@/lib/use-entitlements";
 import { featureOn } from "@/lib/plans";
@@ -55,6 +57,18 @@ export function AdminAlerts() {
   const reservations = useReservations();
   const held = useQuery({ queryKey: ["held-bills", rid], queryFn: () => loadHeldBills(rid), enabled: admin && !!rid, refetchInterval: 2 * 60_000, staleTime: 60_000 });
   const [heldOpen, setHeldOpen] = useState(false);
+  const [missingOpen, setMissingOpen] = useState(false);
+  // Kitchen tickets of the last 60 days whose bill this admin device doesn't have.
+  const missing = useLiveQuery(async () => {
+    if (!admin) return [];
+    const db = getDb();
+    const since = Date.now() - 60 * 86_400_000;
+    const [kots, uids] = await Promise.all([
+      db.kots.filter((k) => k.createdAt >= since && !!k.orderUid).toArray(),
+      db.orders.orderBy("uid").keys().then((keys) => new Set(keys.map(String))),
+    ]);
+    return missingBills(kots, uids);
+  }, [admin], [] as MissingBill[]);
   // Auto sync (owner, 21 Dec 2026): an admin terminal takes in bills a counter couldn't upload as
   // soon as it sees them, so no bill stays on one counter waiting for someone to press Accept.
   const adopting = useRef(false);
@@ -85,10 +99,11 @@ export function AdminAlerts() {
       pendingPurchases: (purchases ?? []).map((e) => ({ id: e.id, returns: !!e.purchaseId, amount: entryAmount(e) })),
       qrOrders: (guest.data ?? []).filter((o) => o.status === "new").length,
       heldBills: groupHeldBills(held.data ?? []).length,
+      missingBills: missing.filter((m) => !(held.data ?? []).some((h) => h.record_id === m.orderUid)).length,
       bookingRequests: featureOn(plan, "bookings") ? reservations.rows.filter((r) => r.status === "pending" && Date.parse(r.end_at) > Date.now()).length : 0,
       plan: plan && !plan.complimentary ? { name: plan.planName, dueDate: due, lapsed: !plan.live, paused: plan.status === "suspended" } : null,
     });
-  }, [admin, terminals.data, purchases, guest.data, reservations.rows, plan, held.data]);
+  }, [admin, terminals.data, purchases, guest.data, reservations.rows, plan, held.data, missing]);
 
   // A new item chimes (and notifies) once; the first look on a device only remembers what's there.
   const seen = useRef<Set<string> | null>(null);
@@ -112,6 +127,7 @@ export function AdminAlerts() {
     setOpen(false);
     if ("event" in a.action) {
       if (a.action.event === "pos:held-bills") { setHeldOpen(true); return; }
+      if (a.action.event === "pos:missing-bills") { setMissingOpen(true); return; }
       if (a.action.event === "pos:bookings" && app === "manager") { setBookings(true); return; }
       if (app === "manager") return; // QR orders are accepted at the counter (POS Billdesk)
       window.dispatchEvent(new Event(a.action.event));
@@ -158,6 +174,19 @@ export function AdminAlerts() {
       <Dialog open={heldOpen} onOpenChange={setHeldOpen}>
         <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto"><DialogTitle>Bills held back on counters</DialogTitle>
           <HeldBillsPanel rows={held.data ?? []} restaurantId={rid} onDone={() => void held.refetch()} />
+        </DialogContent>
+      </Dialog>
+      <Dialog open={missingOpen} onOpenChange={setMissingOpen}>
+        <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto"><DialogTitle>Bills missing from the cloud</DialogTitle>
+          <p className="text-xs text-muted-foreground">The kitchen got these tickets, but their bill is only on the counter that made it. Once that counter is open and online on the latest version, the bill comes across by itself.</p>
+          <ul className="space-y-2">
+            {missing.map((m) => (
+              <li key={m.orderUid} className="rounded-xl border border-gold/50 bg-gold/10 p-3 text-sm">
+                <p className="font-semibold">{m.table ? `Table ${m.table}` : "Counter bill"} · {m.items} item{m.items === 1 ? "" : "s"}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{m.tickets.join(", ") || "Kitchen tickets"} · first {format(new Date(m.firstAt), "d MMM, h:mm a")} · last {format(new Date(m.lastAt), "d MMM, h:mm a")}</p>
+              </li>
+            ))}
+          </ul>
         </DialogContent>
       </Dialog>
       <Dialog open={bookings} onOpenChange={setBookings}>
