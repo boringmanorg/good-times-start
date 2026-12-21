@@ -50,12 +50,11 @@ export const STATUS: { live: string[]; testing: { name: string; note: string }[]
 };
 
 /** Languages the XTSY team supports outlets in, on WhatsApp, phone and video (owner, 22 Dec 2026). One list for page, FAQ, llms.txt and schema. */
-export const SUPPORT_LANGUAGES: { code: string; name: string }[] = [
-  { code: "en", name: "English" }, { code: "hi", name: "Hindi" }, { code: "bn", name: "Bengali" }, { code: "mr", name: "Marathi" },
-  { code: "te", name: "Telugu" }, { code: "ta", name: "Tamil" }, { code: "gu", name: "Gujarati" }, { code: "kn", name: "Kannada" }, { code: "ml", name: "Malayalam" },
-];
-/** "English, Hindi, … and Malayalam" */
-export const SUPPORT_LANGUAGES_TEXT = `${SUPPORT_LANGUAGES.slice(0, -1).map((l) => l.name).join(", ")} and ${SUPPORT_LANGUAGES.at(-1)!.name}`;
+export const SUPPORT_LANGUAGES: { code: string; name: string }[] = [{ code: "en", name: "English" }];
+/** "English", or "English, Hindi and Tamil" if more are added. */
+export const SUPPORT_LANGUAGES_TEXT = SUPPORT_LANGUAGES.length > 1
+  ? `${SUPPORT_LANGUAGES.slice(0, -1).map((l) => l.name).join(", ")} and ${SUPPORT_LANGUAGES.at(-1)!.name}`
+  : SUPPORT_LANGUAGES[0]!.name;
 
 /** Questions and answers; prices come from the live plan list so they never drift. */
 export function faqFor(plans: PublicPlan[]): { q: string; a: string }[] {
@@ -71,7 +70,6 @@ export function faqFor(plans: PublicPlan[]): { q: string; a: string }[] {
     { q: "Does it work without internet?", a: "Yes. Restaurant POS keeps billing and printing KOTs without internet, and syncs every device once the connection returns." },
     { q: "Who builds XTSY POS?", a: "XTSY Ventures Private Limited, a DPIIT-recognised startup from Coimbatore, Tamil Nadu. It runs every day at TAB Bistro by XTSY." },
     { q: "When can I get support?", a: "Every day of the week, Saturday and Sunday included, except national holidays. Reach the XTSY team on WhatsApp and a person answers." },
-    { q: "Which languages is support in?", a: `${SUPPORT_LANGUAGES_TEXT}, on WhatsApp, phone or video. Setup and training can be done in the same languages.` },
   ];
 }
 

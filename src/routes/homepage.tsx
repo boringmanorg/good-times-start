@@ -11,7 +11,7 @@ import { ClosingCta, SiteSection, SiteShell, Ticker } from "@/components/site/Si
 import { ReferralOffer, ShareBar } from "@/components/site/SpreadBlocks";
 import { PUBLIC_PLANS } from "@/lib/plans";
 import { STATIC_CATALOGUE, plansByModelFrom, priceRange, publicPlansFrom } from "@/lib/public-plans";
-import { SITE_DESCRIPTION, SITE_TITLE, SUPPORT_LANGUAGES_TEXT, faqFor } from "@/lib/site-content";
+import { SITE_DESCRIPTION, SITE_TITLE, faqFor } from "@/lib/site-content";
 import { siteUrl } from "@/lib/site-config";
 import { SITE_MODELS } from "@/lib/site-models";
 import { SEGMENTS, homeHeadline } from "@/lib/landing-pages";
@@ -62,7 +62,7 @@ const INCLUDED = [
   ["Every screen in step", "Counter, waiter handhelds and the owner's reports update together, live."],
   ["GST-ready from the first bill", "Your GSTIN on every invoice, tax reports and exports for your accountant."],
   ["Your records remain yours", "Export sales, purchases and guests to Excel at any time."],
-  ["Support seven days a week", `The XTSY team answers on WhatsApp every day, except national holidays, in ${SUPPORT_LANGUAGES_TEXT}.`],
+  ["Support seven days a week", "The XTSY team answers on WhatsApp every day, except national holidays."],
   ["Your price stays the same", "When list prices change, outlets already subscribed keep the price they joined at for as long as they stay on that plan."],
 ] as const;
 
