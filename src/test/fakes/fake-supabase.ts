@@ -181,7 +181,15 @@ class Query implements PromiseLike<{ data: ServerRow[] | null; error: { message:
   private filters: ((r: ServerRow) => boolean)[] = [];
   cols = "*";
   private max = Infinity;
-  eq(col: keyof ServerRow, v: unknown) { this.filters.push((r) => r[col] === v); return this; }
+  eq(col: keyof ServerRow | string, v: unknown) {
+    const path = /^payload->>(.+)$/.exec(String(col));
+    this.filters.push(path ? (r) => (r.payload as Record<string, unknown> | null)?.[path[1]!] === v : (r) => r[col as keyof ServerRow] === v);
+    return this;
+  }
+  async maybeSingle() {
+    const { data, error } = await this;
+    return { data: data && data.length ? data[0]! : null, error };
+  }
   gte(col: keyof ServerRow, v: string) { this.filters.push((r) => String(r[col]) >= v); return this; }
   gt(col: keyof ServerRow, v: string) { this.filters.push((r) => String(r[col]) > v); return this; }
   lte(col: keyof ServerRow, v: string) { this.filters.push((r) => String(r[col]) <= v); return this; }

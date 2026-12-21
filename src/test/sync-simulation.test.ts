@@ -178,6 +178,62 @@ describe("multi-device sync", () => {
     expect(await on("manager-phone", async () => (await db.getDb().orders.where("uid").equals("o-d2b").first())?.lines[0]?.qty)).toBe(2);
   });
 
+  it("drops a counter's stale copy of a bill closed elsewhere once a continuing bill exists (owner, 21 Dec 2026)", async () => {
+    server.fakeServer.staffOnly.add("billdesk");
+    const line = (qty: number) => [{ itemId: "d1", name: "Dish d1", price: 100, qty, veg: true, gstRate: 5, station: "Indian" }];
+    // The bill reaches everyone with 1 item; the admin closes it as NC.
+    await on("billdesk", () => addOrder(order("o-old", { tableId: "D2", lines: line(1), kotSubmittedQty: { d1: 1 } })));
+    await syncNow("billdesk");
+    await syncNow("admin");
+    await on("admin", async () => {
+      const d = db.getDb(); const o = (await d.orders.where("uid").equals("o-old").first())!;
+      await d.orders.put({ ...o, status: "settled", settledAt: Date.now(), discountPct: 100, discountAmt: 100, total: 0, payments: [], synced: false });
+      await db.markDirty(["order", "o-old"]);
+    });
+    await syncNow("admin");
+    // The billdesk never takes the closing in (its copy is pending) and keeps adding: 4 items in all.
+    await on("billdesk", async () => {
+      const d = db.getDb(); const o = (await d.orders.where("uid").equals("o-old").first())!;
+      await d.orders.put({ ...o, status: "held", lines: line(4), kotSubmittedQty: { d1: 4 }, synced: false });
+      await db.markDirty(["order", "o-old"]);
+    });
+    // The continuing bill carries the 2 items the kitchen had by then.
+    await on("admin", () => addOrder(order("o-new", { tableId: "D2", lines: line(2), kotSubmittedQty: { d1: 2 }, continuationOf: "o-old" })));
+    await syncNow("admin");
+    await syncNow("billdesk");
+    await syncNow("billdesk");
+    const [old, next] = await on("billdesk", async () => [await db.getDb().orders.where("uid").equals("o-old").first(), await db.getDb().orders.where("uid").equals("o-new").first()] as const);
+    expect(old?.status).toBe("settled");
+    // 4 sent = 1 on the closed bill + 2 on the continuation + 1 sent after it was made.
+    expect(next?.kotSubmittedQty).toEqual({ d1: 3 });
+    await syncNow("manager-phone");
+    expect(await on("manager-phone", async () => (await db.getDb().orders.where("uid").equals("o-new").first())?.lines[0]?.qty)).toBe(3);
+  });
+
+  it("opens a continuing bill itself for items added after its bill was closed elsewhere", async () => {
+    server.fakeServer.staffOnly.add("billdesk");
+    const line = (qty: number) => [{ itemId: "d1", name: "Dish d1", price: 100, qty, veg: true, gstRate: 5, station: "Indian" }];
+    await on("billdesk", () => addOrder(order("o-hut", { tableId: "HUT1", lines: line(3), kotSubmittedQty: { d1: 3 }, customer: { name: "Naveen" } })));
+    await syncNow("billdesk");
+    await syncNow("admin");
+    await on("admin", async () => {
+      const d = db.getDb(); const o = (await d.orders.where("uid").equals("o-hut").first())!;
+      await d.orders.put({ ...o, status: "settled", settledAt: Date.now(), discountPct: 100, discountAmt: 300, total: 0, payments: [], synced: false });
+      await db.markDirty(["order", "o-hut"]);
+    });
+    await syncNow("admin");
+    await on("billdesk", async () => {
+      const d = db.getDb(); const o = (await d.orders.where("uid").equals("o-hut").first())!;
+      await d.orders.put({ ...o, lines: line(5), kotSubmittedQty: { d1: 5 }, synced: false });
+      await db.markDirty(["order", "o-hut"]);
+    });
+    await syncNow("billdesk");
+    await syncNow("billdesk");
+    await syncNow("admin");
+    const bills = await on("admin", async () => (await db.getDb().orders.toArray()).map((o) => [o.status, o.continuationOf ?? "", o.kotSubmittedQty, o.customer?.name]));
+    expect(bills).toEqual(expect.arrayContaining([["settled", "", { d1: 3 }, "Naveen"], ["held", "o-hut", { d1: 2 }, "Naveen"]]));
+  });
+
   it("settles two edits to the same table by push order, and every device ends up agreeing", async () => {
     for (const device of ["counter", "waiter"]) {
       await on(device, async () => { await db.getDb().restTables.put(table("T1")); });

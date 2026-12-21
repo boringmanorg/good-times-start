@@ -73,6 +73,12 @@ export interface Order {
   numberRequestId?: string | undefined;
   /** Settled part of a split bill: the running bill it came from. */
   splitOf?: string | undefined;
+  /**
+   * This running bill carries on a bill that was closed elsewhere while a counter kept adding to it
+   * (owner, 21 Dec 2026: D2 and Hut 1). A counter still holding the old bill open drops its stale
+   * copy and continues here (cloud-sync retireContinuedBills).
+   */
+  continuationOf?: string | undefined;
   /** Cloud approval for settling with the admin code (Reception set to "On with admin code"). */
   settleApproval?: string | undefined;
   /** Cloud approval for printing this running bill with the admin code (needed for its first number). */
