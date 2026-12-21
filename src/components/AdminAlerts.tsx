@@ -14,7 +14,7 @@ import { loadGuestOrders } from "@/lib/guest-order-actions";
 import { groupHeldBills, heldBillLine, loadHeldBills } from "@/lib/held-bills";
 import { toast } from "sonner";
 import { HeldBillsPanel } from "@/components/HeldBillsPanel";
-import { missingBills, type MissingBill } from "@/lib/missing-bills";
+import { dueForRebuild, missingBills, type MissingBill } from "@/lib/missing-bills";
 import { format } from "date-fns";
 import { useReservations } from "@/lib/use-reservations";
 import { useEntitlements } from "@/lib/use-entitlements";
@@ -69,6 +69,27 @@ export function AdminAlerts() {
     ]);
     return missingBills(kots, uids);
   }, [admin], [] as MissingBill[]);
+  // Auto sync, last resort: a bill whose tickets reached the cloud but whose bill never did, and that
+  // no counter has handed over in 15 minutes, is rebuilt here from its tickets and uploaded.
+  const rebuilding = useRef(false);
+  useEffect(() => {
+    if (!admin || !rid || rebuilding.current) return;
+    const heldIds = new Set((held.data ?? []).map((h) => h.record_id));
+    const due = missing.filter((m) => !heldIds.has(m.orderUid) && dueForRebuild(m, Date.now()));
+    if (!due.length) return;
+    rebuilding.current = true;
+    void (async () => {
+      const [{ rebuildMissingBill }, { syncCloudData }] = await Promise.all([import("@/lib/missing-bills-actions"), import("@/lib/cloud-sync")]);
+      let done = 0;
+      for (const m of due) {
+        try {
+          const order = await rebuildMissingBill(m);
+          if (order) { done += 1; toast.success(`${m.table ? `Table ${m.table}` : "A bill"} rebuilt from ${m.tickets.length} kitchen ticket${m.tickets.length === 1 ? "" : "s"} and synced`, { description: "Guest details and discounts weren't on the tickets: add them on the bill." }); }
+        } catch { /* listed in the bell; tried again later */ }
+      }
+      if (done) await syncCloudData(rid).catch(() => undefined);
+    })().finally(() => { rebuilding.current = false; });
+  }, [admin, rid, missing, held.data]);
   // Auto sync (owner, 21 Dec 2026): an admin terminal takes in bills a counter couldn't upload as
   // soon as it sees them, so no bill stays on one counter waiting for someone to press Accept.
   const adopting = useRef(false);

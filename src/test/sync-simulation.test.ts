@@ -158,6 +158,26 @@ describe("multi-device sync", () => {
     expect(await on("manager-phone", async () => (await db.getDb().orders.where("uid").equals("o-d2").first())?.tableLabel)).toBe("D2");
   });
 
+  it("rebuilds a bill on the admin from its kitchen tickets when the counter never hands it over (owner, 21 Dec 2026)", async () => {
+    // The billdesk's bill is refused, its kitchen ticket goes through; the billdesk then stays on an old version.
+    server.fakeServer.staffOnly.add("billdesk");
+    server.fakeServer.refuseBills.add("o-d2b");
+    await on("billdesk", () => addOrder(order("o-d2b", { tableId: "D2", tableLabel: "D2" }), [{ uid: "k-d2b", orderUid: "o-d2b", billNo: "C1/26-27/0099", tableId: "D2", tableLabel: "D2", station: "Beverages", kind: "order", lines: [{ itemId: "d1", name: "Dish d1", qty: 2 }], status: "new", createdAt: 1 }]));
+    await syncNow("billdesk");
+    server.fakeServer.heldBills.clear(); // as if the counter never left a copy
+    await on("admin", async () => { await db.getDb().menu.put(dish("d1", 100)); });
+    await syncNow("admin");
+    const { missingBills } = await import("@/lib/missing-bills");
+    const { rebuildMissingBill } = await import("@/lib/missing-bills-actions");
+    const missing = await on("admin", async () => missingBills(await db.getDb().kots.toArray(), new Set((await db.getDb().orders.toArray()).map((o) => o.uid!))));
+    expect(missing.map((m) => [m.orderUid, m.items])).toEqual([["o-d2b", 2]]);
+    const rebuilt = await on("admin", () => rebuildMissingBill(missing[0]!));
+    expect([rebuilt?.total, rebuilt?.billNo, rebuilt?.tableLabel]).toEqual([210, "C1/26-27/0099", "D2"]);
+    await syncNow("admin");
+    await syncNow("manager-phone");
+    expect(await on("manager-phone", async () => (await db.getDb().orders.where("uid").equals("o-d2b").first())?.lines[0]?.qty)).toBe(2);
+  });
+
   it("settles two edits to the same table by push order, and every device ends up agreeing", async () => {
     for (const device of ["counter", "waiter"]) {
       await on(device, async () => { await db.getDb().restTables.put(table("T1")); });
