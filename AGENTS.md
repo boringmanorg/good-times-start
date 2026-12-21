@@ -895,3 +895,6 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 - India-wide: XTSY sets up outlets anywhere in India remotely (owner, 22 Dec 2026): home step, FAQ, llms.txt, Organization areaServed India.
 - TAB menu shows no "GST added" note (TAB bills without GST). Ticker text is data-nosnippet.
 - Support language (site-content SUPPORT_LANGUAGES, owner 22 Dec 2026): English only (Hindi removed from the schema too); the list feeds llms.txt and ContactPoint availableLanguage.
+
+## Google Search Console (22 Dec 2026)
+- robots.txt must allow `/sitemap.xml$` and `/robots.txt$` (robots-sitemap.test.ts): the allow-list ends with `Disallow: /`, so Google showed the sitemap as "Couldn't fetch". Sitemap submitted in Search Console (domain property posbyxtsy.club) on 22 Dec 2026; at that point Google had indexed 1 page.
