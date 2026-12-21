@@ -20,7 +20,7 @@ export async function refreshReceiptAccess(restaurantId: string): Promise<void> 
     if (error) throw new Error("Receipt access has not been refreshed. Billing remains available.");
     const states = parseReceiptStates(data);
     const requested = new Set(ids);
-    await db.transaction("rw", [db.orders, db.outbox, db.drafts, db.meta], async () => {
+    await db.transaction("rw", [db.orders, db.kots, db.outbox, db.drafts, db.meta], async () => {
       const pending = new Set((await db.outbox.toCollection().primaryKeys()).map(String));
       const conflicts = new Set(parseConflicts((await db.meta.get("syncConflicts"))?.value).map((c) => c.key));
       const drafts = await db.drafts.toArray();
@@ -30,7 +30,9 @@ export async function refreshReceiptAccess(restaurantId: string): Promise<void> 
         if (!order || order.id === undefined) continue;
         const key = outboxKey("order", state.uid);
         const base = parseBase((await db.meta.get(baseKey("order", state.uid)))?.value);
-        const protectedWork = pending.has(key) || conflicts.has(key) || drafts.some((draft) => draft.orderUid === state.uid);
+        const tickets = await db.kots.where("orderUid").equals(state.uid).toArray();
+        const pendingKitchen = tickets.some((ticket) => !!ticket.uid && (pending.has(outboxKey("kot", ticket.uid)) || conflicts.has(outboxKey("kot", ticket.uid))));
+        const protectedWork = pending.has(key) || conflicts.has(key) || pendingKitchen || drafts.some((draft) => draft.orderUid === state.uid);
         if (mayRetireReceipt(order, state, protectedWork, base?.version ?? 0)) {
           await db.orders.delete(order.id);
           await db.meta.delete(baseKey("order", state.uid));

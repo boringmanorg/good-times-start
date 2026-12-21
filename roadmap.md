@@ -1,16 +1,16 @@
 # POS expansion
 
 ## Limited receipt access — 20 Dec 2026
-- [ ] Enforce own closed receipts for 36 hours using immutable first-closure evidence, not mutable editor/time fields; other receipts use an exact, online admin-code lookup.
-- [ ] Keep running bills and offline settlement unchanged; status-only closure checks retire only synced mirrors with no pending writes, conflicts or drafts.
-- [ ] Verify database rules, offline service, receipt lookup and history restrictions; retain an honest warning about data already observed and totals of own receipts.
+- [x] Add own closed receipts for 36 hours using immutable first-cloud-closure evidence, not mutable editor/time fields; other receipts use an exact, online admin-code lookup. Migration applied and policies verified on the project's Cloud copy only.
+- [x] Keep running bills and offline settlement unchanged; status-only closure checks retire only synced mirrors with no pending bill/KOT writes, conflicts or drafts. Offline settlement records its local owner; approved receipts remain in panel memory only.
+- [x] Isolated SQL tests verify own/other/admin/anonymous/nonmember access, immutable expiry, exact approved lookup and status-only closure reads. Browser verifies own offline receipt access, hidden other receipts, exact approved lookup and offline lookup refusal; warning explains data already observed and totals of own receipts. Full suite passed 983 tests before the final kitchen-queue safety test.
 - [ ] Confirm deployment to the separate live database before publishing; Lovable's database tools target the frozen copy, not the live outlet.
 
 ## Three selected security findings — 20 Dec 2026
 - [x] Move report reads and exports inside the approval boundary; code-required reports use approved server records and expire after 14 minutes. Preserve operational Bills and offline billing.
 - [x] All 972 regression tests pass; isolated PostgreSQL verifies staff-limit activation, existing-member edits, permitted activation, live/expired guest updates, and report approval expiry. Browser verifies no approved report request before code and populated figures afterward; latest build is green. No production test writes.
 - [ ] Apply docs/migrations/2026-12-20-selected-security-fixes.sql to the live external database (17 Dec migration prerequisite); no direct live schema deployment connection is available here.
-- [x] Owner chose to keep direct recent-receipt access for offline billing (20 Dec). Summary shows a persistent warning outside the admin-code gate: staff can derive sales totals from receipts; report approval is not complete sales-data isolation. The sales exposure remains unresolved by design, not marked fixed or ignored.
+- [x] Owner revised receipt access (20 Dec): own receipts for 36 hours; other receipts need exact online admin-code approval. New safeguards are implemented and applied to the Cloud copy; live external deployment remains open. Summary still warns that own receipts and information already observed can reveal sales; no finding marked fixed or ignored.
 
 ## Remaining LCP startup work — 20 Dec 2026
 - [x] Fresh visitor baseline: Tables LCP p75 5.045 s (38 readings), FCP 2.843 s (38), TTFB 249 ms (45); home LCP 2.716 s (5, too little data to rate).
@@ -88,7 +88,7 @@
 ## Selected security fixes — 6 Dec 2026
 - [ ] Harden discount and kitchen-item guards against direct bill-payload changes; preserve legitimate splits and approved actions.
 - [ ] Verify paused-outlet writes, guest-payment roles, delivery-map links and order-alert recipients against deployed safeguards.
-- [x] Owner chose to preserve shared recent-receipt access for offline billing (20 Dec), with a clear Summary warning. Remaining sales-data exposure is retained explicitly, not closed.
+- [x] Owner revised receipt access (20 Dec) to own receipts for 36 hours plus approved exact lookup for others. Preserve offline billing and warn about residual exposure; external live deployment remains open above.
 - [ ] Run isolated regression checks, verify deployed safeguards and update only the eight selected findings.
 
 ## TAB Bistro public website

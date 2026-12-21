@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import type { Order } from "./types";
 import { refreshReceiptAccess } from "./receipt-cache";
 
-const fixture = vi.hoisted(() => ({ orders: new Map<number, Order>(), meta: new Map<string, string | number>(), pending: [] as string[], drafts: [] as { orderUid: string }[], rpc: vi.fn() }));
+const fixture = vi.hoisted(() => ({ orders: new Map<number, Order>(), meta: new Map<string, string | number>(), pending: [] as string[], drafts: [] as { orderUid: string }[], tickets: [] as { uid: string; orderUid: string }[], rpc: vi.fn() }));
 vi.mock("./staff-cache", () => ({ readRememberedStaff: () => ({ id: "cashier", role: "cashier", restaurantId: "outlet" }) }));
 vi.mock("./supabase-app", () => ({ supabase: { rpc: fixture.rpc } }));
 vi.mock("./db", () => ({ getDb: () => ({
@@ -15,10 +15,11 @@ vi.mock("./db", () => ({ getDb: () => ({
   },
   meta: { get: async (key: string) => ({ value: fixture.meta.get(key) }), delete: async (key: string) => fixture.meta.delete(key), put: async ({ key, value }: { key: string; value: string }) => fixture.meta.set(key, value) },
   outbox: { toCollection: () => ({ primaryKeys: async () => fixture.pending }) },
+  kots: { where: () => ({ equals: (uid: string) => ({ toArray: async () => fixture.tickets.filter((ticket) => ticket.orderUid === uid) }) }) },
   drafts: { toArray: async () => fixture.drafts },
   transaction: async (_mode: string, _tables: unknown[], work: () => Promise<void>) => work(),
 }) }));
-beforeEach(() => { fixture.orders.clear(); fixture.meta.clear(); fixture.pending=[]; fixture.drafts=[]; fixture.rpc.mockReset(); });
+beforeEach(() => { fixture.orders.clear(); fixture.meta.clear(); fixture.pending=[]; fixture.drafts=[]; fixture.tickets=[]; fixture.rpc.mockReset(); });
 it("retires only an authorized closed mirror and keeps every kind of protected offline work", async () => {
   for (let id=1;id<=8;id++) fixture.orders.set(id, { id, uid: String(id), billNo: "", orderType: "dine-in", status: "held", synced: id!==2, createdAt: 1000, lines: [], subtotal: 100, total: 100, discountPct: 0, discountAmt: 0, cgst: 0, sgst: 0, roundOff: 0, payments: [] });
   const before = new Map(fixture.orders);
@@ -40,4 +41,14 @@ it("does not retire anything when the database safeguards are missing or unavail
   fixture.rpc.mockResolvedValue({ data: null, error: { message: "missing" } });
   await expect(refreshReceiptAccess("outlet")).rejects.toThrow("Billing remains available");
   expect(fixture.orders.get(1)).toBe(order);
+});
+it("preserves the parent of a kitchen ticket still queued for upload", async () => {
+  const order = { id: 1, uid: "bill", status: "held", synced: true } as Order;
+  fixture.orders.set(1, order);
+  fixture.tickets=[{ uid: "ticket", orderUid: "bill" }];
+  fixture.pending=["kot:ticket"];
+  fixture.rpc.mockResolvedValue({ data: [{ uid: "bill", version: 3, closed: true, readable: false, closedAt: 1000 }], error: null });
+  await refreshReceiptAccess("outlet");
+  expect(fixture.orders.get(1)).toBe(order);
+  expect(fixture.pending).toEqual(["kot:ticket"]);
 });
