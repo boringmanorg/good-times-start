@@ -24,6 +24,8 @@ export const fakeServer = {
   stepMs: 1000,
   offline: false,
   claimFails: false,
+  /** Every upload fails with a server error (not a refusal). */
+  pushBroken: false,
   /** Devices whose role can't change restaurant settings (cashier, captain, kitchen). */
   staffOnly: new Set<string>(),
   /** Like migration 0012: bills, tickets and stock made before this moment are refused. */
@@ -57,6 +59,7 @@ export const fakeServer = {
     this.stepMs = 1000;
     this.offline = false;
     this.claimFails = false;
+    this.pushBroken = false;
     this.staffOnly.clear();
     this.launchedAt = null;
     this.requests = { upsert: 0, select: 0, rowsReturned: 0, rpc: 0 };
@@ -202,6 +205,7 @@ export const supabase = {
       async upsert(rows: Omit<ServerRow, "updated_at">[]) {
         fakeServer.requests.upsert += 1;
         if (fakeServer.offline) return { error: offlineError };
+        if (fakeServer.pushBroken) return { error: { code: "XX000", message: "push failed on the server" } };
         // Like the database rules (0008): staff can't change settings, menu, materials or suppliers,
         // or alter a settled or cancelled bill. One refused row fails the whole request.
         if (fakeServer.staffOnly.has(fakeDevices.current) && rows.some((r) => refusedForStaff(r))) {
@@ -241,6 +245,7 @@ export const supabase = {
     if (name !== "push_restaurant_records") return { data: null, error: null };
     fakeServer.requests.rpc = (fakeServer.requests.rpc ?? 0) + 1;
     if (fakeServer.offline) return { data: null, error: offlineError };
+    if (fakeServer.pushBroken) return { data: null, error: { code: "XX000", message: "push failed on the server" } };
     if (!fakeServer.versioned) return { data: null, error: { code: "PGRST202", message: "Could not find the function public.push_restaurant_records" } };
     return { data: pushRecords(args!._restaurant_id, args!._units), error: null };
   },

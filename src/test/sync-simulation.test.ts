@@ -102,6 +102,18 @@ describe("multi-device sync", () => {
     expect(await on("manager-phone", () => db.getDb().orders.where("uid").equals("o-claim").count())).toBe(1);
   });
 
+  it("still receives the counter's running bills when its own upload keeps failing (owner, 21 Dec 2026)", async () => {
+    await on("counter", () => addOrder(order("o-live")));
+    await syncNow("counter");
+    // The admin terminal holds an old bill the server won't take.
+    await on("admin", () => addOrder(order("o-old", { tableId: "T9" })));
+    server.fakeServer.pushBroken = true;
+    await expect(syncNow("admin")).rejects.toBeTruthy();
+    expect(await on("admin", () => db.getDb().orders.where("uid").equals("o-live").count())).toBe(1);
+    // Its own bill stays queued for the next try.
+    expect(await on("admin", () => db.getDb().outbox.count())).toBe(1);
+  });
+
   it("settles two edits to the same table by push order, and every device ends up agreeing", async () => {
     for (const device of ["counter", "waiter"]) {
       await on(device, async () => { await db.getDb().restTables.put(table("T1")); });

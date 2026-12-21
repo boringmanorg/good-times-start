@@ -1049,9 +1049,21 @@ async function syncOnce(restaurantId: string): Promise<void> {
     });
   }
 
-  await push(restaurantId);
+  // A bill this device can't upload (an old copy the cloud rejects, a server error) must never stop
+  // it receiving everyone else's bills: download anyway, then report the upload problem (owner,
+  // 21 Dec 2026: the admin terminal showed none of the counter's running bills).
+  let pushError: unknown;
+  try {
+    await push(restaurantId);
+  } catch (error) {
+    pushError = error;
+  }
   await pull(restaurantId);
   await healConflicts(restaurantId);
+  if (pushError) {
+    await db.meta.put({ key: "lastPullAt", value: Date.now() });
+    throw pushError;
+  }
   try { await refreshReceiptAccess(restaurantId); }
   catch { await db.meta.put({ key: "receiptAccessError", value: "Receipt history protection is awaiting an online refresh. Offline billing remains available." }); }
   await db.meta.put({ key: "lastSyncAt", value: Date.now() });
