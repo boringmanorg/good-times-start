@@ -23,6 +23,12 @@ import { cn } from "@/lib/utils";
 
 const ROLE_NAMES: Record<PolicyRole, string> = { cashier: "Reception (billdesk)", captain: "Waiter" };
 const MODE_OPTIONS: { value: Mode; label: string }[] = [{ value: "off", label: "Off" }, { value: "on", label: "On" }, { value: "pin", label: "On with admin code" }];
+/** The choices for one action. With admin codes on, KOT edit is only Off or With admin code (owner, 22 Dec 2026). */
+function modeOptions(action: string, codeOn: boolean, current: Mode) {
+  if (!codeOn && current !== "pin") return MODE_OPTIONS.filter((o) => o.value !== "pin");
+  if (codeOn && action === "kotEdit") return MODE_OPTIONS.filter((o) => o.value !== "on" || current === "on");
+  return MODE_OPTIONS;
+}
 
 export function RolesSettings() {
   const { user } = useStaff();
@@ -106,7 +112,7 @@ export function RolesSettings() {
                 {actions.filter((a) => a.group === group).map((a) => (
                   <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                     <span className="min-w-0"><span className="block text-sm font-medium">{a.label}</span><span className="block text-xs text-muted-foreground">{a.hint}</span></span>
-                    <Segmented ariaLabel={a.label} size="sm" value={policy[role].actions[a.id]} onChange={(m) => setAction(a.id, m)} options={codeOn || policy[role].actions[a.id] === "pin" ? MODE_OPTIONS : MODE_OPTIONS.filter((o) => o.value !== "pin")} />
+                    <Segmented ariaLabel={a.label} size="sm" value={policy[role].actions[a.id]} onChange={(m) => setAction(a.id, m)} options={modeOptions(a.id, codeOn, policy[role].actions[a.id])} />
                   </li>
                 ))}
               </ul>
