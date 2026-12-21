@@ -52,7 +52,17 @@ async function kotsForOrder(orderId: number, orderUid: string | undefined): Prom
   const linked = await db.kots.where("orderId").equals(orderId).toArray();
   if (!orderUid) return linked;
   const orphans = await db.kots.where("orderId").equals(0).filter((k) => k.orderUid === orderUid).toArray();
-  return orphans.length ? [...linked, ...orphans] : linked;
+  const own = orphans.length ? [...linked, ...orphans] : linked;
+  // A bill that continues one closed elsewhere (continueClosedBills): its items went to the kitchen
+  // on the closed bill's tickets, sent after that bill closed. Show them here.
+  const order = await db.orders.get(orderId);
+  if (!order?.continuationOf) return own;
+  const closed = await orderByUid(order.continuationOf);
+  const closedAt = closed?.settledAt ?? closed?.cancelledAt;
+  if (!closed || closed.status === "held" || closedAt === undefined) return own;
+  const later = await db.kots.where("orderUid").equals(order.continuationOf).filter((k) => k.createdAt > closedAt).toArray();
+  const ids = new Set(own.map((k) => k.id));
+  return [...own, ...later.filter((k) => !ids.has(k.id))];
 }
 
 async function newBillNumber(requestId: string): Promise<string> {
