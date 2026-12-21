@@ -36,10 +36,12 @@ export type BillCloudState = { kind: "refused" | "conflict" | "stuck"; text: str
 export function billCloudState(i: BillCloudInput): BillCloudState {
   if (!i.uid) return null;
   const key = `order:${i.uid}`;
-  const held = Array.isArray(i.held) && i.held.some((h) => Array.isArray(h) && h[0] === "order" && h[1] === i.uid);
+  // Refused: held back now, or offered again and still waiting with the cloud's last refusal on record.
+  const held = (Array.isArray(i.held) && i.held.some((h) => Array.isArray(h) && h[0] === "order" && h[1] === i.uid))
+    || (key in i.reasons && i.outboxAt !== undefined);
   if (held) {
     const why = (i.reasons[key] ?? "").trim();
-    return { kind: "refused", text: `This bill is only on this device: the cloud refused it${why ? ` ("${why}")` : ""}. Other terminals and the admin can't see it. Ask the owner or a manager, then tap Sync now.` };
+    return { kind: "refused", text: `This bill is only on this device: the cloud refused it${why ? ` ("${why}")` : ""}. Other terminals and the admin can't see it yet. It is offered again every 5 minutes; ask the owner or a manager to fix the cause, then tap Sync now.` };
   }
   if (i.conflictKeys.includes(key)) {
     return { kind: "conflict", text: "This bill changed on another device too and hasn't synced. Open the sync alert to choose which copy to keep; until then the admin sees the older copy." };

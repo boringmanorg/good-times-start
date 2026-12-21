@@ -124,6 +124,25 @@ describe("multi-device sync", () => {
     expect(await on("admin", () => db.getDb().orders.where("uid").equals("o-live2").count())).toBe(1);
   });
 
+  it("keeps offering a refused running bill until the cloud takes it, then the admin gets it (owner, 21 Dec 2026)", async () => {
+    server.fakeServer.staffOnly.add("billdesk");
+    server.fakeServer.refuseBills.add("o-nc");
+    await on("billdesk", () => addOrder(order("o-nc", { discountPct: 100, discountAmt: 200, total: 0 })));
+    await syncNow("billdesk");
+    // Kept on the billdesk, with the cloud's reason, and not lost.
+    expect(await on("billdesk", () => db.getDb().orders.where("uid").equals("o-nc").count())).toBe(1);
+    expect(await on("billdesk", async () => (await db.getDb().meta.get("heldReasons"))?.value)).toContain("order:o-nc");
+    await syncNow("admin");
+    expect(await on("admin", () => db.getDb().orders.where("uid").equals("o-nc").count())).toBe(0);
+    // The owner fixes the rule; the next retry window sends it without anyone tapping anything.
+    server.fakeServer.refuseBills.delete("o-nc");
+    await on("billdesk", () => db.getDb().meta.put({ key: "heldRetryAt", value: 0 }));
+    await syncNow("billdesk");
+    await syncNow("admin");
+    expect(await on("admin", () => db.getDb().orders.where("uid").equals("o-nc").count())).toBe(1);
+    expect(await on("billdesk", async () => (await db.getDb().meta.get("heldReasons"))?.value)).not.toContain("order:o-nc");
+  });
+
   it("settles two edits to the same table by push order, and every device ends up agreeing", async () => {
     for (const device of ["counter", "waiter"]) {
       await on(device, async () => { await db.getDb().restTables.put(table("T1")); });

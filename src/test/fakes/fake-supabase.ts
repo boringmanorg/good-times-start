@@ -28,6 +28,8 @@ export const fakeServer = {
   pushBroken: false,
   /** The device's cloud session has lapsed (it keeps working on its remembered sign-in). */
   signedOut: false,
+  /** Bills a role rule refuses from staff devices until removed from this set. */
+  refuseBills: new Set<string>(),
   /** Devices whose role can't change restaurant settings (cashier, captain, kitchen). */
   staffOnly: new Set<string>(),
   /** Like migration 0012: bills, tickets and stock made before this moment are refused. */
@@ -63,6 +65,7 @@ export const fakeServer = {
     this.claimFails = false;
     this.pushBroken = false;
     this.signedOut = false;
+    this.refuseBills = new Set<string>();
     this.staffOnly.clear();
     this.launchedAt = null;
     this.requests = { upsert: 0, select: 0, rowsReturned: 0, rpc: 0 };
@@ -164,6 +167,7 @@ const ADMIN_KINDS = ["settings", "menu", "material", "supplier"];
 function refusedForStaff(row: Omit<ServerRow, "updated_at">): boolean {
   if (ADMIN_KINDS.includes(row.kind)) return true;
   if (row.kind !== "order") return false;
+  if (fakeServer.refuseBills.has(row.record_id)) return true;
   const before = fakeServer.rows.get(`${row.restaurant_id}|${row.kind}|${row.record_id}`)?.payload as { status?: string; total?: number; lines?: unknown } | undefined;
   if (!before || (before.status !== "settled" && before.status !== "void")) return false;
   const after = row.payload as { status?: string; total?: number; lines?: unknown };

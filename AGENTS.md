@@ -881,3 +881,5 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 - A refused bill stays only on its counter (cloud-sync holdRecords). The cloud's reason is saved per record in meta `heldReasons`; `BillCloudNotice` (bill-cloud-state.ts) shows a red line on the bill when it was refused, is stuck in a conflict, or has waited in the outbox over 3 minutes.
 - A ₹0 table with a `since` is a running NC bill, not "nothing sent": table-logic never frees it, `discardUnsentTable` never frees another counter's ₹0 table, and the floor flags it awaitingBill on devices without the bill.
 - withOpenBills matches a held bill to a table by name when its table id is no longer on the floor.
+- No bill is left behind: refused bills/KOTs are re-offered every 5 minutes (meta heldRetryAt) besides reconnect and Sync now; their reason stays in heldReasons until the cloud accepts them.
+- syncOnce refuses to run without a cloud session (requireCloudSession): an expired session made the cloud return nothing with no error, so a terminal reported "Last synced" while frozen.

@@ -376,6 +376,8 @@ async function push(restaurantId: string): Promise<void> {
         if (current && current.at === entry.at) await db.outbox.delete(entry.key);
       }
     });
+    for (const row of rows)
+      if (!refused.some((r) => r.kind === row.kind && r.record_id === row.record_id)) await clearHeldReason(outboxKey(row.kind as RecordKind, row.record_id));
     if (refused.length) await restoreRefused(restaurantId, refused);
     if (entries.length < PUSH_BATCH) return;
   }
@@ -473,6 +475,7 @@ async function pushVersioned(
     switch (result.status) {
       case "applied":
         await writeBase(result.kind, result.record_id, result.version, sent?.payload);
+        await clearHeldReason(key);
         done.add(key);
         mergeAttempts.delete(key);
         break;
@@ -1028,6 +1031,14 @@ async function syncOnce(restaurantId: string): Promise<void> {
   // 8 Dec). Say so instead of reporting a sync that didn't happen. Bills stay safe on this device.
   await requireCloudSession();
 
+  // No bill may be left behind: one the cloud refused is offered again every few minutes (not
+  // only on reconnect or Sync now), so it arrives as soon as whatever blocked it is put right.
+  const lastRetry = (await db.meta.get("heldRetryAt"))?.value;
+  if (typeof lastRetry !== "number" || Date.now() - lastRetry >= HELD_RETRY_MS) {
+    await db.meta.put({ key: "heldRetryAt", value: Date.now() });
+    await requeueHeldRecords();
+  }
+
   // Fetch owner-issued numbering before pushing so old offline copies cannot
   // put the retained invoice back under its previous number.
   const numbering = await supabase
@@ -1261,6 +1272,7 @@ export async function applyLocalStockSale(
 
 /* Bills and kitchen tickets the cloud refused stay on this device and are re-sent on Retry/reconnect. */
 const HELD_KEY = "heldRecords";
+const HELD_RETRY_MS = 5 * 60_000;
 async function readHeld(): Promise<[RecordKind, string][]> {
   const v = (await getDb().meta.get(HELD_KEY))?.value;
   try {
@@ -1278,6 +1290,13 @@ async function holdRecords(kind: "order" | "kot", ids: string[], reasons: Record
   for (const id of ids) saved[`${kind}:${id}`] = (reasons[id] ?? "").slice(0, 300);
   await getDb().meta.put({ key: HELD_REASONS_KEY, value: JSON.stringify(saved) });
 }
+async function clearHeldReason(key: string) {
+  const db = getDb();
+  const saved = parseHeldReasons((await db.meta.get(HELD_REASONS_KEY))?.value);
+  if (!(key in saved)) return;
+  delete saved[key];
+  await db.meta.put({ key: HELD_REASONS_KEY, value: JSON.stringify(saved) });
+}
 export async function heldRecordCount(): Promise<number> {
   return (await readHeld()).length;
 }
@@ -1286,7 +1305,7 @@ export async function requeueHeldRecords(): Promise<number> {
   const held = await readHeld();
   if (!held.length) return 0;
   await getDb().meta.delete(HELD_KEY);
-  await getDb().meta.delete(HELD_REASONS_KEY);
+  // The reasons stay until the cloud accepts the record, so the bill keeps saying why meanwhile.
   await markDirty(...held);
   return held.length;
 }

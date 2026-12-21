@@ -13,6 +13,11 @@ describe("billCloudState: a running bill that only this device has", () => {
     expect(s?.text).toContain("NC (complimentary) is switched off");
     expect(s?.text).toContain("admin can't see it");
   });
+  it("keeps saying why while a refused bill is offered again", () => {
+    expect(billCloudState({ ...base, reasons: { "order:b1": "no" }, outboxAt: base.now - 1000 })?.kind).toBe("refused");
+    // Accepted since: reason cleared, nothing waiting.
+    expect(billCloudState({ ...base, reasons: { "order:b1": "no" } })).toBeNull();
+  });
   it("ignores other bills' refusals", () => {
     expect(billCloudState({ ...base, held: [["order", "b2"], ["kot", "b1"]] })).toBeNull();
   });
