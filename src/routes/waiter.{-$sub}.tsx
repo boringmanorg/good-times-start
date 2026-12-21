@@ -17,10 +17,12 @@ import { queueCounterPrint } from "@/lib/counter-print";
 import { useStaff } from "@/lib/staff";
 import { allow } from "@/lib/pin-gate";
 import { can } from "@/lib/permissions";
-import { useCart } from "@/lib/cart-store";
+import { kotsForOrder, useCart } from "@/lib/cart-store";
+import { deviceFloor } from "@/lib/floor-data";
+import { BillCloudNotice } from "@/components/BillCloudNotice";
 import { getDb, markDirty } from "@/lib/db";
 import { safeToSignOut } from "@/lib/unsent";
-import { placeName, withOpenBills } from "@/lib/table-logic";
+import { placeName } from "@/lib/table-logic";
 import { SyncChip } from "@/components/AppShell";
 import { formatINR } from "@/lib/billing";
 import { needsOptions, orderCategories, outsideHours, priceFor, stockLeft } from "@/lib/menu-logic";
@@ -91,7 +93,7 @@ function WaiterApp() {
   const [, tick] = useState(0);
   useEffect(() => { const t = window.setInterval(() => tick((n) => n + 1), 30_000); return () => window.clearInterval(t); }, []);
 
-  const floor = useLiveQuery(async () => withOpenBills(await getDb().restTables.toArray(), await getDb().orders.where("status").equals("held").toArray()), [], []);
+  const floor = useLiveQuery(deviceFloor, [], []);
   const tables = withReservations(floor, bookings.rows, Date.now());
   const printStatus = useLiveQuery(async () => ({ pending: await getDb().meta.where('key').startsWith('counterPrint:').count(), error: (await getDb().meta.get('counterPrintError'))?.value }), [], { pending: 0, error: undefined });
   const sections = useMemo(() => { const used = [...new Set(tables.map((t) => t.section))]; return [...["Rooms", "Dine-in"].filter((s) => used.includes(s)), ...used.filter((s) => s !== "Rooms" && s !== "Dine-in").sort()]; }, [tables]);
@@ -191,9 +193,10 @@ function OrderPad({ tableId, onBack }: { tableId: string; onBack: () => void }) 
   const online = useOnline();
   const offline = () => { toast.error(WAITER_OFFLINE); };
   const [moving, setMoving] = useState<"" | "move" | "merge">("");
-  const floorTables = useLiveQuery(async () => withOpenBills(await getDb().restTables.toArray(), await getDb().orders.where("status").equals("held").toArray()), [], []);
+  const floorTables = useLiveQuery(deviceFloor, [], []);
   const moveTargets = floorTables.filter((t) => t.id !== tableId && (moving === "move" ? t.status === "free" || t.status === "reserved" : t.status === "occupied" || t.status === "billed"));
-  const kotsSent = useLiveQuery(async () => (cart.activeOrder?.uid ? (await getDb().kots.where("orderUid").equals(cart.activeOrder.uid).toArray()).sort((a, b) => b.createdAt - a.createdAt) : []), [cart.activeOrder?.uid], []);
+  // Same tickets as the Billdesk shows for this bill (including a continued bill's earlier ones).
+  const kotsSent = useLiveQuery(async () => (cart.activeOrder?.id !== undefined ? (await kotsForOrder(cart.activeOrder.id, cart.activeOrder.uid)).sort((a, b) => b.createdAt - a.createdAt) : []), [cart.activeOrder?.id, cart.activeOrder?.uid], []);
   const moveTo = async (toId: string, label: string) => {
     if (!waiterOnline()) { offline(); return; }
     if (!(await allow(user, "tables.move", moving === "move" ? "Move the table" : "Merge the tables"))) return;
@@ -343,12 +346,13 @@ function OrderPad({ tableId, onBack }: { tableId: string; onBack: () => void }) 
             <summary className="cursor-pointer font-semibold">{new Set(kotsSent.map((k) => k.kotNo || k.submissionId || k.uid)).size} sent to the kitchen · last {kotWhen(kotsSent[0]!.createdAt)}</summary>
             <ul className="mt-2 space-y-1.5">
               {kotsSent.slice(0, 12).map((k) => (
-                <li key={k.uid ?? k.id} className="flex justify-between gap-2"><span className="min-w-0">{k.kotNo || "KOT"}{k.qrNo ? ` · ${k.qrNo}` : ""} · {k.station}: {k.lines.map((l) => `${l.qty}× ${l.name}`).join(", ")}</span><span className="shrink-0 text-muted-foreground">{kotWhen(k.createdAt)}</span></li>
+                <li key={k.uid ?? k.id} className={`flex justify-between gap-2 ${k.kind === "cancel" ? "text-destructive" : ""}`}><span className="min-w-0">{k.kotNo || "KOT"}{k.kind === "cancel" ? <span className="ml-1 rounded bg-destructive/10 px-1 text-[11px] font-semibold">Cancelled</span> : null}{k.qrNo ? ` · ${k.qrNo}` : ""} · {k.station}: <span className={k.kind === "cancel" ? "line-through" : ""}>{k.lines.map((l) => `${l.qty}× ${l.name}`).join(", ")}</span></span><span className="shrink-0 text-muted-foreground">{kotWhen(k.createdAt)}</span></li>
               ))}
             </ul>
           </details>
         ) : null}
         <div className="space-y-2 border-t border-border p-3">
+          <BillCloudNotice uid={cart.activeOrder?.uid} />
           {cancels ? <p className="text-xs font-semibold text-warning">{cancels} item{cancels === 1 ? "" : "s"} to cancel with the kitchen</p> : null}
           <ConfirmButton id="waiter-send" onConfirm={send} disabled={sending || !online || (!unsent && !cancels)}
             className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary text-base font-extrabold text-primary-foreground transition-transform active:scale-[0.98] disabled:opacity-40"
