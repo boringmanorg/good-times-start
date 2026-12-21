@@ -91,7 +91,7 @@ const OWN_BRAND = [
 
 const STEPS = [
   ["Choose Basic or Pro", "Basic covers everyday billing and service. Pro includes every feature."],
-  ["XTSY sets up your outlet", "Your menu, tables, logins and devices are prepared with you before the first service."],
+  ["XTSY sets up your outlet", "Anywhere in India, remotely: your menu, tables, logins and devices are prepared with you over WhatsApp, phone or video before the first service."],
   ["Pay monthly or yearly", "By UPI or bank transfer, on details shared by the XTSY team. Pay for a year and two months are free."],
 ] as const;
 

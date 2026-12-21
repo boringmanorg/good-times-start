@@ -1,6 +1,6 @@
 import { COMPETITORS } from "@/lib/landing-pages";
 import { whatsappLink, type PublicPlan } from "@/lib/plans";
-import { GST_RECORDS, RENEW_GUIDE_PATH, SWITCH_FREE_MONTHS, SWITCH_OFFER, SWITCH_PAGES, SWITCH_TERMS, SWITCH_WHATSAPP, switchPrice, switchSaving, type SwitchPage as Page } from "@/lib/switch-pages";
+import { GST_RECORDS, RENEW_GUIDE_PATH, SWITCH_OFFER, SWITCH_PAGES, SWITCH_WHATSAPP, switchPrice, switchSaving, type SwitchPage as Page } from "@/lib/switch-pages";
 import { GuidePage } from "./GuidePage";
 
 /*
@@ -34,22 +34,12 @@ export function SwitchPage({ page, plans }: { page: Page; plans: PublicPlan[] })
       checked={c.checked}
       byline={`By the XTSY POS team. We make XTSY POS; ${page.from}'s facts are as its company published them`}
       note={`Facts about ${page.from} are as published on its page on the date above; check it before you decide. Prices are before GST.`}
-      answer={<>If your {page.from} plan ends within {SWITCH_OFFER.endsWithinMonths} months, you can move to <strong>XTSY POS</strong> before it renews. Take a yearly plan and you get <strong>{SWITCH_OFFER.monthsOfService} months for the price of {SWITCH_OFFER.monthsPaid}</strong>: {SWITCH_FREE_MONTHS} months free. The XTSY team brings your menu across from one Excel sheet and sets up your tables, logins and devices with you, so service doesn&apos;t stop.</>}
+      answer={<>{page.answer}</>}
       related={[{ href: RENEW_GUIDE_PATH, label: "Before you renew your POS: a checklist" }, ...others.map((o) => ({ href: o.path, label: `${o.from} alternative` })), { href: "/guides/best-restaurant-pos-india", label: "Best restaurant billing software in India: compared" }]}
       sources={[c.source, GST_RECORDS, { href: "https://www.posbyxtsy.club/restaurant-pos", label: "XTSY POS Restaurant POS plans" }]}
     >
-      <h2>The renewal offer: {SWITCH_OFFER.monthsOfService} months for the price of {SWITCH_OFFER.monthsPaid}</h2>
-      <p>{offerLine}</p>
-      <ul>{SWITCH_TERMS.map((t) => <li key={t}>{t}</li>)}</ul>
-      <p><a href={whatsappLink(SWITCH_WHATSAPP(page.from))} target="_blank" rel="noopener noreferrer">Ask for the switch offer on WhatsApp</a></p>
-
-      <h2>What moves over, and how</h2>
-      <ol>
-        <li><strong>Your menu.</strong> Dishes, sections, veg marks, prices, portions, add-ons, kitchen stations and GST rates come in from one Excel sheet. A list or an export from {page.from} is enough to start.</li>
-        <li><strong>Your floor and logins.</strong> Tables, sections, rooms, counters, waiters and the owner are set up with you, and each device is approved by the owner.</li>
-        <li><strong>A side-by-side day.</strong> Bill on XTSY POS while {page.from} still runs, so nothing is lost if you need to look something up.</li>
-        <li><strong>Keep your old records.</strong> Export your bills, GST reports and guest list from {page.from} before the plan ends. GST law asks you to keep records for six years (72 months from the annual return&apos;s due date).</li>
-      </ol>
+      <h2>How {page.from} and XTSY POS differ</h2>
+      <ul>{page.differences.map((d) => <li key={d}>{d}</li>)}</ul>
 
       <h2>Side by side</h2>
       <div className="overflow-x-auto">
@@ -61,6 +51,10 @@ export function SwitchPage({ page, plans }: { page: Page; plans: PublicPlan[] })
 
       <h2>Stay with {page.from} if</h2>
       <ul>{page.stayIf.map((s) => <li key={s}>{s}</li>)}</ul>
+
+      <h2>Switching at renewal</h2>
+      <p>If your {page.from} plan ends within {SWITCH_OFFER.endsWithinMonths} months, a yearly XTSY POS plan gives <strong>{SWITCH_OFFER.monthsOfService} months for the price of {SWITCH_OFFER.monthsPaid}</strong>. {offerLine} The terms, what to export and how to switch without losing a day of service are in <a href={RENEW_GUIDE_PATH}>the renewal checklist</a>.</p>
+      <p><a href={whatsappLink(SWITCH_WHATSAPP(page.from))} target="_blank" rel="noopener noreferrer">Ask for the switch offer on WhatsApp</a></p>
 
       <h2>Questions</h2>
       {page.faq.map((f) => <div key={f.q}><h3>{f.q}</h3><p>{f.a}</p></div>)}

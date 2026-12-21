@@ -201,7 +201,7 @@ export const SEGMENTS: [string, string][] = [
 export const COMPETITORS = {
   zoho: {
     name: "Zoho POS for Restaurants",
-    checked: "11 December 2026",
+    checked: "22 December 2026",
     source: { href: "https://www.zoho.com/en-in/pos/restaurants/pricing.html", label: "Zoho POS for Restaurants pricing (India)" },
     price: "Free for outlets billing up to ₹12 lakh a year (1 register, 1 user); Essentials ₹499, Signature ₹1,099, Elite ₹2,099 a location a month billed yearly",
     tables: "Signature plan and up",
@@ -214,7 +214,7 @@ export const COMPETITORS = {
   },
   petpooja: {
     name: "Petpooja",
-    checked: "11 December 2026",
+    checked: "22 December 2026",
     source: { href: "https://petpooja.com/pricing", label: "Petpooja pricing page" },
     price: "Not published in rupees: plans (Core, Growth, Scale) are quoted on a demo call",
     tables: "Yes",
@@ -227,7 +227,7 @@ export const COMPETITORS = {
   },
   vyapar: {
     name: "Vyapar",
-    checked: "11 December 2026",
+    checked: "22 December 2026",
     source: { href: "https://vyaparapp.in/pricing", label: "Vyapar plans and pricing" },
     price: "Gold and Platinum plans, paid yearly; Vyapar POS Billing is listed on Platinum, not Gold. The page shows the price in your currency",
     tables: "Table management listed on its restaurant page",
@@ -240,7 +240,7 @@ export const COMPETITORS = {
   },
   restroworks: {
     name: "Restroworks (Posist)",
-    checked: "11 December 2026",
+    checked: "22 December 2026",
     source: { href: "https://www.restroworks.com/pricing", label: "Restroworks pricing page" },
     price: "Not published: priced by the modules you choose, number of stores and hardware, through a quote",
     tables: "Yes",
@@ -253,7 +253,7 @@ export const COMPETITORS = {
   },
   gofrugal: {
     name: "GoFrugal",
-    checked: "11 December 2026",
+    checked: "22 December 2026",
     source: { href: "https://www.gofrugal.com/plans-pricing.html", label: "GoFrugal plans and pricing" },
     price: "Starter, Standard, Professional and Enterprise editions, each \u201crequest for quote\u201d on the page we read; yearly subscription or one-time licence",
     tables: "Yes",

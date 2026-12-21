@@ -22,6 +22,7 @@ export function organizationNode() {
     description: "DPIIT-recognised startup from Coimbatore, Tamil Nadu, that makes XTSY POS, restaurant billing and management software for India.",
     address: { "@type": "PostalAddress", addressLocality: "Coimbatore", addressRegion: "Tamil Nadu", addressCountry: "IN" },
     email: "admin@xtsy.one",
+    areaServed: { "@type": "Country", name: "India" },
     contactPoint: [{ "@type": "ContactPoint", contactType: "sales and support", email: "admin@xtsy.one", telephone: "+91-88373-17070", areaServed: "IN", availableLanguage: ["en", "hi"] }],
     sameAs: ["https://xtsy.one", "https://www.instagram.com/xtsy.one"],
   };

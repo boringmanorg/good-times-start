@@ -1,6 +1,6 @@
 /** Each listed page and the day its content last changed. Add a page here when it is published. */
 export const SITEMAP: { path: string; modified: string }[] = [
-  { path: "/", modified: "2026-12-11" },
+  { path: "/", modified: "2026-12-22" },
   { path: "/restaurant-pos", modified: "2026-12-10" },
   { path: "/integration-free-restaurant-pos", modified: "2026-12-11" },
   { path: "/restaurant-management-software", modified: "2026-12-11" },
@@ -11,11 +11,11 @@ export const SITEMAP: { path: string; modified: string }[] = [
   { path: "/compare/xtsy-pos-vs-petpooja", modified: "2026-12-11" },
   { path: "/compare/xtsy-pos-vs-zoho-pos", modified: "2026-12-11" },
   { path: "/guides/before-you-renew-your-pos", modified: "2026-12-11" },
-  { path: "/compare/petpooja-alternative", modified: "2026-12-11" },
-  { path: "/compare/vyapar-alternative", modified: "2026-12-11" },
-  { path: "/compare/restroworks-alternative", modified: "2026-12-11" },
-  { path: "/compare/gofrugal-alternative", modified: "2026-12-11" },
-  { path: "/compare/zoho-pos-alternative", modified: "2026-12-11" },
+  { path: "/compare/petpooja-alternative", modified: "2026-12-22" },
+  { path: "/compare/vyapar-alternative", modified: "2026-12-22" },
+  { path: "/compare/restroworks-alternative", modified: "2026-12-22" },
+  { path: "/compare/gofrugal-alternative", modified: "2026-12-22" },
+  { path: "/compare/zoho-pos-alternative", modified: "2026-12-22" },
   { path: "/pos/small-restaurant", modified: "2026-12-11" },
   { path: "/pos/bakery", modified: "2026-12-11" },
   { path: "/pos/street-food", modified: "2026-12-11" },
@@ -30,7 +30,7 @@ export const SITEMAP: { path: string; modified: string }[] = [
   { path: "/terms", modified: "2026-11-26" },
   { path: "/refunds", modified: "2026-11-26" },
   { path: "/tab-bistro", modified: "2026-11-26" },
-  { path: "/tab-bistro/menu", modified: "2026-11-26" },
+  { path: "/tab-bistro/menu", modified: "2026-12-22" },
   { path: "/tab-bistro/visit", modified: "2026-11-26" },
   { path: "/tab-bistro/gift-cards", modified: "2026-11-26" },
 ];

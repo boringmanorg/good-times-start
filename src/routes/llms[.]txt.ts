@@ -11,6 +11,7 @@ const keyFacts = () => {
     "- Product: XTSY POS (also \"POS by XTSY\"), restaurant billing and management software for India. Maker: XTSY Ventures Private Limited, a DPIIT-recognised startup from Coimbatore, Tamil Nadu.",
     ...priced.map((p) => `- ${p.name} plan: ${inr(p.price as number)} a month per outlet, or ${inr(yearlyPrice(p.price as number))} a year (12 months for the price of 10), before GST. ${p.tagline}.`),
     "- Getting started: no payment or sign-up on the website. The XTSY team sets up each outlet (menu, tables, logins, devices) before its first service; payment is by UPI or bank transfer.",
+    "- Where: restaurants anywhere in India. Setup is remote (WhatsApp, phone or video), with the menu brought in from one Excel sheet.",
     "- Billing without internet: yes, on POS Billdesk (the counter); bills and KOTs sync when the connection returns. Only POS Billdesk bills offline; Waiter Pro needs the internet.",
     "- Devices: web browser, Windows, macOS, Android and iOS; billing also on a phone or tablet; bills can go to the guest on WhatsApp when there is no printer.",
     "- GST: GST invoices with the outlet's GSTIN and a GSTR-1 export; bars bill liquor under state VAT separately from food GST.",

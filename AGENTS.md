@@ -888,3 +888,9 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 - Rebuild (missing-bills-actions.ts): an admin terminal rebuilds a missing bill from its kitchen tickets (same uid and bill number, menu prices, no guest/discount) once its last ticket is 15 min old and no counter has handed it over, then uploads it. A later counter copy meets it by uid.
 - Closed elsewhere, still running here (continueClosedBills, after every pull): a counter whose running bill the cloud has closed moves the items it sent beyond the closed bill onto a continuing bill (`continuationOf` = old uid; one per closed bill, shared; counters subtract what it already holds) and takes the cloud's closed copy. Refused/held bills are never overwritten by pulls (applyRemote skips heldRecords). Origin: D2 POS/0237 and Hut 1 POS/0238, closed by Admin 10 Dec 23:49 IST while the Billdesk kept adding for 11 days; D2's continuation was created in the database on 21 Dec (uid 604745f5-…).
 - Waiter Pro parity (audit 22 Dec 2026): floor via floor-data.ts deviceFloor (same as Tables: closed bills + unsent drafts), sent list via kotsForOrder (continued bills), cancel KOTs marked Cancelled, BillCloudNotice on the bill. Waiter shares cloud-sync, AppUpdateWatcher and useCart with the Billdesk.
+
+## SEO/AEO audit (22 Dec 2026)
+- Competitor facts re-checked 22 Dec 2026 (landing-pages.ts COMPETITORS `checked`); all matched their published pages.
+- Switch pages: each SwitchPage has its own `answer` and `differences`; shared offer terms and switching steps live only in the renewal checklist (/guides/before-you-renew-your-pos). Keep it that way: the five pages were ~60% identical, now ~30%.
+- India-wide: XTSY sets up outlets anywhere in India remotely (owner, 22 Dec 2026): home step, FAQ, llms.txt, Organization areaServed India.
+- TAB menu shows no "GST added" note (TAB bills without GST). Ticker text is data-nosnippet.
