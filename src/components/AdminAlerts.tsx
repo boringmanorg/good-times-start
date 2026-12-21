@@ -11,7 +11,8 @@ import { getDb } from "@/lib/db";
 import { useAppMode } from "@/lib/app-mode";
 import { hasClaim, loadTerminals } from "@/lib/terminal-actions";
 import { loadGuestOrders } from "@/lib/guest-order-actions";
-import { groupHeldBills, loadHeldBills } from "@/lib/held-bills";
+import { groupHeldBills, heldBillLine, loadHeldBills } from "@/lib/held-bills";
+import { toast } from "sonner";
 import { HeldBillsPanel } from "@/components/HeldBillsPanel";
 import { useReservations } from "@/lib/use-reservations";
 import { useEntitlements } from "@/lib/use-entitlements";
@@ -52,8 +53,25 @@ export function AdminAlerts() {
   const qrOn = featureOn(plan, "qr_ordering") || featureOn(plan, "online_ordering");
   const guest = useQuery({ queryKey: ["guest-orders", rid], queryFn: () => loadGuestOrders(rid), enabled: admin && !!rid && qrOn, refetchInterval: 60_000 });
   const reservations = useReservations();
-  const held = useQuery({ queryKey: ["held-bills", rid], queryFn: () => loadHeldBills(rid), enabled: admin && !!rid, refetchInterval: 5 * 60_000, staleTime: 60_000 });
+  const held = useQuery({ queryKey: ["held-bills", rid], queryFn: () => loadHeldBills(rid), enabled: admin && !!rid, refetchInterval: 2 * 60_000, staleTime: 60_000 });
   const [heldOpen, setHeldOpen] = useState(false);
+  // Auto sync (owner, 21 Dec 2026): an admin terminal takes in bills a counter couldn't upload as
+  // soon as it sees them, so no bill stays on one counter waiting for someone to press Accept.
+  const adopting = useRef(false);
+  useEffect(() => {
+    const groups = groupHeldBills(held.data ?? []);
+    if (!admin || !rid || !groups.length || adopting.current) return;
+    adopting.current = true;
+    void (async () => {
+      const { adoptHeldRecords } = await import("@/lib/cloud-sync");
+      for (const g of groups) {
+        try {
+          await adoptHeldRecords(rid, [...(g.order ? [g.order] : []), ...g.tickets]);
+          toast.success(`${heldBillLine(g)}: synced from ${(g.order ?? g.tickets[0])?.sent_by_name || "a counter"}`);
+        } catch { /* stays listed in the bell; tried again on the next check */ }
+      }
+    })().finally(() => { adopting.current = false; void held.refetch(); });
+  }, [admin, rid, held.data, held]);
   const purchases = useLiveQuery(() => (admin ? getDb().stockEntries.filter((e) => approvalStatus(e) === "pending").toArray() : []), [admin], []);
 
   const alerts = useMemo(() => {
