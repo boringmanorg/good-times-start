@@ -94,6 +94,20 @@ describe("floor status", () => {
     expect(withOpenBills([t("D4", "occupied", 0)], [bill("D4", 300)], [], [], now)[0]?.status).toBe("occupied");
   });
 
+  it("keeps a running NC (₹0) bill's table taken on devices that haven't got the bill (owner, 21 Dec 2026)", () => {
+    const now = 10_000_000;
+    const nc = withOpenBills([{ ...t("D2", "occupied", 0), since: now - 254 * 3_600_000 }], [], [], [], now)[0]!;
+    expect([nc.status, nc.awaitingBill]).toEqual(["occupied", true]);
+    // With the bill here it shows as an open ₹0 bill.
+    expect(withOpenBills([t("D2", "free")], [bill("D2", 0)], [], [], now)[0]?.status).toBe("occupied");
+  });
+
+  it("finds a bill by its table's name when the table id changed", () => {
+    const old = { ...bill("OLD-ID", 0), tableLabel: "D2" };
+    const floor = withOpenBills([t("D1", "free"), { ...t("D2-NEW", "free"), label: "D2" }], [old]);
+    expect(floor.map((x) => x.status)).toEqual(["free", "occupied"]);
+  });
+
   it("keeps a table's QR bill apart from its staff bill", () => {
     const qr = (tableId: string, total: number, uid: string): Order => ({ ...bill(tableId, total), source: "qr", uid, createdAt: 2000 });
     const floor = withOpenBills([t("D1", "occupied", 400), t("HUT-1", "free"), t("D2", "free")], [bill("D1", 400), qr("D1", 250, "q1"), qr("HUT-1", 180, "q2")]);

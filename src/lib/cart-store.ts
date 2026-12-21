@@ -72,7 +72,9 @@ export async function discardUnsentTable(tableId: string, myDevice: string): Pro
   const dropped = draft?.lines.reduce((n, l) => n + l.qty, 0) ?? 0;
   if (draft) await db.drafts.delete(tableId);
   const table = await db.restTables.get(tableId);
-  if (table && (table.status === "occupied" || table.status === "billed") && (table.heldDevice ? table.heldDevice === myDevice : !table.runningTotal)) {
+  // Only this device's own hold, or a leftover with no amount and no start time: a ₹0 table with a
+  // start time is another counter's NC bill this device hasn't received yet.
+  if (table && (table.status === "occupied" || table.status === "billed") && (table.heldDevice ? table.heldDevice === myDevice : !table.runningTotal && !table.since)) {
     await db.restTables.put({ ...withoutHold(table), status: "free", runningTotal: 0, since: undefined });
     await markDirty(["table", tableId]);
   }

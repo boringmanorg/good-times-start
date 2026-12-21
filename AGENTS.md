@@ -876,3 +876,8 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 - Rules in `src/lib/ordering-hours.ts` (tested); the cloud enforces the same on every new guest order (`guard_qr_ordering_hours` BEFORE INSERT trigger with `qr_ordering_open`, supabase/migrations/20261212090000; 7 local Postgres cases). The guest page reads only `guest_ordering_hours(slug)` → { hours, open } (`useOrderingHours`), shows "QR ordering is closed right now. Ordering opens at 4 pm (Dinner)" with the hours line, and disables ordering like "paused". The menu stays visible.
 - TAB Bistro set by the migration (only if unset): Breakfast 08:45–12:00, Dinner 16:00–23:00. Hours are not shown on the public website (owner: not for the website showcase).
 - Table bookings are not affected by ordering hours.
+
+## Running bills that never reach the cloud (21 Dec 2026)
+- A refused bill stays only on its counter (cloud-sync holdRecords). The cloud's reason is saved per record in meta `heldReasons`; `BillCloudNotice` (bill-cloud-state.ts) shows a red line on the bill when it was refused, is stuck in a conflict, or has waited in the outbox over 3 minutes.
+- A ₹0 table with a `since` is a running NC bill, not "nothing sent": table-logic never frees it, `discardUnsentTable` never frees another counter's ₹0 table, and the floor flags it awaitingBill on devices without the bill.
+- withOpenBills matches a held bill to a table by name when its table id is no longer on the floor.
