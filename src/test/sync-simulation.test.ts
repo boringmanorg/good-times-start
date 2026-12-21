@@ -143,6 +143,21 @@ describe("multi-device sync", () => {
     expect(await on("billdesk", async () => (await db.getDb().meta.get("heldReasons"))?.value)).not.toContain("order:o-nc");
   });
 
+  it("lets the admin pull a bill the cloud refused from the counter, without the counter's login changing (owner, 21 Dec 2026)", async () => {
+    server.fakeServer.staffOnly.add("billdesk");
+    server.fakeServer.refuseBills.add("o-d2");
+    await on("billdesk", () => addOrder(order("o-d2", { tableId: "D2", tableLabel: "D2", discountPct: 100, discountAmt: 200, total: 0 })));
+    await syncNow("billdesk");
+    const held = await import("@/lib/held-bills");
+    const waiting = await on("admin", () => held.loadHeldBills(R));
+    expect(waiting.map((h) => h.record_id)).toEqual(["o-d2"]);
+    // The admin accepts: it goes up under the admin's login and reaches every terminal.
+    await on("admin", () => sync.adoptHeldRecords(R, waiting));
+    expect(server.fakeServer.heldBills.size).toBe(0);
+    await syncNow("manager-phone");
+    expect(await on("manager-phone", async () => (await db.getDb().orders.where("uid").equals("o-d2").first())?.tableLabel)).toBe("D2");
+  });
+
   it("settles two edits to the same table by push order, and every device ends up agreeing", async () => {
     for (const device of ["counter", "waiter"]) {
       await on(device, async () => { await db.getDb().restTables.put(table("T1")); });

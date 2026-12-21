@@ -47,4 +47,8 @@ describe("a login asking for a device in use", () => {
     expect(a[0]?.title).toBe("Another login wants Counter 1");
     expect(a[0]?.detail).toContain("keeps working");
   });
+  it("raises bills held back on a counter for the admin (owner, 21 Dec 2026)", () => {
+    const list = adminAlerts({ pendingTerminals: [], waitingForSeat: 0, pendingPurchases: [], qrOrders: 0, bookingRequests: 0, plan: null, heldBills: 1 });
+    expect(list[0]).toMatchObject({ urgent: true, title: "1 bill held back on a counter", action: { event: "pos:held-bills" } });
+  });
 });

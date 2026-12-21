@@ -3,7 +3,7 @@
  * Each item has a stable id, so a new one can chime and raise a phone / desktop notification once.
  */
 
-export type AlertAction = { to: "/settings"; hash: "terminals" | "plan" } | { to: "/stock" } | { event: "pos:qr-requests" | "pos:bookings" };
+export type AlertAction = { to: "/settings"; hash: "terminals" | "plan" } | { to: "/stock" } | { event: "pos:qr-requests" | "pos:bookings" | "pos:held-bills" };
 
 export interface AdminAlert {
   id: string;
@@ -23,6 +23,8 @@ export interface AlertInput {
   pendingPurchases: { id: string; returns: boolean; amount: number }[];
   qrOrders: number;
   bookingRequests: number;
+  /** Bills counters couldn't upload (the cloud refused them for that login), waiting for an admin. */
+  heldBills?: number;
   plan: { name: string; dueDate: number | null; lapsed: boolean; paused: boolean } | null;
   now?: number;
 }
@@ -48,6 +50,8 @@ export function adminAlerts(i: AlertInput): AdminAlert[] {
       title: `${plural(i.pendingPurchases.length, "purchase")} to approve`,
       detail: `${returns ? `${plural(returns, "supplier return")} included · ` : ""}₹${Math.round(total).toLocaleString("en-IN")} in all. Check the supplier bills.`, action: { to: "/stock" }, label: "Open Purchase" });
   }
+  if (i.heldBills) out.push({ id: `held:${i.heldBills}`, urgent: true, title: `${plural(i.heldBills, "bill")} held back on a counter`,
+    detail: "The cloud refused it for the counter's login, so no other terminal has it. Accept it to put it on every terminal.", action: { event: "pos:held-bills" }, label: "Review" });
   if (i.qrOrders > 0) out.push({ id: `qr:${i.qrOrders}`, urgent: true, title: `${plural(i.qrOrders, "QR order")} waiting`, detail: "Guests are waiting for the counter to accept.", action: { event: "pos:qr-requests" }, label: "Open" });
   if (i.bookingRequests > 0) out.push({ id: `bookings:${i.bookingRequests}`, urgent: true, title: `${plural(i.bookingRequests, "table booking request")}`, detail: "Allot a table and confirm, or decline.", action: { event: "pos:bookings" }, label: "Open" });
   if (i.waitingForSeat > 0) out.push({ id: `seats:${i.waitingForSeat}`, urgent: false, title: `${plural(i.waitingForSeat, "device")} waiting for a free place`, detail: "The plan's places for that app are full. Release an old device, or ask XTSY to upgrade.", action: { to: "/settings", hash: "terminals" }, label: "Terminals" });

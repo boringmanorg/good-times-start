@@ -11,6 +11,8 @@ import { getDb } from "@/lib/db";
 import { useAppMode } from "@/lib/app-mode";
 import { hasClaim, loadTerminals } from "@/lib/terminal-actions";
 import { loadGuestOrders } from "@/lib/guest-order-actions";
+import { groupHeldBills, loadHeldBills } from "@/lib/held-bills";
+import { HeldBillsPanel } from "@/components/HeldBillsPanel";
 import { useReservations } from "@/lib/use-reservations";
 import { useEntitlements } from "@/lib/use-entitlements";
 import { featureOn } from "@/lib/plans";
@@ -50,6 +52,8 @@ export function AdminAlerts() {
   const qrOn = featureOn(plan, "qr_ordering") || featureOn(plan, "online_ordering");
   const guest = useQuery({ queryKey: ["guest-orders", rid], queryFn: () => loadGuestOrders(rid), enabled: admin && !!rid && qrOn, refetchInterval: 60_000 });
   const reservations = useReservations();
+  const held = useQuery({ queryKey: ["held-bills", rid], queryFn: () => loadHeldBills(rid), enabled: admin && !!rid, refetchInterval: 5 * 60_000, staleTime: 60_000 });
+  const [heldOpen, setHeldOpen] = useState(false);
   const purchases = useLiveQuery(() => (admin ? getDb().stockEntries.filter((e) => approvalStatus(e) === "pending").toArray() : []), [admin], []);
 
   const alerts = useMemo(() => {
@@ -62,10 +66,11 @@ export function AdminAlerts() {
       waitingForSeat: list.filter((t) => t.status === "over_plan").length,
       pendingPurchases: (purchases ?? []).map((e) => ({ id: e.id, returns: !!e.purchaseId, amount: entryAmount(e) })),
       qrOrders: (guest.data ?? []).filter((o) => o.status === "new").length,
+      heldBills: groupHeldBills(held.data ?? []).length,
       bookingRequests: featureOn(plan, "bookings") ? reservations.rows.filter((r) => r.status === "pending" && Date.parse(r.end_at) > Date.now()).length : 0,
       plan: plan && !plan.complimentary ? { name: plan.planName, dueDate: due, lapsed: !plan.live, paused: plan.status === "suspended" } : null,
     });
-  }, [admin, terminals.data, purchases, guest.data, reservations.rows, plan]);
+  }, [admin, terminals.data, purchases, guest.data, reservations.rows, plan, held.data]);
 
   // A new item chimes (and notifies) once; the first look on a device only remembers what's there.
   const seen = useRef<Set<string> | null>(null);
@@ -88,6 +93,7 @@ export function AdminAlerts() {
   const act = (a: AdminAlert) => {
     setOpen(false);
     if ("event" in a.action) {
+      if (a.action.event === "pos:held-bills") { setHeldOpen(true); return; }
       if (a.action.event === "pos:bookings" && app === "manager") { setBookings(true); return; }
       if (app === "manager") return; // QR orders are accepted at the counter (POS Billdesk)
       window.dispatchEvent(new Event(a.action.event));
@@ -129,6 +135,11 @@ export function AdminAlerts() {
               ))}
             </ul>
           )}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={heldOpen} onOpenChange={setHeldOpen}>
+        <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto"><DialogTitle>Bills held back on counters</DialogTitle>
+          <HeldBillsPanel rows={held.data ?? []} restaurantId={rid} onDone={() => void held.refetch()} />
         </DialogContent>
       </Dialog>
       <Dialog open={bookings} onOpenChange={setBookings}>

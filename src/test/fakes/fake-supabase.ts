@@ -28,6 +28,7 @@ export const fakeServer = {
   pushBroken: false,
   /** The device's cloud session has lapsed (it keeps working on its remembered sign-in). */
   signedOut: false,
+  heldBills: new Map<string, Record<string, unknown>>(),
   /** Bills a role rule refuses from staff devices until removed from this set. */
   refuseBills: new Set<string>(),
   /** Devices whose role can't change restaurant settings (cashier, captain, kitchen). */
@@ -65,6 +66,7 @@ export const fakeServer = {
     this.claimFails = false;
     this.pushBroken = false;
     this.signedOut = false;
+    this.heldBills.clear();
     this.refuseBills = new Set<string>();
     this.staffOnly.clear();
     this.launchedAt = null;
@@ -208,6 +210,25 @@ class Query implements PromiseLike<{ data: ServerRow[] | null; error: { message:
 
 export const supabase = {
   from(_table: string) {
+    if (_table === "held_bills") {
+      // Copies a counter leaves of refused records, for the admin (held-bills.ts).
+      const chain = (filters: Record<string, string>) => ({
+        eq: (k: string, v: string) => chain({ ...filters, [k]: v }),
+        order: async () => ({ data: [...fakeServer.heldBills.values()].filter((r) => Object.entries(filters).every(([k, v]) => (r as Record<string, unknown>)[k] === v)), error: null }),
+        then: (ok: (v: { error: null }) => unknown) => {
+          for (const [key, r] of fakeServer.heldBills) if (Object.entries(filters).every(([k, v]) => (r as Record<string, unknown>)[k] === v)) fakeServer.heldBills.delete(key);
+          return Promise.resolve({ error: null }).then(ok);
+        },
+      });
+      return {
+        async upsert(rows: Record<string, unknown>[]) {
+          for (const r of rows) fakeServer.heldBills.set(`${r["restaurant_id"]}|${r["kind"]}|${r["record_id"]}`, r);
+          return { error: null };
+        },
+        select: () => chain({}),
+        delete: () => chain({}),
+      };
+    }
     return {
       async upsert(rows: Omit<ServerRow, "updated_at">[]) {
         fakeServer.requests.upsert += 1;

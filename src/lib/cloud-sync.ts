@@ -38,6 +38,8 @@ import {
 import type { InventoryItem, Kot, Order } from "@/lib/types";
 import { saveSyncError, setLiveStatus } from "@/lib/sync-status";
 import { HELD_REASONS_KEY, parseHeldReasons } from "@/lib/bill-cloud-state";
+import { clearHeldCopy, sendHeldCopies } from "@/lib/held-bills";
+import { readRememberedStaff } from "@/lib/staff-cache";
 import { repairedSettlementPayments } from "./payment-logic";
 import { refreshReceiptAccess } from "./receipt-cache";
 
@@ -286,7 +288,12 @@ async function restoreRefused(restaurantId: string, refused: RefusedRow[]): Prom
           !found.some((f) => f.record_id === id) &&
           !refused.some((r) => r.record_id === id && r.prelaunch),
       );
-      if (keep.length) await holdRecords(kind, keep, Object.fromEntries(refused.filter((r) => keep.includes(r.record_id)).map((r) => [r.record_id, r.reason ?? ""])));
+      if (keep.length) {
+        await holdRecords(kind, keep, Object.fromEntries(refused.filter((r) => keep.includes(r.record_id)).map((r) => [r.record_id, r.reason ?? ""])));
+        // And leave a copy where the admin can see it and accept it (held-bills.ts): no bill stays
+        // on one counter just because a rule stopped this login from uploading it.
+        await sendHeldCopies(restaurantId, refused.filter((r) => r.kind === kind && keep.includes(r.record_id)), readRememberedStaff()?.displayName ?? "");
+      }
       // Pre-launch test bills/KOTs are not the restaurant's books: those are still removed.
       for (const id of ids)
         if (!keep.includes(id) && !found.some((f) => f.record_id === id))
@@ -377,7 +384,7 @@ async function push(restaurantId: string): Promise<void> {
       }
     });
     for (const row of rows)
-      if (!refused.some((r) => r.kind === row.kind && r.record_id === row.record_id)) await clearHeldReason(outboxKey(row.kind as RecordKind, row.record_id));
+      if (!refused.some((r) => r.kind === row.kind && r.record_id === row.record_id)) await clearHeldReason(restaurantId, outboxKey(row.kind as RecordKind, row.record_id));
     if (refused.length) await restoreRefused(restaurantId, refused);
     if (entries.length < PUSH_BATCH) return;
   }
@@ -475,7 +482,7 @@ async function pushVersioned(
     switch (result.status) {
       case "applied":
         await writeBase(result.kind, result.record_id, result.version, sent?.payload);
-        await clearHeldReason(key);
+        await clearHeldReason(restaurantId, key);
         done.add(key);
         mergeAttempts.delete(key);
         break;
@@ -1290,12 +1297,27 @@ async function holdRecords(kind: "order" | "kot", ids: string[], reasons: Record
   for (const id of ids) saved[`${kind}:${id}`] = (reasons[id] ?? "").slice(0, 300);
   await getDb().meta.put({ key: HELD_REASONS_KEY, value: JSON.stringify(saved) });
 }
-async function clearHeldReason(key: string) {
+async function clearHeldReason(restaurantId: string, key: string) {
   const db = getDb();
   const saved = parseHeldReasons((await db.meta.get(HELD_REASONS_KEY))?.value);
   if (!(key in saved)) return;
   delete saved[key];
   await db.meta.put({ key: HELD_REASONS_KEY, value: JSON.stringify(saved) });
+  const at = key.indexOf(":");
+  await clearHeldCopy(restaurantId, key.slice(0, at), key.slice(at + 1));
+}
+
+/**
+ * The admin accepts bills a counter couldn't upload (held-bills.ts): they are written on this
+ * admin device and uploaded under the admin's login, so they reach every terminal. Bills first,
+ * so their kitchen tickets find them.
+ */
+export async function adoptHeldRecords(restaurantId: string, rows: { kind: "order" | "kot"; record_id: string; payload: Json }[]): Promise<void> {
+  const ordered = [...rows].sort((a, b) => Number(a.kind === "kot") - Number(b.kind === "kot"));
+  await applyRemote(ordered.map((r) => ({ kind: r.kind, record_id: r.record_id, payload: r.payload, deleted: false, updated_at: new Date().toISOString() })));
+  await markDirty(...ordered.map((r): [RecordKind, string] => [r.kind, r.record_id]));
+  await syncCloudData(restaurantId);
+  for (const r of ordered) await clearHeldCopy(restaurantId, r.kind, r.record_id);
 }
 export async function heldRecordCount(): Promise<number> {
   return (await readHeld()).length;
