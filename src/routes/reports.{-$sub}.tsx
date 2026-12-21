@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { CancelledItems } from "@/components/CancelledItems";
 import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { toast } from "sonner";
@@ -424,7 +425,7 @@ function BillsList({ orders }: { orders: Order[] }) {
               confirmLabel="Void this bill" onConfirm={(reason) => void doVoid(reason)} />
           ) : live ? <>
             <DialogTitle>Bill {live.billNo}</DialogTitle>
-            {live.status === "void" && live.voidReason ? <p className="-mt-2 text-sm text-destructive">Void: {live.voidReason}{live.closedBy ? `, by ${live.closedBy}` : ""}</p> : null}
+            <CancelledItems order={live} />
             <Receipt order={live} />
             <div className="flex gap-2">
               <BillPrintButton order={live} action="bill.reprintOld" size="default" className="flex-1">Reprint</BillPrintButton>

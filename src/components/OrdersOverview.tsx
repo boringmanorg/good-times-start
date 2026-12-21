@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { CancelledItems } from "@/components/CancelledItems";
+import { itemsText } from "@/lib/cancelled-items";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useNavigate } from "@tanstack/react-router";
 import { reportOrders } from "@/lib/report-orders";
@@ -98,6 +100,7 @@ export function OrdersOverview({ onClose }: OrdersOverviewProps) {
         <Button variant="ghost" size="icon" aria-label="Close details" title="Close details" onClick={() => setDetail(null)}><X className="size-4" /></Button>
       </div>
       {!("tickets" in record) ? <AmendmentHistory order={record} /> : null}
+      {!("tickets" in record) ? <CancelledItems order={record} /> : null}
       {!("tickets" in record) && amending === recordKey(record) ? <AmendBillForm order={record} by={user?.displayName ?? "Admin"} onDone={() => setAmending(null)} /> : null}
       <div className="max-w-full overflow-x-auto [scrollbar-gutter:stable]">
         <div className="mx-auto w-fit">
@@ -133,7 +136,7 @@ export function OrdersOverview({ onClose }: OrdersOverviewProps) {
             return <div key={group.id}>
               <div className="flex h-16 items-center gap-2">
                 <Button variant="ghost" aria-expanded={selected} className={`h-16 min-w-0 flex-1 justify-between gap-3 rounded-none text-left ${selected ? "bg-accent" : ""}`} onClick={(event) => selectRecord(group, event.currentTarget)}>
-                  <span className="min-w-0"><span className="block truncate font-semibold">{group.first.kotNo ?? group.first.billNo}</span><span className="block truncate text-xs font-normal text-muted-foreground" title={group.tickets.map((k) => k.station).join(", ")}>{group.first.tableLabel ?? group.first.tableId ?? "Counter"} · {new Date(group.first.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })} · {group.tickets.map((k) => k.station).join(", ")}</span></span>
+                  <span className="min-w-0"><span className="flex items-center gap-1.5 truncate font-semibold">{group.first.kotNo ?? group.first.billNo}{group.first.kind === "cancel" ? <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-[11px] font-semibold text-destructive">Cancelled</span> : null}</span><span className={`block truncate text-xs font-normal ${group.first.kind === "cancel" ? "text-destructive" : "text-muted-foreground"}`} title={group.tickets.map((k) => k.station).join(", ")}>{group.first.tableLabel ?? group.first.tableId ?? "Counter"} · {new Date(group.first.createdAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })} · {group.first.kind === "cancel" ? itemsText(group.tickets.flatMap((k) => k.lines)) : group.tickets.map((k) => k.station).join(", ")}</span></span>
                   <span className="flex shrink-0 items-center gap-2"><span>{group.tickets.reduce((n, k) => n + k.lines.reduce((q, l) => q + l.qty, 0), 0)} items</span><ChevronDown className={`size-4 ${selected ? "rotate-180" : ""}`} /></span>
                 </Button>
                 {canPrint ? <Button variant="outline" size="icon" className="shrink-0" aria-label={`Print ${group.first.kotNo ?? group.first.billNo}`} title="Print KOT to kitchen" disabled={printing !== null} onClick={() => void reprint(group.tickets, group.id)}><Printer className="size-4" /></Button> : null}

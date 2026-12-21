@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CancelledItems } from "@/components/CancelledItems";
 import { Download, Printer, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -145,7 +146,7 @@ export function SalesSummary({ orders, range, restaurant, canExport }: { orders:
         <DialogContent className="max-h-[92vh] max-w-sm overflow-y-auto">
           {open ? <>
             <DialogTitle>Bill {open.billNo}</DialogTitle>
-            {open.status === "void" && open.voidReason ? <p className="-mt-2 text-sm text-destructive">Cancelled: {open.voidReason}{open.closedBy ? `, by ${open.closedBy}` : ""}</p> : null}
+            <CancelledItems order={open} />
             <Receipt order={open} />
             <BillPrintButton order={open} action="bill.reprintOld" size="default">Reprint</BillPrintButton>
           </> : null}
