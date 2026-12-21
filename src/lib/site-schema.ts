@@ -4,6 +4,7 @@
  * Claude, Gemini) tie every page to the same facts: who makes XTSY POS, what it costs per plan, and
  * when each page was last checked. Pure; tested in site-schema.test.ts.
  */
+import { SUPPORT_LANGUAGES } from "./site-content";
 import { APP_ORIGIN } from "./site-config";
 import { yearlyPrice, type PublicPlan } from "./plans";
 
@@ -23,7 +24,7 @@ export function organizationNode() {
     address: { "@type": "PostalAddress", addressLocality: "Coimbatore", addressRegion: "Tamil Nadu", addressCountry: "IN" },
     email: "admin@xtsy.one",
     areaServed: { "@type": "Country", name: "India" },
-    contactPoint: [{ "@type": "ContactPoint", contactType: "sales and support", email: "admin@xtsy.one", telephone: "+91-88373-17070", areaServed: "IN", availableLanguage: ["en", "hi"] }],
+    contactPoint: [{ "@type": "ContactPoint", contactType: "sales and support", email: "admin@xtsy.one", telephone: "+91-88373-17070", areaServed: "IN", availableLanguage: SUPPORT_LANGUAGES.map((l) => ({ "@type": "Language", name: l.name, alternateName: l.code })) }],
     sameAs: ["https://xtsy.one", "https://www.instagram.com/xtsy.one"],
   };
 }

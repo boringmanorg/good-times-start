@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PUBLIC_PLANS, yearlyPrice } from "@/lib/plans";
-import { faqFor } from "@/lib/site-content";
+import { SUPPORT_LANGUAGES_TEXT, faqFor } from "@/lib/site-content";
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 /** Exact facts answer engines quote, from the same data as the price cards (so they never drift). */
@@ -20,7 +20,7 @@ const keyFacts = () => {
     "- Switching offer: if the current POS plan ends within 3 months, a yearly XTSY POS plan gives 15 months for the price of 10.",
     "- Referral: an outlet that refers a new outlet, and the new outlet, each get 1 month free once the new outlet's first payment is recorded.",
     "- In daily use at TAB Bistro by XTSY, New Shillong, Meghalaya.",
-    "- Support: WhatsApp and email (admin@xtsy.one), seven days a week except national holidays.",
+    `- Support: WhatsApp and email (admin@xtsy.one), seven days a week except national holidays, in ${SUPPORT_LANGUAGES_TEXT}.`,
   ].join("\n");
 };
 const faqText = () => ["## Frequently asked", ...faqFor(PUBLIC_PLANS).map((f) => `### ${f.q}\n${f.a}`)].join("\n\n");

@@ -894,3 +894,4 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 - Switch pages: each SwitchPage has its own `answer` and `differences`; shared offer terms and switching steps live only in the renewal checklist (/guides/before-you-renew-your-pos). Keep it that way: the five pages were ~60% identical, now ~30%.
 - India-wide: XTSY sets up outlets anywhere in India remotely (owner, 22 Dec 2026): home step, FAQ, llms.txt, Organization areaServed India.
 - TAB menu shows no "GST added" note (TAB bills without GST). Ticker text is data-nosnippet.
+- Support languages (site-content SUPPORT_LANGUAGES, owner 22 Dec 2026): English, Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam; one list feeds the home page, FAQ, llms.txt and ContactPoint availableLanguage.
