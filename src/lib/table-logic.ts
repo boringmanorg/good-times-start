@@ -26,17 +26,11 @@ export function withOpenBills(tables: RestaurantTable[], held: Order[], closed: 
   const qr = new Map<string, Order>();
   const closedTables = new Set(closed.filter((o) => o.status === "settled" || o.status === "void").map((o) => o.tableId));
   const drafts = new Set(draftTableIds);
-  // A bill whose table id is no longer on the floor (the floor plan was rebuilt or the table
-  // re-created) still belongs to the table with its name, so it never goes missing from the floor.
-  const ids = new Set(tables.map((t) => t.id));
-  const byLabel = new Map(tables.map((t) => [t.label.trim().toLowerCase(), t.id]));
   for (const o of held) {
     if (o.status !== "held" || !o.tableId || !o.lines.length) continue;
-    const at = ids.has(o.tableId) ? o.tableId : byLabel.get((o.tableLabel ?? "").trim().toLowerCase());
-    if (!at) continue;
     const into = o.source === "qr" ? qr : staff;
-    const seen = into.get(at);
-    if (!seen || o.createdAt > seen.createdAt) into.set(at, o);
+    const seen = into.get(o.tableId);
+    if (!seen || o.createdAt > seen.createdAt) into.set(o.tableId, o);
   }
   return tables.map((t): FloorTable => {
     const bill = staff.get(t.id);
@@ -46,10 +40,9 @@ export function withOpenBills(tables: RestaurantTable[], held: Order[], closed: 
     // Old table mirrors can arrive after settlement. Correct only the displayed floor,
     // never financial history, and preserve new unsent orders and open room bills.
     // A bill starts at its first KOT (owner, 11 Dec 2026). A table someone opened and left without
-    // sending anything is free: its hold has lapsed, or it shows ₹0 with no bill and no start time.
-    // A ₹0 table with a start time is a running NC (100% discount) bill: never free it (owner, 21 Dec 2026).
+    // sending anything is free: its hold has lapsed, or it shows ₹0 with no bill anywhere.
     const liveHold = !!t.heldDevice && now - (t.heldAt ?? 0) <= HOLD_MINUTES * 60_000;
-    const stale = (closedTables.has(t.id) && !t.heldDevice) || (!!t.heldDevice && !liveHold) || (!t.heldDevice && !t.runningTotal && !t.since);
+    const stale = (closedTables.has(t.id) && !t.heldDevice) || (!!t.heldDevice && !liveHold) || (!t.heldDevice && !t.runningTotal);
     if (busy && !bill && !qrBill && !drafts.has(t.id) && stale) {
       next = { ...withoutHold(t), status: "free", runningTotal: 0, since: undefined };
     }
@@ -58,7 +51,7 @@ export function withOpenBills(tables: RestaurantTable[], held: Order[], closed: 
     // while a staff bill stays open: show that bill's amount instead of ₹0.
     else if (bill && busy && !t.runningTotal && bill.total > 0) next = { ...t, runningTotal: bill.total, since: t.since ?? bill.createdAt };
     else if (qrBill && !busy) next = { ...t, status: "occupied", runningTotal: 0, since: qrBill.createdAt };
-    if (next.status !== "free" && next.status !== "reserved" && !bill && (next.runningTotal > 0 || !!next.since) && !t.heldDevice && !drafts.has(t.id)) next = { ...next, awaitingBill: true };
+    if (next.status !== "free" && next.status !== "reserved" && !bill && next.runningTotal > 0 && !t.heldDevice && !drafts.has(t.id)) next = { ...next, awaitingBill: true };
     return qrBill ? { ...next, qrTotal: qrBill.total, ...(qrBill.uid ? { qrBill: qrBill.uid } : {}) } : next;
   });
 }

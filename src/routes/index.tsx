@@ -46,7 +46,6 @@ import { useEntitlements } from '@/lib/use-entitlements';
 import { featureOn } from '@/lib/plans';
 
 import { BillBrain } from "@/components/BillBrain";
-import { BillCloudNotice } from "@/components/BillCloudNotice";
 
 export const Route = createFileRoute("/")({
   // Staff screens read this device's saved data, so skip server rendering and open straight from the device.
@@ -415,7 +414,6 @@ function PosPage() {
 
       <div className="border-t border-border bg-card px-3 pb-3 pt-2">
         <div className="md:hidden">{billTools}</div>
-        <BillCloudNotice uid={cart.activeOrder?.uid} />
         <BillBrain lines={cart.lines} menu={menu} discountPct={cart.discountPct} guestDiscount={standing} discountLimit={settings.staffDiscountLimit ?? 10} removedQty={cancelCount} onPick={pick} />
         <dl className="grid grid-cols-3 gap-2 rounded-xl bg-secondary/70 px-3 py-1.5 text-center max-md:mt-2">
           <div><dt className="text-[11px] text-muted-foreground">Tax</dt><dd className="text-sm font-semibold tabular-nums">{formatINR(tax)}</dd></div>
