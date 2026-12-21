@@ -37,6 +37,7 @@ import {
 } from "@/lib/sync-core";
 import type { InventoryItem, Kot, Order } from "@/lib/types";
 import { saveSyncError, setLiveStatus } from "@/lib/sync-status";
+import { HELD_REASONS_KEY, parseHeldReasons } from "@/lib/bill-cloud-state";
 import { repairedSettlementPayments } from "./payment-logic";
 import { refreshReceiptAccess } from "./receipt-cache";
 
@@ -185,7 +186,7 @@ export function isRefusal(error: { code?: string; message?: string } | null | un
  * menu change, a changed settled bill), find them one by one so every allowed
  * change still goes through. Returns the refused rows; throws on network errors.
  */
-type RefusedRow = PushRow & { prelaunch?: boolean };
+type RefusedRow = PushRow & { prelaunch?: boolean; reason?: string };
 
 const UNNUMBERED =
   /Update the POS app before creating numbered records|number was not allocated for this submission/i;
@@ -257,7 +258,7 @@ async function upsertAllowed(rows: PushRow[]): Promise<RefusedRow[]> {
     if (!isRefusal(one)) throw one;
     if (await renumberStuckRecord(row, one.message)) continue;
     // The launch cut-off refuses bills and tickets made before the restaurant launched.
-    refused.push(/made before launch/i.test(one.message ?? "") ? { ...row, prelaunch: true } : row);
+    refused.push(/made before launch/i.test(one.message ?? "") ? { ...row, prelaunch: true } : { ...row, reason: one.message ?? "" });
   }
   return refused;
 }
@@ -285,7 +286,7 @@ async function restoreRefused(restaurantId: string, refused: RefusedRow[]): Prom
           !found.some((f) => f.record_id === id) &&
           !refused.some((r) => r.record_id === id && r.prelaunch),
       );
-      if (keep.length) await holdRecords(kind, keep);
+      if (keep.length) await holdRecords(kind, keep, Object.fromEntries(refused.filter((r) => keep.includes(r.record_id)).map((r) => [r.record_id, r.reason ?? ""])));
       // Pre-launch test bills/KOTs are not the restaurant's books: those are still removed.
       for (const id of ids)
         if (!keep.includes(id) && !found.some((f) => f.record_id === id))
@@ -499,7 +500,7 @@ async function pushVersioned(
         }
         if (sent)
           refused.push(
-            /made before launch/i.test(result.message ?? "") ? { ...sent, prelaunch: true } : sent,
+            /made before launch/i.test(result.message ?? "") ? { ...sent, prelaunch: true } : { ...sent, reason: result.message ?? "" },
           );
         done.add(key);
         // A settlement unit is all-or-nothing: its stock entry and table go back to the cloud copy too.
@@ -1268,10 +1269,14 @@ async function readHeld(): Promise<[RecordKind, string][]> {
     return [];
   }
 }
-async function holdRecords(kind: "order" | "kot", ids: string[]) {
+async function holdRecords(kind: "order" | "kot", ids: string[], reasons: Record<string, string> = {}) {
   const held = await readHeld();
   for (const id of ids) if (!held.some(([k, r]) => k === kind && r === id)) held.push([kind, id]);
   await getDb().meta.put({ key: HELD_KEY, value: JSON.stringify(held) });
+  // Why the cloud said no, per record, so the bill itself can say it (BillCloudNotice).
+  const saved = parseHeldReasons((await getDb().meta.get(HELD_REASONS_KEY))?.value);
+  for (const id of ids) saved[`${kind}:${id}`] = (reasons[id] ?? "").slice(0, 300);
+  await getDb().meta.put({ key: HELD_REASONS_KEY, value: JSON.stringify(saved) });
 }
 export async function heldRecordCount(): Promise<number> {
   return (await readHeld()).length;
@@ -1281,6 +1286,7 @@ export async function requeueHeldRecords(): Promise<number> {
   const held = await readHeld();
   if (!held.length) return 0;
   await getDb().meta.delete(HELD_KEY);
+  await getDb().meta.delete(HELD_REASONS_KEY);
   await markDirty(...held);
   return held.length;
 }
