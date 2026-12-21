@@ -5,7 +5,7 @@ import { websiteRobots } from "@/routes/robots[.]txt";
 // "Disallow: /" and never allowed /sitemap.xml, so Googlebot could not read it.
 describe("robots.txt lets crawlers read the sitemap", () => {
   const body = websiteRobots("https://www.posbyxtsy.club");
-  const googlebot = body.split("User-agent: Googlebot\n")[1].split("\n\n")[0];
+  const googlebot = (body.split("User-agent: Googlebot\n")[1] ?? "").split("\n\n")[0];
 
   it("allows /sitemap.xml and /robots.txt for every agent block", () => {
     expect(googlebot).toContain("Allow: /sitemap.xml$");
