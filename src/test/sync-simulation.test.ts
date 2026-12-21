@@ -114,6 +114,16 @@ describe("multi-device sync", () => {
     expect(await on("admin", () => db.getDb().outbox.count())).toBe(1);
   });
 
+  it("says so when the cloud session has lapsed instead of reporting an empty sync (owner, 21 Dec 2026)", async () => {
+    await on("counter", () => addOrder(order("o-live2")));
+    await syncNow("counter");
+    server.fakeServer.signedOut = true;
+    await expect(syncNow("admin")).rejects.toThrow(/not signed in to the cloud/);
+    server.fakeServer.signedOut = false;
+    await syncNow("admin");
+    expect(await on("admin", () => db.getDb().orders.where("uid").equals("o-live2").count())).toBe(1);
+  });
+
   it("settles two edits to the same table by push order, and every device ends up agreeing", async () => {
     for (const device of ["counter", "waiter"]) {
       await on(device, async () => { await db.getDb().restTables.put(table("T1")); });

@@ -998,6 +998,16 @@ async function pull(restaurantId: string): Promise<void> {
   }
 }
 
+export const NOT_SIGNED_IN_TO_CLOUD =
+  "This terminal is not signed in to the cloud, so it isn't receiving other terminals' bills or sending its own. Sign out and sign in again. Bills on this device stay safe.";
+
+async function requireCloudSession(): Promise<void> {
+  const auth = (supabase as unknown as { auth?: { getSession?: () => Promise<{ data: { session: unknown } }> } }).auth;
+  if (typeof auth?.getSession !== "function") return;
+  const { data } = await auth.getSession();
+  if (!data.session) throw new Error(NOT_SIGNED_IN_TO_CLOUD);
+}
+
 async function syncOnce(restaurantId: string): Promise<void> {
   if (typeof navigator !== "undefined" && !navigator.onLine) {
     throw new Error("No internet connection. Orders remain safely stored on this device.");
@@ -1010,6 +1020,12 @@ async function syncOnce(restaurantId: string): Promise<void> {
     );
   }
   if (!bound) await db.meta.put({ key: "restaurantId", value: restaurantId });
+
+  // The app stays open on its remembered sign-in when the cloud session lapses (billing never
+  // stops), but the cloud then answers every read with nothing and no error: the terminal said
+  // "Last synced" while receiving no one's bills (owner, 21 Dec 2026: the admin terminal froze on
+  // 8 Dec). Say so instead of reporting a sync that didn't happen. Bills stay safe on this device.
+  await requireCloudSession();
 
   // Fetch owner-issued numbering before pushing so old offline copies cannot
   // put the retained invoice back under its previous number.

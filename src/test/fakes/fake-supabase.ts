@@ -26,6 +26,8 @@ export const fakeServer = {
   claimFails: false,
   /** Every upload fails with a server error (not a refusal). */
   pushBroken: false,
+  /** The device's cloud session has lapsed (it keeps working on its remembered sign-in). */
+  signedOut: false,
   /** Devices whose role can't change restaurant settings (cashier, captain, kitchen). */
   staffOnly: new Set<string>(),
   /** Like migration 0012: bills, tickets and stock made before this moment are refused. */
@@ -60,6 +62,7 @@ export const fakeServer = {
     this.offline = false;
     this.claimFails = false;
     this.pushBroken = false;
+    this.signedOut = false;
     this.staffOnly.clear();
     this.launchedAt = null;
     this.requests = { upsert: 0, select: 0, rowsReturned: 0, rpc: 0 };
@@ -219,7 +222,7 @@ export const supabase = {
       select(_cols: string) { const q = new Query(_table); q.cols = _cols; return q; },
     };
   },
-  auth: { async getUser() { return { data: { user: { id: `user-${fakeDevices.current}`, email: `${fakeDevices.current}@test` } }, error: null }; } },
+  auth: { async getSession() { return { data: { session: fakeServer.signedOut ? null : { user: { id: `user-${fakeDevices.current}` } } } }; }, async getUser() { return { data: { user: { id: `user-${fakeDevices.current}`, email: `${fakeDevices.current}@test` } }, error: null }; } },
   channel() { const c = { on: () => c, subscribe: () => c }; return c; },
   async removeChannel() { return "ok"; },
   async rpc(name?: string, args?: { _restaurant_id: string; _units: { rows: (InRow & { base_version: number | null })[] }[] }) {
