@@ -159,7 +159,7 @@ describe("multi-device sync", () => {
   });
 
   it("does not rebuild a discounted cloud bill when its ticket arrives before the bill page", async () => {
-    const real = order("backlog", { discountPct: 10, discountAmt: 20, total: 189, customerName: "Returning guest" });
+    const real = order("backlog", { discountPct: 10, discountAmt: 20, total: 189, customer: { name: "Returning guest" } });
     await on("billdesk", () => addOrder(real));
     await syncNow("billdesk");
     // The admin has only the early ticket page, not the later order page yet.
@@ -175,7 +175,7 @@ describe("multi-device sync", () => {
     await syncNow("admin");
     const received = await on("admin", () => db.getDb().orders.where("uid").equals("backlog").first());
     expect(received?.discountPct).toBe(10);
-    expect(received?.customerName).toBe("Returning guest");
+    expect(received?.customer?.name).toBe("Returning guest");
     expect(received?.total).toBe(189);
   });
 
@@ -253,6 +253,58 @@ describe("multi-device sync", () => {
     await syncNow("admin");
     const bills = await on("admin", async () => (await db.getDb().orders.toArray()).map((o) => [o.status, o.continuationOf ?? "", o.kotSubmittedQty, o.customer?.name]));
     expect(bills).toEqual(expect.arrayContaining([["settled", "", { d1: 3 }, "Naveen"], ["held", "o-hut", { d1: 2 }, "Naveen"]]));
+  });
+
+  it("takes the cloud's closing for bills a counter can no longer read, and never sends them to the admin (owner, 22 Dec 2026)", async () => {
+    server.fakeServer.staffOnly.add("billdesk");
+    server.fakeServer.staffCantReadClosed = true;
+    const line = (qty: number) => [{ itemId: "d1", name: "Dish d1", price: 100, qty, veg: true, gstRate: 5, station: "Indian" }];
+    await on("billdesk", () => addOrder(order("o-hut", { tableId: "HUT1", tableLabel: "Hut 1", lines: line(1), kotSubmittedQty: { d1: 1 } })));
+    await syncNow("billdesk");
+    await syncNow("admin");
+    // The admin closes the bill and the continuing bill made for the later items.
+    await on("admin", () => addOrder(order("o-cont", { tableId: "HUT1", lines: line(3), kotSubmittedQty: { d1: 3 }, continuationOf: "o-hut" })));
+    await syncNow("admin");
+    await syncNow("billdesk"); // the counter sees the continuing bill while it is still running
+    for (const [uid, no] of [["o-hut", "POS/0238"], ["o-cont", "POS/0364"]] as const) {
+      await on("admin", async () => {
+        const d = db.getDb(); const o = (await d.orders.where("uid").equals(uid).first())!;
+        await d.orders.put({ ...o, billNo: no, status: "settled", settledAt: Date.now(), discountPct: 100, total: 0, payments: [], synced: false });
+        await db.markDirty(["order", uid]);
+      });
+    }
+    await syncNow("admin");
+    // The counter, unaware, closes its own copies as NC with every item: the cloud refuses both.
+    for (const uid of ["o-hut", "o-cont"]) {
+      await on("billdesk", async () => {
+        const d = db.getDb(); const o = (await d.orders.where("uid").equals(uid).first())!;
+        await d.orders.put({ ...o, status: "settled", settledAt: Date.now(), lines: line(4), kotSubmittedQty: { d1: 4 }, discountPct: 100, total: 0, payments: [], synced: false });
+        await db.markDirty(["order", uid]);
+      });
+    }
+    await syncNow("billdesk");
+    await syncNow("billdesk");
+    expect(server.fakeServer.heldBills.size).toBe(0);
+    const left = await on("billdesk", async () => ({
+      outbox: await db.getDb().outbox.count(),
+      bills: (await db.getDb().orders.toArray()).map((o) => [o.uid, o.status, o.billNo]).sort(),
+    }));
+    expect(left.outbox).toBe(0);
+    expect(left.bills).toEqual([["o-cont", "settled", "POS/0364"], ["o-hut", "settled", "POS/0238"]]);
+    // The cloud keeps the admin's closing.
+    expect((server.fakeServer.rows.get(`${R}|order|o-hut`)!.payload as Order).lines[0]?.qty).toBe(1);
+    const held = await import("@/lib/held-bills");
+    expect(await on("admin", () => held.loadHeldBills(R))).toEqual([]);
+  });
+
+  it("clears a held copy of a bill that is already closed instead of offering it to the admin", async () => {
+    await on("admin", () => addOrder(order("o-shut", { status: "settled", settledAt: Date.now(), billNo: "POS/0237", total: 0, payments: [], discountPct: 100 })));
+    await syncNow("admin");
+    // A copy left before the cloud rule existed.
+    server.fakeServer.heldBills.set(`${R}|order|o-shut`, { restaurant_id: R, kind: "order", record_id: "o-shut", payload: order("o-shut"), reason: "Only the owner or a manager can close a no-charge bill", sent_by_name: "Billdesk", updated_at: new Date().toISOString() });
+    const held = await import("@/lib/held-bills");
+    expect(await on("admin", () => held.loadHeldBills(R))).toEqual([]);
+    expect(server.fakeServer.heldBills.size).toBe(0);
   });
 
   it("settles two edits to the same table by push order, and every device ends up agreeing", async () => {

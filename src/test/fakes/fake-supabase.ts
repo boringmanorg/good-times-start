@@ -31,6 +31,8 @@ export const fakeServer = {
   heldBills: new Map<string, Record<string, unknown>>(),
   /** Bills a role rule refuses from staff devices until removed from this set. */
   refuseBills: new Set<string>(),
+  /** Like the records read policy: staff logins can't read bills closed elsewhere (over 2 h ago). */
+  staffCantReadClosed: false,
   /** Devices whose role can't change restaurant settings (cashier, captain, kitchen). */
   staffOnly: new Set<string>(),
   /** Like migration 0012: bills, tickets and stock made before this moment are refused. */
@@ -68,6 +70,7 @@ export const fakeServer = {
     this.signedOut = false;
     this.heldBills.clear();
     this.refuseBills = new Set<string>();
+    this.staffCantReadClosed = false;
     this.staffOnly.clear();
     this.launchedAt = null;
     this.requests = { upsert: 0, select: 0, rowsReturned: 0, rpc: 0 };
@@ -176,6 +179,14 @@ function refusedForStaff(row: Omit<ServerRow, "updated_at">): boolean {
   return row.deleted || after.status !== before.status || after.total !== before.total || JSON.stringify(after.lines) !== JSON.stringify(before.lines);
 }
 
+function isClosedRow(r: ServerRow): boolean {
+  const status = (r.payload as { status?: string } | null)?.status;
+  return r.kind === "order" && (status === "settled" || status === "void");
+}
+function readable(r: ServerRow): boolean {
+  return !(fakeServer.staffCantReadClosed && fakeServer.staffOnly.has(fakeDevices.current) && isClosedRow(r));
+}
+
 class Query implements PromiseLike<{ data: ServerRow[] | null; error: { message: string } | null }> {
   constructor(private table: string = "restaurant_records") {}
   private filters: ((r: ServerRow) => boolean)[] = [];
@@ -204,7 +215,7 @@ class Query implements PromiseLike<{ data: ServerRow[] | null; error: { message:
     const result = fakeServer.offline
       ? { data: null, error: offlineError }
       : {
-          data: [...fakeServer.rows.values()].filter((r) => this.filters.every((f) => f(r)))
+          data: [...fakeServer.rows.values()].filter((r) => this.filters.every((f) => f(r)) && readable(r))
             .sort((a, b) => (a.updated_at < b.updated_at ? -1 : a.updated_at > b.updated_at ? 1 : 0))
             .slice(0, this.max).map((r) => structuredClone(r)),
           error: null,
@@ -241,7 +252,12 @@ export const supabase = {
       });
       return {
         async upsert(rows: Record<string, unknown>[]) {
-          for (const r of rows) fakeServer.heldBills.set(`${r["restaurant_id"]}|${r["kind"]}|${r["record_id"]}`, r);
+          for (const r of rows) {
+            // Like the skip_stale_held_bill trigger: a copy of a closed bill or a ticket the cloud has is dropped.
+            const cloud = fakeServer.rows.get(`${r["restaurant_id"]}|${r["kind"]}|${r["record_id"]}`);
+            if (cloud && (r["kind"] === "kot" || cloud.deleted || isClosedRow(cloud))) continue;
+            fakeServer.heldBills.set(`${r["restaurant_id"]}|${r["kind"]}|${r["record_id"]}`, r);
+          }
           return { error: null };
         },
         select: () => chain({}),
@@ -270,6 +286,23 @@ export const supabase = {
   channel() { const c = { on: () => c, subscribe: () => c }; return c; },
   async removeChannel() { return "ok"; },
   async rpc(name?: string, args?: { _restaurant_id: string; _units: { rows: (InRow & { base_version: number | null })[] }[] }) {
+    if (name === "closed_bill_facts") {
+      if (fakeServer.offline) return { data: null, error: offlineError };
+      const a = args as unknown as { _restaurant: string; _ids: string[] };
+      const data = [...fakeServer.rows.values()]
+        .filter((r) => r.restaurant_id === a._restaurant && r.kind === "order")
+        .filter((r) => a._ids.includes(r.record_id) || a._ids.includes(String((r.payload as Record<string, unknown> | null)?.["continuationOf"] ?? "")))
+        .map((r) => {
+          const p = (r.payload ?? {}) as Record<string, unknown>;
+          return {
+            record_id: r.record_id, continuation_of: (p["continuationOf"] as string) ?? null, deleted: r.deleted,
+            status: (p["status"] as string) ?? null, bill_no: (p["billNo"] as string) ?? null,
+            settled_at: (p["settledAt"] as number) ?? null, cancelled_at: (p["cancelledAt"] as number) ?? null,
+            kot_submitted: (p["kotSubmittedQty"] as Record<string, number>) ?? {},
+          };
+        });
+      return { data, error: null };
+    }
     if (name === "claim_offline_number" && fakeServer.claimFails) return { data: null, error: { code: "P0001", message: "claim service unavailable" } };
     if (name === "allocate_restaurant_number" && fakeServer.allocator) {
       if (fakeServer.offline) return { data: null, error: offlineError };

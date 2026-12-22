@@ -152,7 +152,7 @@ describe("optimistic concurrency (record versions)", () => {
       if (row.record_id !== "o-0001") return;
       server.fakeServer.beforeRow = null;
       // Another session commits first (a legacy client upserting directly).
-      void server.supabase.from("restaurant_records").upsert([{ restaurant_id: R, kind: "order", record_id: "o-0001", payload: { ...order("o-0001"), lines: [line("d1", 2), line("tea", 1, 20)] }, deleted: false }]);
+      void server.supabase.from("restaurant_records").upsert!([{ restaurant_id: R, kind: "order", record_id: "o-0001", payload: { ...order("o-0001"), lines: [line("d1", 2), line("tea", 1, 20)] }, deleted: false }]);
     };
     await syncNow("counter");
     const final = serverRow("order", "o-0001")!.payload as Order;
@@ -161,7 +161,7 @@ describe("optimistic concurrency (record versions)", () => {
 
   it("detects legacy-client overwrites through the version they bump", async () => {
     await shared();
-    await server.supabase.from("restaurant_records").upsert([{ restaurant_id: R, kind: "order", record_id: "o-0001", payload: { ...order("o-0001"), lines: [line("d1", 5)] }, deleted: false }]);
+    await server.supabase.from("restaurant_records").upsert!([{ restaurant_id: R, kind: "order", record_id: "o-0001", payload: { ...order("o-0001"), lines: [line("d1", 5)] }, deleted: false }]);
     expect(serverRow("order", "o-0001")?.version).toBe(2);
     await on("waiter", () => editLines("o-0001", (l) => [...l, line("dal", 1)]));
     await syncNow("waiter");
@@ -230,7 +230,7 @@ describe("idempotent KOT submission", () => {
   it("legacy upserts of a duplicate ticket are skipped by the server too", async () => {
     await on("counter", async () => { await db.getDb().kots.add(kot("k-a")); await db.markDirty(["kot", "k-a"]); });
     await syncNow("counter");
-    await server.supabase.from("restaurant_records").upsert([{ restaurant_id: R, kind: "kot", record_id: "k-dup", payload: kot("k-dup"), deleted: false }]);
+    await server.supabase.from("restaurant_records").upsert!([{ restaurant_id: R, kind: "kot", record_id: "k-dup", payload: kot("k-dup"), deleted: false }]);
     expect(serverRow("kot", "k-dup")).toBeUndefined();
   });
 });

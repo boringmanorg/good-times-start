@@ -56,7 +56,38 @@ export async function loadHeldBills(restaurantId: string): Promise<HeldBill[]> {
     .eq("restaurant_id", restaurantId).order("updated_at", { ascending: false });
   // Before the migration runs, the table is missing: nothing is held anywhere yet.
   if (error) return [];
-  return (data ?? []) as HeldBill[];
+  return dropStale(restaurantId, (data ?? []) as HeldBill[]);
+}
+
+/**
+ * A held copy of a bill the cloud already has closed (or removed), or of a kitchen ticket the cloud
+ * already has, is stale: accepting it would try to rewrite a closed bill (owner, 22 Dec 2026: Hut 1
+ * POS/0238 was offered again after it was closed). Those are cleared, never offered.
+ */
+async function dropStale(restaurantId: string, rows: HeldBill[]): Promise<HeldBill[]> {
+  if (!rows.length) return rows;
+  const stale = new Set<string>();
+  for (const kind of ["order", "kot"] as const) {
+    const ids = rows.filter((r) => r.kind === kind).map((r) => r.record_id);
+    if (!ids.length) continue;
+    const { data, error } = await supabase.from("restaurant_records").select("record_id, payload, deleted")
+      .eq("restaurant_id", restaurantId).eq("kind", kind).in("record_id", ids);
+    if (error) return rows; // can't tell: show them as they are
+    for (const r of (data ?? []) as { record_id: string; payload: { status?: string } | null; deleted: boolean }[]) {
+      const closed = r.deleted || ["settled", "void", "cancelled"].includes(r.payload?.status ?? "");
+      if (kind === "kot" || closed) stale.add(`${kind}:${r.record_id}`);
+    }
+  }
+  // Tickets of a bill that is itself stale go with it.
+  for (const r of rows) {
+    const orderUid = (r.payload as Record<string, unknown> | null)?.["orderUid"];
+    if (r.kind === "kot" && typeof orderUid === "string" && stale.has(`order:${orderUid}`)) stale.add(`kot:${r.record_id}`);
+  }
+  for (const key of stale) {
+    const at = key.indexOf(":");
+    await clearHeldCopy(restaurantId, key.slice(0, at), key.slice(at + 1));
+  }
+  return rows.filter((r) => !stale.has(`${r.kind}:${r.record_id}`));
 }
 
 /** The counter leaves a copy of what the cloud refused. Best effort: the counter keeps its own copy regardless. */

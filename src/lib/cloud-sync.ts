@@ -180,7 +180,10 @@ export function isRefusal(error: { code?: string; message?: string } | null | un
   if (!error) return false;
   return (
     error.code === "42501" ||
-    /row-level security|only the owner or a manager|made before launch/i.test(error.message ?? "")
+    /row-level security|only the owner or a manager|made before launch/i.test(error.message ?? "") ||
+    // A changed copy of a bill the cloud already has settled: retrying never helps, so the cloud's
+    // copy is taken instead (owner, 22 Dec 2026: an accepted stale Hut 1 copy stuck the admin's sync).
+    /a correction can change only|each correction must add one entry|corrected only within 48 hours|first settlement time must be kept/i.test(error.message ?? "")
   );
 }
 
@@ -283,21 +286,36 @@ async function restoreRefused(restaurantId: string, refused: RefusedRow[]): Prom
     // A bill closed elsewhere that this counter still runs: keep the running copy for
     // continueClosedBills (after the pull), which moves its later items onto a continuing bill.
     const stillRunning = new Set<string>();
+    // Closed in the cloud already (a counter may not even be able to read it): take the cloud's state.
+    const closedThere = new Set<string>();
     if (kind === "order") {
-      for (const f of found) {
-        const cloud = f.payload as unknown as Order;
-        const local = await getDb().orders.where("uid").equals(f.record_id).first();
-        if (!f.deleted && (cloud.status === "settled" || cloud.status === "void") && local?.status === "held") stillRunning.add(f.record_id);
+      const facts = await closedBillFacts(restaurantId, ids.filter((id) => !found.some((f) => f.record_id === id)));
+      for (const id of ids) {
+        const f = found.find((x) => x.record_id === id);
+        const fact = facts.find((x) => x.record_id === id);
+        if (!f && !fact) continue;
+        // Deleted for every terminal keeps its own path (restored as removed below).
+        const closed = f ? !f.deleted && isClosedStatus((f.payload as unknown as Order).status) : !fact!.deleted && isClosedStatus(fact!.status);
+        if (!closed) continue;
+        const local = await getDb().orders.where("uid").equals(id).first();
+        if (!local) continue;
+        if (local.status === "held" && !local.continuationOf) stillRunning.add(id);
+        else {
+          await adoptClosedCopy(restaurantId, local, f ? (f.payload as unknown as Order) : null, fact);
+          closedThere.add(id);
+        }
       }
       if (stillRunning.size) await holdRecords("order", [...stillRunning]);
     }
-    rows.push(...found.filter((f) => !stillRunning.has(f.record_id)));
+    rows.push(...found.filter((f) => !stillRunning.has(f.record_id) && !closedThere.has(f.record_id)));
     // Refused new records exist only here. Bills and kitchen tickets are financial/kitchen
     // history and may already be on paper: never erase them; keep them local for recovery.
     if (kind === "order" || kind === "kot") {
       const keep = ids.filter(
         (id) =>
           !found.some((f) => f.record_id === id) &&
+          !stillRunning.has(id) &&
+          !closedThere.has(id) &&
           !refused.some((r) => r.record_id === id && r.prelaunch),
       );
       if (keep.length) {
@@ -308,7 +326,7 @@ async function restoreRefused(restaurantId: string, refused: RefusedRow[]): Prom
       }
       // Pre-launch test bills/KOTs are not the restaurant's books: those are still removed.
       for (const id of ids)
-        if (!keep.includes(id) && !found.some((f) => f.record_id === id))
+        if (!keep.includes(id) && !found.some((f) => f.record_id === id) && !stillRunning.has(id) && !closedThere.has(id))
           rows.push({
             kind,
             record_id: id,
@@ -1324,70 +1342,144 @@ export async function continueClosedBills(restaurantId: string): Promise<void> {
   const pending = new Set((await db.outbox.toCollection().primaryKeys()).map(String));
   const conflicted = new Set(parseConflicts((await db.meta.get(CONFLICTS_KEY))?.value).map((c) => c.key));
   const held = new Set((await readHeld()).filter(([k]) => k === "order").map(([, r]) => r));
-  const running = (await db.orders.where("status").equals("held").toArray()).filter((o) => o.uid && (held.has(o.uid) || conflicted.has(outboxKey("order", o.uid)) || pending.has(outboxKey("order", o.uid))));
-  for (const stale of running) {
-    const uid = stale.uid!;
+  const waiting = (uid: string) => held.has(uid) || conflicted.has(outboxKey("order", uid)) || pending.has(outboxKey("order", uid));
+  const candidates = (await db.orders.toArray()).filter((o) => o.uid && waiting(o.uid));
+  if (!candidates.length) return;
+  // A counter cannot read bills an admin closed hours ago: the cloud then answers in facts only.
+  const missing: string[] = [];
+  const cloudCopies = new Map<string, { payload: Order; deleted: boolean }>();
+  for (const o of candidates) {
     const { data } = await supabase.from("restaurant_records").select("payload, deleted")
-      .eq("restaurant_id", restaurantId).eq("kind", "order").eq("record_id", uid).maybeSingle();
-    if (!data) continue;
-    const cloud = data.payload as unknown as Order;
-    if (data.deleted || (cloud.status !== "settled" && cloud.status !== "void")) continue;
-    // A continuing bill another counter (or the admin) already made for it.
-    const { data: others } = await supabase.from("restaurant_records").select("record_id, payload, deleted")
-      .eq("restaurant_id", restaurantId).eq("kind", "order").eq("payload->>continuationOf", uid);
-    const existing = ((others ?? []) as { record_id: string; payload: unknown; deleted: boolean }[]).find((o) => !o.deleted);
-    let next = existing ? await db.orders.where("uid").equals(existing.record_id).first() : undefined;
-    if (existing && !next) {
-      await applyRemote([{ kind: "order", record_id: existing.record_id, payload: existing.payload as Json, deleted: false, updated_at: new Date().toISOString() }]);
-      next = await db.orders.where("uid").equals(existing.record_id).first();
-    }
-    const extra: Record<string, number> = {};
-    for (const [item, qty] of Object.entries(stale.kotSubmittedQty ?? {})) {
-      const left = qty - (cloud.kotSubmittedQty?.[item] ?? 0) - (next?.kotSubmittedQty?.[item] ?? 0);
-      if (left > 0) extra[item] = left;
-    }
-    const extraLines = Object.entries(extra).flatMap(([item, qty]) => {
-      const source = stale.lines.find((l) => l.itemId === item);
-      return source ? [{ ...source, qty }] : [];
-    });
+      .eq("restaurant_id", restaurantId).eq("kind", "order").eq("record_id", o.uid!).maybeSingle();
+    if (data) cloudCopies.set(o.uid!, { payload: data.payload as unknown as Order, deleted: !!data.deleted });
+    else missing.push(o.uid!);
+  }
+  const facts = await closedBillFacts(restaurantId, candidates.map((o) => o.uid!));
+  for (const stale of candidates) {
+    const uid = stale.uid!;
+    const copy = cloudCopies.get(uid);
+    const fact = facts.find((f) => f.record_id === uid);
+    const status = copy ? copy.payload.status : fact?.status;
+    const deleted = copy ? copy.deleted : !!fact?.deleted;
+    if (!copy && !fact) continue;
+    // Deleted for every terminal is its own case: staff are asked (conflict "Remove from this device").
+    if (deleted || !isClosedStatus(status)) continue;
     const changed: [RecordKind, string][] = [];
-    if (extraLines.length) {
-      if (next && next.id !== undefined && next.status === "held") {
-        const lines = [...next.lines];
-        for (const l of extraLines) {
-          const at = lines.findIndex((x) => x.itemId === l.itemId);
-          if (at >= 0) lines[at] = { ...lines[at]!, qty: lines[at]!.qty + l.qty }; else lines.push(l);
+    // A running bill here that the cloud has closed: items sent beyond the closed bill go on a
+    // continuing bill. A continuing bill itself, or a copy this counter closed too, just takes the
+    // cloud's closed state: the admin's close wins.
+    if (stale.status === "held" && !stale.continuationOf) {
+      const cloudSent = copy ? copy.payload.kotSubmittedQty ?? {} : fact?.kot_submitted ?? {};
+      const { data: others } = await supabase.from("restaurant_records").select("record_id, payload, deleted")
+        .eq("restaurant_id", restaurantId).eq("kind", "order").eq("payload->>continuationOf", uid);
+      const readable = ((others ?? []) as { record_id: string; payload: unknown; deleted: boolean }[]).filter((o) => !o.deleted);
+      const continued = new Map<string, Record<string, number>>();
+      for (const o of readable) continued.set(o.record_id, ((o.payload as Order).kotSubmittedQty ?? {}));
+      for (const f of facts) if (f.continuation_of === uid && !f.deleted && !continued.has(f.record_id)) continued.set(f.record_id, f.kot_submitted ?? {});
+      // The continuing bill this counter can still add to: running, readable, on the device or brought here.
+      const open = readable.find((o) => (o.payload as Order).status === "held");
+      let next = open ? await db.orders.where("uid").equals(open.record_id).first() : undefined;
+      if (open && !next) {
+        await applyRemote([{ kind: "order", record_id: open.record_id, payload: open.payload as Json, deleted: false, updated_at: new Date().toISOString() }]);
+        next = await db.orders.where("uid").equals(open.record_id).first();
+      }
+      const extra: Record<string, number> = {};
+      for (const [item, qty] of Object.entries(stale.kotSubmittedQty ?? {})) {
+        let left = qty - (cloudSent[item] ?? 0);
+        for (const sent of continued.values()) left -= sent[item] ?? 0;
+        if (left > 0) extra[item] = left;
+      }
+      const extraLines = Object.entries(extra).flatMap(([item, qty]) => {
+        const source = stale.lines.find((l) => l.itemId === item);
+        return source ? [{ ...source, qty }] : [];
+      });
+      if (extraLines.length) {
+        if (next && next.id !== undefined && next.status === "held") {
+          const lines = [...next.lines];
+          for (const l of extraLines) {
+            const at = lines.findIndex((x) => x.itemId === l.itemId);
+            if (at >= 0) lines[at] = { ...lines[at]!, qty: lines[at]!.qty + l.qty }; else lines.push(l);
+          }
+          const sent = { ...(next.kotSubmittedQty ?? {}) };
+          for (const l of extraLines) sent[l.itemId] = (sent[l.itemId] ?? 0) + l.qty;
+          const t = computeTotals(lines, next.discountPct, next.serviceChargePct ?? 0, next.tax ?? {});
+          await db.orders.update(next.id, { lines, kotSubmittedQty: sent, subtotal: t.subtotal, discountAmt: t.discountAmt, total: t.total, taxable: t.taxable, cgst: t.cgst, sgst: t.sgst, roundOff: t.roundOff, synced: false });
+          changed.push(["order", next.uid!]);
+        } else {
+          const t = computeTotals(extraLines, stale.discountPct, stale.serviceChargePct ?? 0, stale.tax ?? {});
+          const newUid = crypto.randomUUID();
+          const { id: _id, billNo: _no, numberRequestId: _req, printApproval: _pa, settleApproval: _sa, ...rest } = stale;
+          await db.orders.add({
+            ...rest, uid: newUid, billNo: "", continuationOf: uid, lines: extraLines,
+            kotSubmittedQty: Object.fromEntries(extraLines.map((l) => [l.itemId, l.qty])), kotSettledQty: {},
+            subtotal: t.subtotal, discountAmt: t.discountAmt, total: t.total, taxable: t.taxable, cgst: t.cgst, sgst: t.sgst, roundOff: t.roundOff,
+            payments: [], status: "held", createdAt: Date.now(), synced: false,
+          });
+          changed.push(["order", newUid]);
         }
-        const sent = { ...(next.kotSubmittedQty ?? {}) };
-        for (const l of extraLines) sent[l.itemId] = (sent[l.itemId] ?? 0) + l.qty;
-        const t = computeTotals(lines, next.discountPct, next.serviceChargePct ?? 0, next.tax ?? {});
-        await db.orders.update(next.id, { lines, kotSubmittedQty: sent, subtotal: t.subtotal, discountAmt: t.discountAmt, total: t.total, taxable: t.taxable, cgst: t.cgst, sgst: t.sgst, roundOff: t.roundOff, synced: false });
-        changed.push(["order", next.uid!]);
-      } else if (!next) {
-        const t = computeTotals(extraLines, stale.discountPct, stale.serviceChargePct ?? 0, stale.tax ?? {});
-        const newUid = crypto.randomUUID();
-        const { id: _id, billNo: _no, numberRequestId: _req, printApproval: _pa, settleApproval: _sa, ...rest } = stale;
-        await db.orders.add({
-          ...rest, uid: newUid, billNo: "", continuationOf: uid, lines: extraLines,
-          kotSubmittedQty: Object.fromEntries(extraLines.map((l) => [l.itemId, l.qty])), kotSettledQty: {},
-          subtotal: t.subtotal, discountAmt: t.discountAmt, total: t.total, taxable: t.taxable, cgst: t.cgst, sgst: t.sgst, roundOff: t.roundOff,
-          payments: [], status: "held", createdAt: Date.now(), synced: false,
-        });
-        changed.push(["order", newUid]);
       }
     }
-    const key = outboxKey("order", uid);
-    const staleId = stale.id;
-    await db.transaction("rw", [db.orders, db.outbox, db.meta], async () => {
-      await db.outbox.delete(key);
-      if (staleId !== undefined) await db.orders.put({ ...cloud, id: staleId, uid, synced: true });
-      const conflicts = parseConflicts((await db.meta.get(CONFLICTS_KEY))?.value).filter((c) => c.key !== key);
-      await db.meta.put({ key: CONFLICTS_KEY, value: JSON.stringify(conflicts) });
-      await db.meta.put({ key: HELD_KEY, value: JSON.stringify((await readHeld()).filter(([k, r]) => !(k === "order" && r === uid))) });
-    });
-    await clearHeldReason(restaurantId, key);
+    await adoptClosedCopy(restaurantId, stale, copy ? copy.payload : null, fact);
     if (changed.length) await markDirty(...changed);
   }
+}
+
+/** Facts the cloud gives a member about bills it holds, even ones its login can no longer read. */
+interface ClosedFact {
+  record_id: string;
+  continuation_of: string | null;
+  deleted: boolean;
+  status: string | null;
+  bill_no: string | null;
+  settled_at: number | null;
+  cancelled_at: number | null;
+  kot_submitted: Record<string, number> | null;
+}
+async function closedBillFacts(restaurantId: string, ids: string[]): Promise<ClosedFact[]> {
+  if (!ids.length) return [];
+  const out: ClosedFact[] = [];
+  for (let i = 0; i < ids.length; i += 200) {
+    const rpc = supabase.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
+    const { data, error } = await rpc("closed_bill_facts", { _restaurant: restaurantId, _ids: ids.slice(i, i + 200) });
+    // Before the migration runs, the function is missing: behave as before.
+    if (error) return out;
+    out.push(...((data ?? []) as ClosedFact[]));
+  }
+  return out;
+}
+function isClosedStatus(status: string | null | undefined): boolean {
+  return status === "settled" || status === "void" || status === "cancelled";
+}
+/**
+ * The cloud has this bill closed (or removed): this device stops offering its own copy and takes the
+ * cloud's. Without the cloud's full copy (a counter can't read old closed bills), the local copy
+ * keeps its lines and takes the cloud's status, number and times.
+ */
+async function adoptClosedCopy(restaurantId: string, stale: Order, cloud: Order | null, fact: ClosedFact | undefined) {
+  const db = getDb();
+  const uid = stale.uid!;
+  const key = outboxKey("order", uid);
+  await db.transaction("rw", [db.orders, db.outbox, db.meta], async () => {
+    await db.outbox.delete(key);
+    if (stale.id !== undefined) {
+      if (cloud) await db.orders.put({ ...cloud, id: stale.id, uid, synced: true });
+      else if (fact)
+        await db.orders.put({
+          ...stale,
+          status: fact.status === "cancelled" ? "void" : ((fact.status ?? stale.status) as Order["status"]),
+          billNo: fact.bill_no || stale.billNo,
+          ...(fact.settled_at ? { settledAt: fact.settled_at } : {}),
+          ...(fact.cancelled_at ? { cancelledAt: fact.cancelled_at } : {}),
+          ...(fact.kot_submitted ?? stale.kotSubmittedQty ? { kotSubmittedQty: (fact.kot_submitted ?? stale.kotSubmittedQty)! } : {}),
+          synced: true,
+        });
+    }
+    const conflicts = parseConflicts((await db.meta.get(CONFLICTS_KEY))?.value).filter((c) => c.key !== key);
+    await db.meta.put({ key: CONFLICTS_KEY, value: JSON.stringify(conflicts) });
+    await db.meta.put({ key: HELD_KEY, value: JSON.stringify((await readHeld()).filter(([k, r]) => !(k === "order" && r === uid))) });
+  });
+  await clearHeldReason(restaurantId, key);
+  await clearHeldCopy(restaurantId, "order", uid);
 }
 
 async function clearHeldReason(restaurantId: string, key: string) {
