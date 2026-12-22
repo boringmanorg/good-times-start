@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allocateOldestFirst, dayBook, ledgerProblem, moneyFlow, owedBills, profitAndLoss, vendorPayables } from "./ledger-logic";
+import { allocateOldestFirst, creditInWindow, creditState, dayBook, ledgerProblem, moneyFlow, owedBills, profitAndLoss, vendorPayables } from "./ledger-logic";
 import type { LedgerEntry, Order, StockEntry } from "./types";
 
 const D = (d: number) => Date.parse(`2026-11-${String(d).padStart(2, "0")}T12:00:00+05:30`);
@@ -22,6 +22,17 @@ describe("Pay later", () => {
   it("owes the credit less returns and payments, only on approved bills", () => {
     const owed = owedBills(entries, [pay("l1", 6, 300, [{ purchaseId: "p1", amount: 300 }])]);
     expect(owed.map((b) => [b.purchase.id, b.credit, b.returned, b.paid, b.owed])).toEqual([["p1", 1000, 200, 300, 500], ["p2", 1500, 0, 0, 1500]]);
+  });
+  it("tells each bill's tag whether its Pay later is still owed, part paid or settled (owner, 22 Dec 2026)", () => {
+    const tag = (ledger: LedgerEntry[]) => Object.fromEntries(owedBills(entries, ledger).map((b) => [b.purchase.id, creditState(b)]));
+    expect(tag([])).toEqual({ p1: { state: "part", text: "Pay later · ₹800 still owed" }, p2: { state: "owed", text: "Pay later · ₹1,500 owed" } });
+    const paidUp = tag([pay("l1", 6, 2300, [{ purchaseId: "p1", amount: 800 }, { purchaseId: "p2", amount: 1500 }])]);
+    expect(paidUp["p1"]).toEqual({ state: "settled", text: "Pay later · paid and returned" });
+    expect(paidUp["p2"]).toEqual({ state: "settled", text: "Pay later · paid" });
+  });
+  it("says how much of a window's Pay later is still owed today", () => {
+    const owed = owedBills(entries, [pay("l1", 6, 1500, [{ purchaseId: "p2", amount: 1500 }])]);
+    expect(creditInWindow(owed, D(1), D(6))).toEqual({ credit: 2500, settled: 1700, owed: 800, bills: 1 });
   });
   it("ignores voided payments", () => {
     const owed = owedBills(entries, [pay("l1", 6, 300, [{ purchaseId: "p1", amount: 300 }], { void: { at: 1, by: "A", reason: "twice" } })]);

@@ -4,6 +4,7 @@ import { formatINR } from "@/lib/billing";
 import { formatQty } from "@/lib/stock-logic";
 import { approvalStatus, entryAmount, purchaseTime } from "@/lib/purchase-logic";
 import { PURCHASE_PAY_MODES } from "@/lib/purchase-pay-logic";
+import type { CreditState } from "@/lib/ledger-logic";
 import type { StockEntry, StockUnit } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -17,7 +18,7 @@ const day = (at: number) => new Date(at).toLocaleDateString("en-IN", { day: "num
  * total. Click to open the itemized receipt — every item with quantity × price and amount —
  * and the actions. Rows sit in a list container (`divide-y`), so the row has no border of its own.
  */
-export function PurchaseBillCard({ entry, vendor, lineName, lineUnit, against, status, actions, children, defaultOpen = false, showDate = true }: {
+export function PurchaseBillCard({ entry, vendor, lineName, lineUnit, against, status, actions, children, defaultOpen = false, showDate = true, credit }: {
   entry: StockEntry;
   vendor: string;
   lineName: (i: StockEntry["items"][number]) => string;
@@ -32,6 +33,8 @@ export function PurchaseBillCard({ entry, vendor, lineName, lineUnit, against, s
   defaultOpen?: boolean;
   /** Under a day heading the date is already said: show the time only. */
   showDate?: boolean;
+  /** Where the bill's "Pay later" part stands now (admins: payments to the vendor are known). */
+  credit?: CreditState | undefined;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const [all, setAll] = useState(false);
@@ -42,7 +45,8 @@ export function PurchaseBillCard({ entry, vendor, lineName, lineUnit, against, s
   const qtyTotal = entry.items.length;
   const clock = purchaseTime(entry);
 
-  const paidBy = entry.payments?.length ? [...new Set(entry.payments.map((pay) => PURCHASE_PAY_MODES.find((m) => m.v === pay.mode)?.short ?? pay.mode))].join(" + ") : "Payment not recorded";
+  const paidBy = entry.payments?.length ? [...new Set(entry.payments.map((pay) => pay.mode === "credit" && credit ? credit.text : PURCHASE_PAY_MODES.find((m) => m.v === pay.mode)?.short ?? pay.mode))].join(" + ") : "Payment not recorded";
+  const creditTone = credit?.state === "settled" ? "border-success/40 bg-success/10 text-success" : credit?.state === "part" ? "border-gold/40 bg-gold/10 text-warning" : "border-destructive/40 bg-destructive/10 text-destructive";
 
   return (
     <article aria-label={`${isReturn ? "Supplier return" : "Purchase"} from ${vendor}`}
@@ -74,10 +78,11 @@ export function PurchaseBillCard({ entry, vendor, lineName, lineUnit, against, s
         <div className="flex flex-wrap items-center gap-1.5 pb-3">
           {entry.payments?.length ? entry.payments.map((pay, i) => (
             <span key={i} className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium",
-              pay.mode === "credit" ? "border-destructive/40 bg-destructive/10 text-destructive" : "border-border bg-secondary")}>
-              <span className={cn("size-2 rounded-full", MODE_DOT[pay.mode])} />
+              pay.mode === "credit" ? creditTone : "border-border bg-secondary")}>
+              <span className={cn("size-2 rounded-full", pay.mode === "credit" && credit?.state === "settled" ? "bg-success" : MODE_DOT[pay.mode])} />
               {PURCHASE_PAY_MODES.find((m) => m.v === pay.mode)?.short ?? pay.mode}
               <span className="tabular-nums">{formatINR(pay.amount)}</span>
+              {pay.mode === "credit" && credit ? <span className="font-normal">· {credit.text.replace("Pay later · ", "")}</span> : null}
             </span>
           )) : <span className="rounded-full border border-dashed border-border px-2.5 py-1 text-xs text-muted-foreground">Payment not recorded</span>}
           {entry.roundOff ? <span className="text-xs text-muted-foreground">Round off {entry.roundOff > 0 ? "+" : "−"}{formatINR(Math.abs(entry.roundOff))}</span> : null}

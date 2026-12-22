@@ -1,5 +1,8 @@
 import { useState, type ReactNode } from "react";
-import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, Sparkles, TrendingDown } from "lucide-react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { getDb } from "@/lib/db";
+import { purchaseInsights, type PurchaseInsight } from "@/lib/purchase-insights-logic";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatINR } from "@/lib/billing";
 import { formatQty } from "@/lib/stock-logic";
@@ -7,7 +10,8 @@ import { entriesBetween, itemInsight, itemPurchaseLines, localDay, spendBySuppli
 import { dayRange, monthPeriod, previousPeriod, weekPeriod, type Period } from "@/lib/periods";
 
 import { PURCHASE_PAY_MODES, spendByMode } from "@/lib/purchase-pay-logic";
-import type { Material, StockEntry, StockUnit } from "@/lib/types";
+import { creditInWindow, owedBills } from "@/lib/ledger-logic";
+import type { LedgerEntry, Material, StockEntry, StockUnit } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const COLORS = ["var(--primary)", "var(--gold)", "var(--accent-foreground)", "var(--destructive)", "var(--muted-foreground)", "var(--ring)"];
@@ -31,7 +35,7 @@ const FIXED_NAME: Partial<Record<Range, { now: string; before: string }>> = {
 };
 const shortDate = (at: number) => new Date(at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
-export function PurchaseSpendDashboard({ entries, suppliers, materials }: { entries: StockEntry[]; suppliers: { id: string; name: string }[]; materials: Material[] }) {
+export function PurchaseSpendDashboard({ entries, suppliers, materials, ledger = [] }: { entries: StockEntry[]; suppliers: { id: string; name: string }[]; materials: Material[]; ledger?: LedgerEntry[] }) {
   const [range, setRange] = useState<Range>("thisMonth");
   const now = Date.now();
   const [fromDay, setFromDay] = useState(() => localDay(monthPeriod("this", now).from));
@@ -53,6 +57,10 @@ export function PurchaseSpendDashboard({ entries, suppliers, materials }: { entr
   const modes = spendByMode(inWindow);
   const modeTotal = modes.reduce((n, m) => n + m.amount, 0);
   const items = topItems(inWindow, materials).slice(0, 8);
+  const credit = creditInWindow(owedBills(entries, ledger), from, to);
+  // Settled bills of this window and the one before, for purchases as a share of sales.
+  const orders = useLiveQuery(() => getDb().orders.where("settledAt").between(before.from, to, true, false).toArray(), [before.from, to]);
+  const insights = purchaseInsights({ entries, suppliers, materials, from, to, beforeFrom: before.from, beforeTo: before.to, ...(orders ? { orders } : {}), now });
 
   const top = view.suppliers.slice(0, TOP);
   const others = view.suppliers.length > TOP;
@@ -85,9 +93,14 @@ export function PurchaseSpendDashboard({ entries, suppliers, materials }: { entr
       <Stat label="Spend" value={formatINR(summary.spend, 0)}
         note={change === null ? label : <span className={cn("inline-flex items-center gap-0.5", change > 0 ? "text-destructive" : "text-success")}>{change > 0 ? <ArrowUpRight className="size-3" /> : <ArrowDownRight className="size-3" />}{Math.abs(change)}% vs {beforeLabel}</span>} />
       <Stat label="Purchase bills" value={String(summary.bills)} note={summary.bills ? `Average ${formatINR(summary.averageBill, 0)}` : "None yet"} />
-      <Stat label="Pay later (vendor credit)" value={formatINR(summary.payLater, 0)} note={summary.payLater ? "Recorded as owed to vendors" : "Nothing on credit"} tone={summary.payLater ? "warn" : undefined} />
+      {/* What is still owed today on this window's Pay later bills, not what was put on credit (owner, 22 Dec 2026). */}
+      <Stat label="Still owed (Pay later)" value={formatINR(credit.owed, 0)}
+        note={!credit.credit ? "Nothing on credit" : credit.owed <= 0 ? `All ${formatINR(credit.credit, 0)} on credit is paid` : `${formatINR(credit.settled, 0)} of ${formatINR(credit.credit, 0)} paid · ${credit.bills} bill${credit.bills === 1 ? "" : "s"} open`}
+        tone={credit.owed > 0 ? "warn" : undefined} />
       <Stat label="Returned to vendors" value={formatINR(summary.returns, 0)} note={summary.returns ? "Already taken off spend" : "No returns"} />
     </div>
+
+    <Insights list={insights} />
 
     <section aria-label="How purchases were paid" className="rounded-2xl border border-border bg-card p-4">
       <h2 className="mb-3 text-sm font-semibold">How it was paid</h2>
@@ -148,6 +161,38 @@ export function PurchaseSpendDashboard({ entries, suppliers, materials }: { entr
       </section>
     </div>
   </div>;
+}
+
+const INSIGHT_TONE: Record<PurchaseInsight["tone"], { icon: typeof Sparkles; box: string; icon_: string }> = {
+  bad: { icon: AlertTriangle, box: "border-destructive/40", icon_: "text-destructive" },
+  info: { icon: Sparkles, box: "border-border", icon_: "text-primary" },
+  good: { icon: TrendingDown, box: "border-success/40", icon_: "text-success" },
+};
+
+/** What stands out in this period, money at stake first, each with what to do (purchase-insights-logic.ts). */
+function Insights({ list }: { list: PurchaseInsight[] }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? list : list.slice(0, 4);
+  return <section aria-label="What stands out" className="rounded-2xl border border-border bg-card p-4">
+    <h2 className="text-sm font-semibold">What stands out</h2>
+    {!list.length ? <p className="mt-2 text-sm text-muted-foreground">Nothing unusual: prices held steady, no unusual or repeated bills, and spend is in line with the period before.</p> : <>
+      <ul className="mt-3 space-y-2.5">
+        {shown.map((i, k) => {
+          const tone = INSIGHT_TONE[i.tone];
+          return <li key={`${i.kind}-${k}`} className={cn("grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 rounded-xl border p-3", tone.box)}>
+            <tone.icon className={cn("mt-0.5 size-4", tone.icon_)} aria-hidden />
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold">{i.title}</span>
+              <span className="mt-0.5 block text-xs text-muted-foreground">{i.detail}</span>
+              <span className="mt-1 block text-xs"><span className="font-semibold">What to do:</span> {i.todo}</span>
+            </span>
+            {i.amount > 0 ? <span className={cn("text-right text-sm font-bold tabular-nums", i.tone === "bad" && "text-destructive", i.tone === "good" && "text-success")}>{formatINR(i.amount, 0)}</span> : <span />}
+          </li>;
+        })}
+      </ul>
+      {list.length > shown.length ? <button type="button" onClick={() => setAll(true)} className="mt-2 text-xs font-semibold text-primary hover:underline">Show all {list.length}</button> : null}
+    </>}
+  </section>;
 }
 
 /** Up in red (paying more), down in green; nothing when there's no earlier price. */

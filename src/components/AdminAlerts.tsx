@@ -121,6 +121,10 @@ export function AdminAlerts() {
       qrOrders: (guest.data ?? []).filter((o) => o.status === "new").length,
       heldBills: groupHeldBills(held.data ?? []).length,
       missingBills: missing.filter((m) => !(held.data ?? []).some((h) => h.record_id === m.orderUid)).length,
+      unsentTerminals: list.filter((t) => (t.unsent_bills ?? 0) > 0 && t.unsent_since && t.sync_reported_at).map((t) => ({
+        device_id: t.device_id, name: t.description || t.series || "A terminal", count: t.unsent_bills ?? 0,
+        since: Date.parse(t.unsent_since!), reportedAt: Date.parse(t.sync_reported_at!),
+      })),
       bookingRequests: featureOn(plan, "bookings") ? reservations.rows.filter((r) => r.status === "pending" && Date.parse(r.end_at) > Date.now()).length : 0,
       plan: plan && !plan.complimentary ? { name: plan.planName, dueDate: due, lapsed: !plan.live, paused: plan.status === "suspended" } : null,
     });

@@ -4,7 +4,7 @@
  * login, refused by the cloud and undone on this device. Sign-out and the Roles screen therefore
  * send first and say plainly when something is still waiting (9 Dec 2026).
  */
-import { getDb } from "./db";
+import { unsentCount } from "./db";
 
 export function unsentWarning(count: number): string | null {
   if (count <= 0) return null;
@@ -13,7 +13,7 @@ export function unsentWarning(count: number): string | null {
 
 /** Try to send what's waiting (a few seconds at most) and return how many changes are still unsent. */
 export async function sendPending(restaurantId: string | null | undefined, waitMs = 6000): Promise<number> {
-  const count = () => getDb().outbox.count();
+  const count = () => unsentCount();
   if (!restaurantId || (await count()) === 0) return restaurantId ? 0 : count();
   if (typeof navigator === "undefined" || navigator.onLine !== false) {
     const { syncCloudData } = await import("./cloud-sync");

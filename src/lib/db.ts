@@ -436,6 +436,36 @@ export async function loadSampleData(): Promise<void> {
 }
 
 /**
+ * Everything on this device the cloud hasn't accepted: queued changes, bills and tickets the cloud
+ * refused (held here until they get through) and changes waiting on a staff decision. Held and
+ * conflicted records leave the upload queue, so counting the queue alone said "nothing unsent"
+ * while bills were still only on this device (audit, 22 Dec 2026). Every path that clears a
+ * device checks this first.
+ */
+export async function unsentKeys(): Promise<string[]> {
+  const db = getDb();
+  const [queued, held, conflicts] = await Promise.all([
+    db.outbox.toCollection().primaryKeys(),
+    db.meta.get("heldRecords"),
+    db.meta.get("syncConflicts"),
+  ]);
+  const list = (v: unknown): unknown[] => {
+    try { const a = typeof v === "string" ? JSON.parse(v) : v; return Array.isArray(a) ? a : []; } catch { return []; }
+  };
+  const keys = new Set(queued.map(String));
+  for (const h of list(held?.value)) if (Array.isArray(h) && h.length === 2) keys.add(`${String(h[0])}:${String(h[1])}`);
+  for (const c of list(conflicts?.value)) if (c && typeof c === "object" && typeof (c as { key?: unknown }).key === "string") keys.add((c as { key: string }).key);
+  return [...keys];
+}
+export async function unsentCount(): Promise<number> {
+  return (await unsentKeys()).length;
+}
+/** Bills and kitchen tickets among them: the ones that must never be lost. */
+export async function unsentBillCount(): Promise<number> {
+  return (await unsentKeys()).filter((k) => k.startsWith("order:") || k.startsWith("kot:")).length;
+}
+
+/**
  * Clears this device so it can join a different restaurant. Keeps the bill
  * series counter so this device never prints a bill number twice.
  */

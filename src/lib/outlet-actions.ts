@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase-app";
-import { getDb, resetDevice } from "./db";
+import { getDb, resetDevice, unsentCount } from "./db";
 
 /**
  * Get this device ready to work for another outlet. A device holds one outlet's
@@ -10,7 +10,7 @@ export async function prepareOutletSwitch(targetId: string): Promise<string | nu
   const db = getDb();
   const bound = (await db.meta.get("restaurantId"))?.value;
   if (!bound || bound === targetId) return null;
-  const [pending, running] = await Promise.all([db.outbox.count(), db.orders.where("status").equals("held").count()]);
+  const [pending, running] = await Promise.all([unsentCount(), db.orders.where("status").equals("held").count()]);
   if (pending > 0) return `${pending} change${pending === 1 ? " hasn't" : "s haven't"} reached the cloud yet. Sync first, then switch.`;
   if (running > 0) return `Settle or cancel the ${running} running bill${running === 1 ? "" : "s"} on this device first.`;
   await resetDevice();

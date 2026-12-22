@@ -26,7 +26,50 @@ export type LossRule =
   | "complimentary" | "round_off" | "pay_later" | "old_running" | "staff_pattern";
 
 export interface LossBill { key: string; billNo: string; at: number; who: string; where: string; amount: number; note: string }
-export interface LossAlert { rule: LossRule; severity: Severity; title: string; why: string; amount: number; bills: LossBill[] }
+export interface LossAlert { rule: LossRule; severity: Severity; title: string; why: string; /** The one thing to do about it. */ todo: string; amount: number; bills: LossBill[] }
+
+/** What the owner should actually do for each kind of finding, in one sentence. */
+export const RULE_TODO: Record<LossRule, string> = {
+  paid_then_cancelled: "Ask who cancelled each one and see the refund (or the guest's receipt) before closing the day.",
+  printed_then_cancelled: "Ask the waiter and cashier what happened at each table; a printed bill should end paid, not cancelled.",
+  cancelled_after_kitchen: "Check the reason with the kitchen: was the food thrown away, eaten by staff, or served and paid in cash?",
+  missing_numbers: "Press Sync now on every terminal and look again; a number still missing after that was used for a bill no one can see.",
+  kitchen_more_than_billed: "Ask the counter why these dishes were left off; add them to the next bill if they were really served.",
+  items_cancelled: "Ask the kitchen whether each dish was made; a cooked dish taken off a bill is food given away.",
+  payment_corrected: "Read each reason; a correction that moves money out of cash needs the cash drawer counted.",
+  large_discount: "Confirm each discount was agreed by you or a manager; lower the staff limit in Settings → Roles if needed.",
+  complimentary: "Mark the ones you approved (owner's guests, staff meals) as checked; ask about the rest.",
+  round_off: "Small hand round-offs are normal; ask only about ones of ₹10 or more.",
+  pay_later: "Collect each one, or add the guest's name and number so it can be collected.",
+  old_running: "Settle or cancel these bills; a table bill shouldn't stay open overnight.",
+  staff_pattern: "Look at that login's bills beside everyone else's before drawing any conclusion.",
+};
+
+/** The top line in plain words: how much there is to check and where most of it is. */
+export function lossHeadline(w: Pick<LossWatch, "alerts" | "toCheck">): string {
+  const serious = w.alerts.filter((a) => a.severity !== "low");
+  if (!serious.length) return w.alerts.length ? "Nothing serious. A few small things are listed below for your eye." : "Nothing unusual in this period.";
+  const bills = new Set(serious.flatMap((a) => a.bills.map((b) => b.key))).size;
+  const biggest = [...serious].sort((a, b) => b.amount - a.amount || b.bills.length - a.bills.length)[0]!;
+  const money = w.toCheck > 0 ? ` worth ${inr(w.toCheck)}` : "";
+  return `${bills} ${bills === 1 ? "item" : "items"}${money} to check. Biggest: ${biggest.title}, ${biggest.amount > 0 ? inr(biggest.amount) : `${biggest.bills.length} to look at`}.`;
+}
+const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+
+/** Leave out bills the owner has already looked at; an alert with nothing left goes. */
+export function withoutChecked(w: LossWatch, checked: Set<string>): LossWatch & { hidden: number } {
+  let hidden = 0;
+  const alerts = w.alerts.map((a) => {
+    const bills = a.bills.filter((b) => !checked.has(checkKey(a.rule, b.key)));
+    hidden += a.bills.length - bills.length;
+    return { ...a, bills, amount: r2(bills.reduce((t, b) => t + b.amount, 0)) };
+  }).filter((a) => a.bills.length);
+  const high = alerts.filter((a) => a.severity === "high").length;
+  const medium = alerts.filter((a) => a.severity === "medium").length;
+  return { ...w, alerts, hidden, high, medium, toCheck: r2(alerts.filter((a) => a.severity !== "low").reduce((t, a) => t + a.amount, 0)), level: high ? "act" : medium ? "watch" : "clear" };
+}
+/** One bill can show under two findings; checking it under one leaves the other. */
+export const checkKey = (rule: LossRule, billKey: string) => `${rule}|${billKey}`;
 export interface StaffWatch {
   name: string; bills: number; net: number; voids: number; voidValue: number;
   discounted: number; discountValue: number; complimentary: number; corrections: number;
@@ -122,7 +165,7 @@ export function lossWatch(input: LossInput): LossWatch {
   const alerts: LossAlert[] = [];
   const add = (rule: LossRule, severity: Severity, title: string, why: string, bills: LossBill[]) => {
     if (!bills.length) return;
-    alerts.push({ rule, severity, title, why, amount: r2(bills.reduce((t, b) => t + b.amount, 0)), bills: bills.sort((a, b) => b.amount - a.amount || b.at - a.at) });
+    alerts.push({ rule, severity, title, why, todo: RULE_TODO[rule], amount: r2(bills.reduce((t, b) => t + b.amount, 0)), bills: bills.sort((a, b) => b.amount - a.amount || b.at - a.at) });
   };
 
   const settled = orders.filter((o) => o.status === "settled");

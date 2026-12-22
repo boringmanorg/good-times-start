@@ -10,7 +10,7 @@ import { useRestaurantSettings } from "@/lib/use-settings";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/supabase-app";
 import { ROLE_LABELS, isAdmin, useStaff, type StaffRole } from "@/lib/staff";
-import { getDb, loadSampleData, resetDevice, saveSettings } from "@/lib/db";
+import { getDb, loadSampleData, resetDevice, saveSettings, unsentBillCount } from "@/lib/db";
 import { computeTotals } from "@/lib/billing";
 import { ALL_PAYMENT_MODES, GST_MODES, RESTAURANT_SAC } from "@/lib/billing-config";
 import { savePrintConfig, usePrintConfig } from "@/lib/print-config";
@@ -713,12 +713,25 @@ function ThisDevice() {
   const synced = useFirstSyncDone();
   const canReset = can(user, "device.reset");
   const reset = async () => {
+    const unsent = await unsentBillCount();
     if (
       !window.confirm(
-        "Clear this device? Bills not yet synced will be lost. The restaurant's cloud copy is not affected.",
+        unsent > 0
+          ? `Clear this device? ${unsent} bill${unsent === 1 ? "" : "s"} or kitchen ticket${unsent === 1 ? "" : "s"} on it haven't reached the cloud. A copy of each goes to the admin's "Bills held back" list first, so nothing is lost. The restaurant's cloud copy is not affected.`
+          : "Clear this device? Everything on it is already in the cloud. The restaurant's cloud copy is not affected.",
       )
     )
       return;
+    if (unsent > 0) {
+      const restaurantId = (await getDb().meta.get("restaurantId"))?.value;
+      if (typeof restaurantId !== "string" || !restaurantId || !navigator.onLine) {
+        toast.error("Connect to the internet first: the unsent bills must reach the admin before this device is cleared.");
+        return;
+      }
+      const { handOverUnsentBills } = await import("@/lib/cloud-sync");
+      try { await handOverUnsentBills(restaurantId); }
+      catch (error) { toast.error(error instanceof Error ? error.message : "Couldn't hand the bills over. Nothing was cleared."); return; }
+    }
     await resetDevice();
     toast.success("This device has been cleared");
     window.location.reload();

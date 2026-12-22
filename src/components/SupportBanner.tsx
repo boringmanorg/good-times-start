@@ -3,7 +3,7 @@ import { LifeBuoy, LogOut } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { signOutStaff } from "@/lib/staff-session";
-import { getDb, resetDevice } from "@/lib/db";
+import { resetDevice, unsentCount } from "@/lib/db";
 import { supportBannerText } from "@/lib/support-logic";
 import { clearSupport, currentSupport } from "@/lib/support-session";
 import { signInPath } from "@/lib/login-doors";
@@ -21,7 +21,7 @@ export function SupportBanner() {
   const end = async () => {
     setBusy(true);
     try {
-      const waiting = await getDb().outbox.count();
+      const waiting = await unsentCount();
       if (waiting > 0) { toast.error(`${waiting} change${waiting === 1 ? " is" : "s are"} still on the way to the cloud. Wait a moment (or Sync now), then end support.`); return; }
       await queryClient.cancelQueries();
       queryClient.clear();

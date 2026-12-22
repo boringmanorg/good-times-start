@@ -1,5 +1,5 @@
 import { PayablesPanel } from "@/components/PayablesPanel";
-import { vendorPayables } from "@/lib/ledger-logic";
+import { creditState, owedBills, vendorPayables } from "@/lib/ledger-logic";
 import { featureOn } from "@/lib/plans";
 import { useEntitlements } from "@/lib/use-entitlements";
 import { createFileRoute } from "@tanstack/react-router";
@@ -377,13 +377,16 @@ function StockPage() {
   const thisMonth = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); })();
   const month = spendSummary(entriesBetween(entries, thisMonth, Date.now() + 1));
   const owedNow = vendorPayables(entries, ledger, suppliers).reduce((n, v) => n + v.owed, 0);
+  // Where each bill's "Pay later" stands now. Only admins see vendor payments, so only they get it.
+  const owedById = new Map(admin ? owedBills(entries, ledger).map((b) => [b.purchase.id, b] as const) : []);
   const pending = entries.filter((e) => approvalStatus(e) === "pending").sort((a, b) => (a.approval?.requestedAt ?? a.at) - (b.approval?.requestedAt ?? b.at));
   const vendorOf = (p: StockEntry) => p.supplierName ?? suppliers.find((x) => x.id === p.supplierId)?.name ?? "Supplier not recorded";
   const billCard = (p: StockEntry, opts: { showDate?: boolean } = {}) => {
     const canReturn = (admin ? canReturnPurchase(p) : requester && user ? canRequestReturn(p, { name: user.displayName, login: user.login ?? undefined }) : false) && p.items.some((i) => remainingPurchaseQty(p, entries, i.materialId) > 0);
     const canEdit = admin && !p.purchaseId && approvalStatus(p) !== "rejected" && !entries.some((e) => e.purchaseId === p.id);
     const original = p.purchaseId ? entries.find((e) => e.id === p.purchaseId) : undefined;
-    return <PurchaseBillCard key={p.id} entry={p} vendor={vendorOf(p)} showDate={opts.showDate ?? true} defaultOpen={approvalStatus(p) === "pending"} lineName={lineName} lineUnit={lineUnit} status={<ApprovalChip entry={p} />}
+    const owedBill = owedById.get(p.id);
+    return <PurchaseBillCard key={p.id} entry={p} vendor={vendorOf(p)} credit={owedBill ? creditState(owedBill) : undefined} showDate={opts.showDate ?? true} defaultOpen={approvalStatus(p) === "pending"} lineName={lineName} lineUnit={lineUnit} status={<ApprovalChip entry={p} />}
       against={p.purchaseId ? (original?.reference ? `#${original.reference}` : "without invoice no.") : undefined}
       actions={canReturn || canEdit ? <>
         {canReturn ? <Button size="sm" variant="outline" onClick={() => setSheet({ kind: "return", purchase: p })}><Undo2 />Return items</Button> : null}
@@ -400,12 +403,13 @@ function StockPage() {
     .filter((e) => billMatches(e, billSearch, vendorOf(e), lineName))
     .filter((e) => billMonth === "all" || inPeriod(e.at, monthPeriod(billMonth)))
     .filter((e) => billFilter === "all" ? true
-      : billFilter === "credit" ? !!e.payments?.some((x) => x.mode === "credit")
+      // "Owed to vendor": Pay later bills not yet paid off (a paid one used to stay listed for ever).
+      : billFilter === "credit" ? (admin ? (owedById.get(e.id)?.owed ?? 0) > 0 : !!e.payments?.some((x) => x.mode === "credit"))
       : billFilter === "pending" ? approvalStatus(e) === "pending"
       : billFilter === "unpaid" ? e.type === "purchase" && !e.payments?.length
       : billFilter === "purchases" ? e.type === "purchase" : e.type === "return");
   const billDays = billsByDay(shownBills);
-  const billFilters: { v: BillFilter; l: string }[] = [{ v: "all", l: "All" }, { v: "credit", l: "Pay later" }, { v: "pending", l: "Waiting for approval" }, { v: "unpaid", l: "Payment not recorded" }, { v: "returns", l: "Returns" }];
+  const billFilters: { v: BillFilter; l: string }[] = [{ v: "all", l: "All" }, { v: "credit", l: admin ? "Owed to vendor" : "Pay later" }, { v: "pending", l: "Waiting for approval" }, { v: "unpaid", l: "Payment not recorded" }, { v: "returns", l: "Returns" }];
 
   return <AppShell><div className="mx-auto max-w-6xl p-4 lg:p-6">
     <header className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold">Purchase</h1><p className="text-sm text-muted-foreground">Supplier bills, how they were paid, and what each item costs you.</p></div>
@@ -432,7 +436,7 @@ function StockPage() {
     {tab === "items" ? <PurchaseItemsList items={listed} entries={entries} suppliers={suppliers} onEdit={admin ? (m) => void editItem(m) : undefined} /> : null}
 
     {tab === "payables" && admin ? <PayablesPanel entries={entries} suppliers={suppliers} by={user?.displayName ?? "Admin"} /> : null}
-    {tab === "spend" && admin ? <PurchaseSpendDashboard entries={entries} suppliers={suppliers} materials={materials} /> : null}
+    {tab === "spend" && admin ? <PurchaseSpendDashboard entries={entries} suppliers={suppliers} materials={materials} ledger={ledger} /> : null}
     {tab === "purchases" ? <div className="mt-4 space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <label className="relative min-w-0 flex-1 basis-60">

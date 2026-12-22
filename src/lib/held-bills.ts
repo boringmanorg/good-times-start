@@ -91,13 +91,16 @@ async function dropStale(restaurantId: string, rows: HeldBill[]): Promise<HeldBi
 }
 
 /** The counter leaves a copy of what the cloud refused. Best effort: the counter keeps its own copy regardless. */
-export async function sendHeldCopies(restaurantId: string, rows: { kind: string; record_id: string; payload: unknown; reason?: string }[], name: string): Promise<void> {
+export async function sendHeldCopies(restaurantId: string, rows: { kind: string; record_id: string; payload: unknown; reason?: string }[], name: string): Promise<boolean> {
   const copies = rows.filter((r) => r.kind === "order" || r.kind === "kot").map((r) => ({
     restaurant_id: restaurantId, kind: r.kind, record_id: r.record_id, payload: r.payload,
     reason: (r.reason ?? "").slice(0, 500), sent_by_name: name.slice(0, 120), updated_at: new Date().toISOString(),
   }));
-  if (!copies.length) return;
-  try { await db().from("held_bills").upsert(copies, { onConflict: "restaurant_id,kind,record_id" }); } catch { /* table not there yet */ }
+  if (!copies.length) return true;
+  try {
+    const { error } = await db().from("held_bills").upsert(copies, { onConflict: "restaurant_id,kind,record_id" });
+    return !error;
+  } catch { return false; /* table not there yet, or offline */ }
 }
 
 export async function clearHeldCopy(restaurantId: string, kind: string, recordId: string): Promise<void> {

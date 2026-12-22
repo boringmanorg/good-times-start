@@ -3,7 +3,7 @@
  * door, or the Lovable preview moving from TAB Bistro to the hostel), the old outlet's local copy is
  * cleared first — but only when nothing on this device is still waiting for the cloud.
  */
-import { getDb, resetDevice } from "@/lib/db";
+import { getDb, resetDevice, unsentCount } from "@/lib/db";
 
 export type SwitchDecision = { action: "keep" } | { action: "clear" } | { action: "refuse"; reason: string };
 
@@ -19,7 +19,7 @@ export function deviceSwitchDecision(bound: unknown, outletIds: string[], pendin
 export async function freeDeviceFor(outletIds: string[]): Promise<string | null> {
   const db = getDb();
   const bound = (await db.meta.get("restaurantId"))?.value;
-  const [pending, drafts] = await Promise.all([db.outbox.count(), db.drafts.count()]);
+  const [pending, drafts] = await Promise.all([unsentCount(), db.drafts.count()]);
   const d = deviceSwitchDecision(bound, outletIds, pending, drafts);
   if (d.action === "refuse") return d.reason;
   if (d.action === "clear") await resetDevice();

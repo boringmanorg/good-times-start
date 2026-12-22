@@ -81,6 +81,26 @@ export function owedBills(entries: StockEntry[], ledger: LedgerEntry[]): OwedBil
     .sort((a, b) => a.purchase.at - b.purchase.at);
 }
 
+/**
+ * How a bill's "Pay later" part stands now, for the bill's tag: still owed, part paid, or settled.
+ * The tag used to say "Pay later" in red for ever, even after the vendor was paid (owner, 22 Dec 2026).
+ */
+export type CreditState = { state: "owed" | "part" | "settled"; text: string };
+export function creditState(b: Pick<OwedBill, "credit" | "paid" | "returned" | "owed">): CreditState {
+  if (b.owed <= 0) return { state: "settled", text: b.paid > 0 && b.returned > 0 ? "Pay later · paid and returned" : b.returned >= b.credit && b.paid <= 0 ? "Pay later · returned" : "Pay later · paid" };
+  if (b.owed < b.credit) return { state: "part", text: `Pay later · ${formatAmount(b.owed)} still owed` };
+  return { state: "owed", text: `Pay later · ${formatAmount(b.owed)} owed` };
+}
+const formatAmount = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+
+/** "Pay later" on the purchases in a window, and how much of it is still owed today. */
+export function creditInWindow(owed: OwedBill[], from: number, to: number): { credit: number; settled: number; owed: number; bills: number } {
+  const inside = owed.filter((b) => b.purchase.at >= from && b.purchase.at < to);
+  const credit = r2(inside.reduce((n, b) => n + b.credit, 0));
+  const left = r2(inside.reduce((n, b) => n + b.owed, 0));
+  return { credit, settled: r2(credit - left), owed: left, bills: inside.filter((b) => b.owed > 0).length };
+}
+
 export interface VendorOwed { supplierId: string; name: string; owed: number; bills: OwedBill[]; unallocated: number; oldestAt: number | null }
 
 /** Per vendor: what's owed (oldest bill first) and any payment not yet set against a bill. */

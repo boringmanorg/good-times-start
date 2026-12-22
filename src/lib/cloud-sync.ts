@@ -307,7 +307,10 @@ async function restoreRefused(restaurantId: string, refused: RefusedRow[]): Prom
       }
       if (stillRunning.size) await holdRecords("order", [...stillRunning]);
     }
-    rows.push(...found.filter((f) => !stillRunning.has(f.record_id) && !closedThere.has(f.record_id)));
+    const fromCloud = found.filter((f) => !stillRunning.has(f.record_id) && !closedThere.has(f.record_id));
+    // Held first (holdRefusedFirst); the cloud's copy now takes over, so they stop being held.
+    if (kind === "order" || kind === "kot") await releaseHeld(kind, fromCloud.map((f) => f.record_id));
+    rows.push(...fromCloud);
     // Refused new records exist only here. Bills and kitchen tickets are financial/kitchen
     // history and may already be on paper: never erase them; keep them local for recovery.
     if (kind === "order" || kind === "kot") {
@@ -325,8 +328,9 @@ async function restoreRefused(restaurantId: string, refused: RefusedRow[]): Prom
         await sendHeldCopies(restaurantId, refused.filter((r) => r.kind === kind && keep.includes(r.record_id)), readRememberedStaff()?.displayName ?? "");
       }
       // Pre-launch test bills/KOTs are not the restaurant's books: those are still removed.
-      for (const id of ids)
-        if (!keep.includes(id) && !found.some((f) => f.record_id === id) && !stillRunning.has(id) && !closedThere.has(id))
+      const prelaunchIds = ids.filter((id) => !keep.includes(id) && !found.some((f) => f.record_id === id) && !stillRunning.has(id) && !closedThere.has(id));
+      await releaseHeld(kind, prelaunchIds);
+      for (const id of prelaunchIds)
           rows.push({
             kind,
             record_id: id,
@@ -406,6 +410,9 @@ async function push(restaurantId: string): Promise<void> {
     // A refused change is dropped and the cloud's copy restored, never retried forever:
     // one change this device isn't allowed to make must not hold up every other change.
     const refused = await upsertAllowed(rows);
+    // Hold refused bills/tickets BEFORE they leave the outbox: if anything after this fails (the
+    // connection drops mid-restore), they are still offered again instead of sitting unsent.
+    await holdRefusedFirst(refused);
 
     await db.transaction("rw", db.outbox, async () => {
       for (const entry of entries) {
@@ -602,6 +609,7 @@ async function pushVersioned(
     }
   }
   await writeConflicts(conflicts);
+  await holdRefusedFirst(refused);
 
   await db.transaction("rw", db.outbox, async () => {
     for (const entry of entries) {
@@ -1127,6 +1135,7 @@ async function syncOnce(restaurantId: string): Promise<void> {
   await pull(restaurantId);
   await continueClosedBills(restaurantId);
   await healConflicts(restaurantId);
+  await reportSyncHealth(restaurantId).catch(() => undefined);
   if (pushError) {
     await db.meta.put({ key: "lastPullAt", value: Date.now() });
     throw pushError;
@@ -1135,6 +1144,29 @@ async function syncOnce(restaurantId: string): Promise<void> {
   catch { await db.meta.put({ key: "receiptAccessError", value: "Receipt history protection is awaiting an online refresh. Offline billing remains available." }); }
   await db.meta.put({ key: "lastSyncAt", value: Date.now() });
   await db.meta.put({ key: "syncError", value: "" });
+}
+
+/**
+ * Tell the cloud how many bills and kitchen tickets this terminal still holds that the cloud hasn't
+ * accepted, and since when (migration 20261222090000): the admin's bell names the terminal while it
+ * has any. Sent when the number changes, else at most every 5 minutes. Best effort.
+ */
+const REPORT_EVERY_MS = 5 * 60_000;
+async function reportSyncHealth(restaurantId: string): Promise<void> {
+  const { unsentBillCount } = await import("@/lib/db");
+  const db = getDb();
+  const count = await unsentBillCount();
+  const raw = (await db.meta.get("syncReport"))?.value;
+  let last: { count?: number; at?: number; since?: number } | undefined;
+  try { last = typeof raw === "string" ? JSON.parse(raw) : undefined; } catch { last = undefined; }
+  const since = count > 0 ? (last?.since ?? Date.now()) : undefined;
+  if (last && last.count === count && typeof last.at === "number" && Date.now() - last.at < REPORT_EVERY_MS) return;
+  const { getDeviceId } = await import("@/lib/terminal-actions");
+  const rpc = supabase.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ error: unknown }>;
+  const { error } = await rpc("report_terminal_sync", {
+    _restaurant: restaurantId, _device: await getDeviceId(), _unsent: count, _oldest: since ? new Date(since).toISOString() : null,
+  });
+  if (!error) await db.meta.put({ key: "syncReport", value: JSON.stringify({ count, at: Date.now(), ...(since ? { since } : {}) }) });
 }
 
 let inFlight: Promise<void> | null = null;
@@ -1330,6 +1362,22 @@ async function holdRecords(kind: "order" | "kot", ids: string[], reasons: Record
   for (const id of ids) saved[`${kind}:${id}`] = (reasons[id] ?? "").slice(0, 300);
   await getDb().meta.put({ key: HELD_REASONS_KEY, value: JSON.stringify(saved) });
 }
+async function holdRefusedFirst(refused: RefusedRow[]) {
+  for (const kind of ["order", "kot"] as const) {
+    const rows = refused.filter((r) => r.kind === kind && !r.prelaunch);
+    if (rows.length) await holdRecords(kind, rows.map((r) => r.record_id), Object.fromEntries(rows.map((r) => [r.record_id, r.reason ?? ""])));
+  }
+}
+/** Stop holding records the cloud's copy has taken over (no cloud call: the held copy is cleared elsewhere). */
+async function releaseHeld(kind: "order" | "kot", ids: string[]) {
+  if (!ids.length) return;
+  const db = getDb();
+  const drop = new Set(ids);
+  await db.meta.put({ key: HELD_KEY, value: JSON.stringify((await readHeld()).filter(([k, r]) => !(k === kind && drop.has(r)))) });
+  const saved = parseHeldReasons((await db.meta.get(HELD_REASONS_KEY))?.value);
+  for (const id of ids) delete saved[`${kind}:${id}`];
+  await db.meta.put({ key: HELD_REASONS_KEY, value: JSON.stringify(saved) });
+}
 /**
  * A counter that kept a bill open after it was closed elsewhere (owner, 21 Dec 2026: D2 and Hut 1
  * were closed by the admin while the Billdesk kept adding to them for 11 days, and the cloud refused
@@ -1503,6 +1551,27 @@ export async function adoptHeldRecords(restaurantId: string, rows: { kind: "orde
   await markDirty(...ordered.map((r): [RecordKind, string] => [r.kind, r.record_id]));
   await syncCloudData(restaurantId);
   for (const r of ordered) await clearHeldCopy(restaurantId, r.kind, r.record_id);
+}
+/**
+ * Before a device with unsent bills is cleared on purpose (Settings → This device), every bill and
+ * kitchen ticket the cloud doesn't have goes to the admin's "held back" list, so clearing a device
+ * can never lose a bill. Returns how many copies were handed over.
+ */
+export async function handOverUnsentBills(restaurantId: string): Promise<number> {
+  const { unsentKeys } = await import("@/lib/db");
+  const db = getDb();
+  const rows: { kind: string; record_id: string; payload: unknown; reason: string }[] = [];
+  for (const key of await unsentKeys()) {
+    const at = key.indexOf(":");
+    const kind = key.slice(0, at);
+    const id = key.slice(at + 1);
+    const local = kind === "order" ? await db.orders.where("uid").equals(id).first() : kind === "kot" ? await db.kots.where("uid").equals(id).first() : undefined;
+    if (local) rows.push({ kind, record_id: id, payload: toSharedPayload(kind as RecordKind, local), reason: "Left on a device that was cleared before it synced" });
+  }
+  // Bills first, so their tickets find them when the admin accepts.
+  rows.sort((a, b) => Number(a.kind === "kot") - Number(b.kind === "kot"));
+  if (!(await sendHeldCopies(restaurantId, rows, readRememberedStaff()?.displayName ?? ""))) throw new Error("The unsent bills couldn't reach the admin. Check the internet and try again; nothing was cleared.");
+  return rows.length;
 }
 export async function heldRecordCount(): Promise<number> {
   return (await readHeld()).length;

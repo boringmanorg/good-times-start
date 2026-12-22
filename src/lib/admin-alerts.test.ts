@@ -51,4 +51,18 @@ describe("a login asking for a device in use", () => {
     const list = adminAlerts({ pendingTerminals: [], waitingForSeat: 0, pendingPurchases: [], qrOrders: 0, bookingRequests: 0, plan: null, heldBills: 1 });
     expect(list[0]).toMatchObject({ urgent: true, title: "1 bill held back on a counter", action: { event: "pos:held-bills" } });
   });
+
+  it("names a terminal holding bills the cloud hasn't accepted, after 10 minutes (audit, 22 Dec 2026)", () => {
+    const now = Date.parse("2026-12-22T08:00:00Z");
+    const base = { pendingTerminals: [], waitingForSeat: 0, pendingPurchases: [], qrOrders: 0, bookingRequests: 0, plan: null, now };
+    const t = (minsAgo: number, reportedMinsAgo: number, count = 3) => ({ device_id: "d1", name: "Billdesk", count, since: now - minsAgo * 60_000, reportedAt: now - reportedMinsAgo * 60_000 });
+    expect(adminAlerts({ ...base, unsentTerminals: [t(5, 1)] })).toEqual([]);
+    expect(adminAlerts({ ...base, unsentTerminals: [t(40, 0, 0)] })).toEqual([]);
+    const trying = adminAlerts({ ...base, unsentTerminals: [t(40, 1)] })[0]!;
+    expect(trying).toMatchObject({ urgent: true, title: "Billdesk: 3 bills not in the cloud for 40 min" });
+    expect(trying.detail).toMatch(/keeps trying/);
+    const offline = adminAlerts({ ...base, unsentTerminals: [t(150, 60, 1)] })[0]!;
+    expect(offline.title).toBe("Billdesk: 1 bill not in the cloud for 2 h 30 min");
+    expect(offline.detail).toMatch(/hasn't been online since/);
+  });
 });

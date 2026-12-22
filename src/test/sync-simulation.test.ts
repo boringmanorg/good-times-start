@@ -307,6 +307,64 @@ describe("multi-device sync", () => {
     expect(server.fakeServer.heldBills.size).toBe(0);
   });
 
+  it("keeps a refused bill on the list to resend even when the connection drops before it is put back (audit, 22 Dec 2026)", async () => {
+    server.fakeServer.staffOnly.add("billdesk");
+    server.fakeServer.refuseBills.add("o-drop");
+    await on("billdesk", () => addOrder(order("o-drop")));
+    // The cloud refuses the bill, and the connection drops right after its answer arrives.
+    const from = server.supabase.from;
+    let attempts = 0;
+    server.supabase.from = ((table: string) => {
+      const q = from(table) as { upsert?: (...a: unknown[]) => Promise<unknown> };
+      if (table !== "restaurant_records" || !q.upsert) return q;
+      const upsert = q.upsert.bind(q);
+      return { ...q, upsert: async (...a: unknown[]) => {
+        const r = await upsert(...a);
+        // The batch is refused, then the bill is tried on its own: the drop comes after that answer.
+        if ((a[0] as { record_id: string }[]).some((row) => row.record_id === "o-drop") && ++attempts === 2) server.fakeServer.offline = true;
+        return r;
+      } };
+    }) as typeof from;
+    try { await syncNow("billdesk").catch(() => undefined); } finally { server.supabase.from = from; server.fakeServer.offline = false; }
+    const { unsentBillCount } = await import("@/lib/db");
+    expect(await on("billdesk", () => db.getDb().outbox.count())).toBe(0);
+    // Not in the outbox any more, but still counted as unsent and still offered again later.
+    expect(await on("billdesk", () => unsentBillCount())).toBe(1);
+    expect(await on("billdesk", async () => (await db.getDb().orders.where("uid").equals("o-drop").first())?.uid)).toBe("o-drop");
+    server.fakeServer.refuseBills.delete("o-drop");
+    server.fakeServer.staffOnly.delete("billdesk");
+    await on("billdesk", () => sync.requeueHeldRecords());
+    await syncNow("billdesk");
+    expect(server.fakeServer.rows.get(`${R}|order|o-drop`)).toBeDefined();
+    expect(await on("billdesk", () => unsentBillCount())).toBe(0);
+  });
+
+  it("never clears a device for another outlet while it holds a refused bill (audit, 22 Dec 2026)", async () => {
+    server.fakeServer.staffOnly.add("billdesk");
+    server.fakeServer.refuseBills.add("o-keep");
+    await on("billdesk", () => addOrder(order("o-keep")));
+    await syncNow("billdesk");
+    expect(await on("billdesk", () => db.getDb().outbox.count())).toBe(0);
+    const { freeDeviceFor } = await import("@/lib/device-switch");
+    const refusal = await on("billdesk", () => freeDeviceFor(["another-outlet"]));
+    expect(refusal).toMatch(/haven't reached the cloud/);
+    expect(await on("billdesk", async () => (await db.getDb().orders.where("uid").equals("o-keep").first())?.uid)).toBe("o-keep");
+  });
+
+  it("hands every unsent bill to the admin before a device is cleared on purpose", async () => {
+    server.fakeServer.staffOnly.add("billdesk");
+    server.fakeServer.refuseBills.add("o-left");
+    await on("billdesk", () => addOrder(order("o-left")));
+    await syncNow("billdesk");
+    server.fakeServer.heldBills.clear();
+    await on("billdesk", () => addOrder(order("o-queued")));
+    server.fakeServer.offline = true; // the second one never got a chance to go up
+    server.fakeServer.offline = false;
+    const handed = await on("billdesk", () => sync.handOverUnsentBills(R));
+    expect(handed).toBe(2);
+    expect([...server.fakeServer.heldBills.keys()].sort()).toEqual([`${R}|order|o-left`, `${R}|order|o-queued`]);
+  });
+
   it("settles two edits to the same table by push order, and every device ends up agreeing", async () => {
     for (const device of ["counter", "waiter"]) {
       await on(device, async () => { await db.getDb().restTables.put(table("T1")); });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kitchenQty, lossWatch, missingNumbers, splitBillNo } from "./loss-watch";
+import { checkKey, kitchenQty, lossHeadline, lossWatch, missingNumbers, RULE_TODO, splitBillNo, withoutChecked } from "./loss-watch";
 import type { CartLine, Kot, Order } from "./types";
 
 const T0 = new Date(2026, 11, 8, 12).getTime();
@@ -150,5 +150,27 @@ describe("bill numbers", () => {
   it("nets cancel tickets off what the kitchen made", () => {
     const k = (kind: "order" | "cancel", qty: number): Kot => ({ orderId: 1, billNo: "", station: "K", kind, lines: [{ name: "Roti", qty }], status: "served", createdAt: 0 });
     expect(kitchenQty([k("order", 4), k("cancel", 1)]).get("Roti")).toBe(3);
+  });
+
+  it("says in one line what there is to check, and what to do about each finding (owner, 22 Dec 2026)", () => {
+    const nc = bill({ discountPct: 100, discountAmt: 4870, total: 0, payments: [], lines: [line("Thali", 10, 487)] });
+    const paidVoid = bill({ status: "void", cancelledAt: T0, voidReason: "guest left" });
+    const w = lossWatch({ orders: [nc, paidVoid], kots: [], range });
+    expect(lossHeadline(w)).toBe("2 items worth ₹4,970 to check. Biggest: Bills closed without payment (NC), ₹4,870.");
+    expect(w.alerts.every((a) => a.todo === RULE_TODO[a.rule] && a.todo.length > 20)).toBe(true);
+    expect(lossHeadline(lossWatch({ orders: [bill()], kots: [], range }))).toBe("Nothing unusual in this period.");
+  });
+
+  it("works the list down: checked bills drop out, and the level follows what is left", () => {
+    const nc = bill({ discountPct: 100, discountAmt: 100, total: 0, payments: [] });
+    const paidVoid = bill({ status: "void", cancelledAt: T0 });
+    const w = lossWatch({ orders: [nc, paidVoid], kots: [], range });
+    expect(w.level).toBe("act");
+    const after = withoutChecked(w, new Set([checkKey("paid_then_cancelled", paidVoid.uid!)]));
+    expect(after.hidden).toBe(1);
+    expect(after.level).toBe("watch");
+    expect(after.alerts.map((a) => a.rule)).toEqual(["complimentary"]);
+    const done = withoutChecked(w, new Set([checkKey("paid_then_cancelled", paidVoid.uid!), checkKey("complimentary", nc.uid!)]));
+    expect([done.level, done.alerts.length, done.toCheck, done.hidden]).toEqual(["clear", 0, 0, 2]);
   });
 });

@@ -17,6 +17,8 @@ export interface Terminal {
   last_ip?: string | null; last_location?: string | null;
   /** Another login asked to use this device; it stays with its current login until the admin decides. */
   claim_email?: string | null; claim_at?: string | null;
+  /** Bills and kitchen tickets this terminal holds that the cloud hasn't accepted, and since when (its last report). */
+  unsent_bills?: number | null; unsent_since?: string | null; sync_reported_at?: string | null;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -70,7 +72,7 @@ export async function touchTerminal(restaurantId: string, app: AppKind, kind: De
 }
 
 export async function loadTerminals(restaurantId: string): Promise<Terminal[]> {
-  const { data, error } = await db().from("terminals").select("device_id, series, description, app, device_kind, login_email, status, first_seen, last_seen, last_ip, last_location, claim_email, claim_at")
+  const { data, error } = await db().from("terminals").select("*")
     .eq("restaurant_id", restaurantId).order("last_seen", { ascending: false });
   if (error) throw new Error(/does not exist|schema cache/i.test(error.message ?? "") ? "The database needs updating first (migration 0011)." : "Couldn't load terminals. Check the internet.");
   return (data ?? []) as Terminal[];

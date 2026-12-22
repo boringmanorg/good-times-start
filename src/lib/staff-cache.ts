@@ -85,9 +85,9 @@ export function writeCachedStaff(staff: SignedInStaff | null, grant?: StaffGrant
 /** Clears the restaurant's data from this device once access is withdrawn; keeps it while anything is unsent. */
 export async function clearAfterWithdrawal(): Promise<void> {
   try {
-    const { getDb, resetDevice } = await import("@/lib/db");
+    const { getDb, resetDevice, unsentCount } = await import("@/lib/db");
     const db = getDb();
-    const [pending, drafts] = await Promise.all([db.outbox.count(), db.drafts.count()]);
+    const [pending, drafts] = await Promise.all([unsentCount(), db.drafts.count()]);
     if (pending === 0 && drafts === 0) await resetDevice();
   } catch { /* storage unavailable */ }
 }
