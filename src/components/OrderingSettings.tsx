@@ -19,7 +19,7 @@ import { RoomServiceSettings } from "./RoomServiceSettings";
 import { OrderingHoursSettings } from "./OrderingHoursSettings";
 import { hoursProblem } from "@/lib/ordering-hours";
 import { orderPageUrl } from "@/lib/guest-order-logic";
-import { hasFeature, slugError, type OrderingConfig } from "@/lib/saas-logic";
+import { hasFeature, type OrderingConfig } from "@/lib/saas-logic";
 import { useRestaurantSettings } from "@/lib/use-settings";
 import { bookingUrl } from "@/lib/reservations";
 import { QrCardDownload } from "./QrCardDownload";
@@ -123,12 +123,11 @@ export function OrderingSettings({ className, ref, ...props }: OrderingSettingsP
 
   const qrAllowed = hasFeature(view.account, view.plan, "qr_ordering");
   const onlineAllowed = hasFeature(view.account, view.plan, "online_ordering");
-  const problem = slugError(slug);
+  // The QR address is set by XTSY only (owner, 22 Dec 2026): printed QR cards depend on it.
   const set = (patch: Partial<OrderingConfig>) => setForm((f) => ({ ...f, ...patch }));
-  const dirty = JSON.stringify(form) !== JSON.stringify(view.outlet.ordering ?? {}) || slug !== savedSlug;
+  const dirty = JSON.stringify(form) !== JSON.stringify(view.outlet.ordering ?? {});
 
   const save = async () => {
-    if (problem) return;
     const hoursIssue = hoursProblem(form.hours);
     if (hoursIssue) { toast.error(hoursIssue); return; }
     setBusy(true);
@@ -139,7 +138,7 @@ export function OrderingSettings({ className, ref, ...props }: OrderingSettingsP
       message: (form.message ?? "").trim().slice(0, 160),
     };
     try {
-    const error = await saveOrderingConfig(view.outlet.id, { ordering: clean as Record<string, unknown>, ...(slug !== savedSlug ? { slug } : {}) });
+    const error = await saveOrderingConfig(view.outlet.id, { ordering: clean as Record<string, unknown> });
     setBusy(false);
     if (error) { toast.error(error); return; }
     toast.success("Guest ordering saved");
@@ -218,12 +217,12 @@ export function OrderingSettings({ className, ref, ...props }: OrderingSettingsP
             <label className="block text-sm font-medium sm:col-span-2">Web address
               <span className="mt-1 flex items-center overflow-hidden rounded-lg border border-input bg-card text-sm">
                 <span className="shrink-0 bg-secondary px-3 py-2.5 text-muted-foreground">{origin.replace(/^https?:\/\//, "")}/order/</span>
-                <input value={slug} disabled={!canEdit} maxLength={40} onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))} className="min-w-0 flex-1 px-2 py-2.5 outline-none" />
+                <input value={slug} readOnly disabled aria-readonly className="min-w-0 flex-1 px-2 py-2.5 outline-none" />
               </span>
-              {problem ? <span className="mt-1 block text-xs text-destructive">{problem}</span> : <span className="mt-1 block text-xs font-normal text-muted-foreground">Changing it stops old QR codes and links from working.</span>}
+              <span className="mt-1 block text-xs font-normal text-muted-foreground">Printed on your QR codes, so only the XTSY team can change it. Write to admin@xtsy.one if it must change.</span>
             </label>
           </div>
-          {canEdit ? <Button disabled={!dirty || busy || !!problem} onClick={() => void save()}>{busy ? "Saving…" : "Save guest ordering"}</Button>
+          {canEdit ? <Button disabled={!dirty || busy} onClick={() => void save()}>{busy ? "Saving…" : "Save guest ordering"}</Button>
             : <p className="text-sm text-muted-foreground">Only the owner or a manager can change these.</p>}
         </div>
       </section>

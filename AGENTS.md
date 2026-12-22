@@ -929,3 +929,7 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 - Loyalty: `zz_loyalty_unlisted_guest` (runs after guard_loyalty_points) marks a cashier/captain's settled bill loyaltyEligible=false when the guest's mobile isn't in the guest book.
 - Left as designed: an owner/manager approves their own new terminal without a code (approve_this_terminal) — they approve every other terminal anyway, seats still apply, and it avoids a deadlock on a new outlet.
 - Tested on production as the owner and the cashier in rolled-back blocks (11 cases).
+
+## QR address is XTSY-only; TAB QR hours (owner, 22 Dec 2026)
+- `restaurants.slug` (the /order/<slug> QR address) changes only from the super admin console (platform_update_restaurant) or the server: trigger `guard_restaurant_slug` (migration 20261222190000) refuses it for anyone else, and Settings → Guest ordering shows the address read-only ("only the XTSY team can change it"). `saveOrderingConfig` no longer sends a slug.
+- TAB Bistro QR ordering hours set in the cloud: Breakfast 08:45–12:00, Dinner 17:00–23:00; guest message "Breakfast: 8:45 am to 12 pm; Dinner: 5 to 11 pm".

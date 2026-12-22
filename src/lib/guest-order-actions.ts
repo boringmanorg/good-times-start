@@ -226,8 +226,8 @@ export async function setGuestOrderStatus(guest: GuestOrder, status: GuestStatus
   if (!data?.length) throw new Error("This guest order changed on another device. Refresh before continuing.");
 }
 
-/** Owner or manager: change the outlet's guest ordering switches and web address. */
-export async function saveOrderingConfig(restaurantId: string, changes: { ordering?: Record<string, unknown>; slug?: string }): Promise<string | null> {
+/** Owner or manager: change the outlet's guest ordering switches. The QR address (slug) is XTSY's to change (console only). */
+export async function saveOrderingConfig(restaurantId: string, changes: { ordering?: Record<string, unknown> }): Promise<string | null> {
   const { data, error } = await supabase.from("restaurants").update(changes as never).eq("id", restaurantId).select("id");
   return orderingSaveError(error, data);
 }
