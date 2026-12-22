@@ -93,3 +93,31 @@ describe("menu logic", () => {
     expect(orderCategories(["Desserts", "Zebra", "Tea", "Apple"], ["Tea", "Desserts"], ["Apple"])).toEqual(["Tea", "Desserts", "Apple", "Zebra"]);
   });
 });
+
+describe("recipes are the outlet's own (owner, 22 Dec 2026)", () => {
+  const dish = {
+    id: "pasta", name: "Pasta", category: "Mains", price: 320, veg: true, gstRate: 5, station: "Kitchen", available: true,
+    recipe: [{ materialId: "flour", qty: 0.1 }],
+    variants: [{ id: "veg", name: "Veg", price: 320, recipe: [{ materialId: "cream", qty: 0.05 }] }, { id: "chicken", name: "Chicken", price: 380 }],
+    addons: [{ id: "cheese", name: "Extra cheese", price: 40, recipe: [{ materialId: "cheese", qty: 0.03 }] }],
+  } as MenuItem;
+
+  it("takes every recipe off an imported dish and keeps the rest", async () => {
+    const { withoutRecipes } = await import("./menu-logic");
+    const bare = withoutRecipes(dish);
+    expect(JSON.stringify(bare)).not.toContain("recipe");
+    expect([bare.price, bare.variants?.map((v) => v.price), bare.addons?.[0]?.price]).toEqual([320, [320, 380], 40]);
+  });
+
+  it("keeps the outlet's own recipes when the menu is loaded again", async () => {
+    const { keepRecipes } = await import("./menu-logic");
+    const imported = { ...dish, price: 340, recipe: [{ materialId: "sample", qty: 9 }] } as MenuItem;
+    const mine = { ...dish, recipe: [{ materialId: "mine", qty: 1 }], variants: [{ id: "veg", name: "Veg", price: 320 }, { id: "chicken", name: "Chicken", price: 380, recipe: [{ materialId: "chicken", qty: 0.15 }] }], addons: [{ id: "cheese", name: "Extra cheese", price: 40 }] } as MenuItem;
+    const next = keepRecipes(imported, mine);
+    expect(next.price).toBe(340);
+    expect(next.recipe).toEqual([{ materialId: "mine", qty: 1 }]);
+    expect(next.variants?.map((v) => v.recipe)).toEqual([undefined, [{ materialId: "chicken", qty: 0.15 }]]);
+    expect(next.addons?.[0]?.recipe).toBeUndefined();
+    expect(JSON.stringify(keepRecipes(imported, undefined))).not.toContain("recipe");
+  });
+});

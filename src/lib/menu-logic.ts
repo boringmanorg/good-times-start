@@ -263,3 +263,31 @@ export function commonAddons(menu: MenuItem[]): { name: string; price: number; c
   }
   return [...map.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
+
+/**
+ * A dish with no recipe on it, its portions or its add-ons. The built-in TAB Bistro menu carried
+ * sample recipes that were never the outlet's real ones (owner, 22 Dec 2026: "recipe is not set
+ * yet"); recipes are the outlet's own and only come from its recipe screen.
+ */
+export function withoutRecipes(item: MenuItem): MenuItem {
+  const { recipe: _recipe, ...rest } = item;
+  const strip = <T extends { recipe?: unknown }>(o: T): Omit<T, "recipe"> => { const { recipe: _r, ...x } = o; return x; };
+  return {
+    ...rest,
+    ...(item.variants ? { variants: item.variants.map(strip) } : {}),
+    ...(item.addons ? { addons: item.addons.map(strip) } : {}),
+  };
+}
+
+/** Put the outlet's own recipes back on a re-imported dish (same dish, portion and add-on ids). */
+export function keepRecipes(incoming: MenuItem, current: MenuItem | undefined): MenuItem {
+  const next = withoutRecipes(incoming);
+  if (!current) return next;
+  const recipeOf = (list: MenuItem["variants"], id: string) => list?.find((o) => o.id === id)?.recipe;
+  return {
+    ...next,
+    ...(current.recipe?.length ? { recipe: current.recipe } : {}),
+    ...(next.variants ? { variants: next.variants.map((v) => { const r = recipeOf(current.variants, v.id); return r?.length ? { ...v, recipe: r } : v; }) } : {}),
+    ...(next.addons ? { addons: next.addons.map((a) => { const r = recipeOf(current.addons, a.id); return r?.length ? { ...a, recipe: r } : a; }) } : {}),
+  };
+}

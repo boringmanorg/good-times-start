@@ -8,5 +8,7 @@ export const getTabMenuImport = createServerFn({ method: "POST" })
     const { requireTabMenuAccess } = await import("./tab-menu-access.server");
     await requireTabMenuAccess(context.supabase, context.userId);
     const { TAB_CATEGORIES, TAB_MATERIALS, TAB_MENU } = await import("@/data/tab-bistro.server");
-    return { TAB_CATEGORIES, TAB_MATERIALS, TAB_MENU };
+    const { withoutRecipes } = await import("./menu-logic");
+    // Dishes, portions, prices and purchase items only: the sample recipes are not the outlet's.
+    return { TAB_CATEGORIES, TAB_MATERIALS, TAB_MENU: TAB_MENU.map(withoutRecipes) };
   });

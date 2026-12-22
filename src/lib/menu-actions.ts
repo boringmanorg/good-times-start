@@ -3,7 +3,7 @@ import { getDb, getSettings, markDirty, saveSettings } from "./db";
 import type { RecordKind } from "./sync-core";
 import { computeTotals } from "./billing";
 import { taxOptionsFor } from "./billing-config";
-import { buildLine, parseLineId } from "./menu-logic";
+import { buildLine, keepRecipes, parseLineId } from "./menu-logic";
 import type { Material, MenuItem } from "./types";
 import { getTabMenuImport } from "./tab-menu.functions";
 
@@ -68,7 +68,9 @@ export async function loadTabBistroMenu(removeOthers: boolean): Promise<ApplyMen
     const mine = current.get(m.id);
     return mine ? { ...m, ...(mine.costPerUnit !== undefined ? { costPerUnit: mine.costPerUnit } : {}), lowStockLevel: mine.lowStockLevel } : m;
   });
-  const result = await applyMenuImport(TAB_MENU, materials, { removeOthers });
+  // Reloading the menu never wipes the recipes the outlet has set on its dishes.
+  const dishes = new Map((await db.menu.toArray()).map((d) => [d.id, d]));
+  const result = await applyMenuImport(TAB_MENU.map((item) => keepRecipes(item, dishes.get(item.id))), materials, { removeOthers });
   const settings = await getSettings();
   await saveSettings({ ...settings, name: settings.name || "TAB Bistro by XTSY", categoryOrder: TAB_CATEGORIES });
   return result;
@@ -115,7 +117,7 @@ export async function syncPrintedTabMenuPrices(): Promise<{ dishesUpdated: numbe
 
   for (const item of TAB_MENU) {
     if (!currentIds.has(item.id)) {
-      updated.push(item);
+      updated.push(keepRecipes(item, undefined));
       dishesUpdated += 1;
     }
   }
