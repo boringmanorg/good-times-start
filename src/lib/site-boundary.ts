@@ -14,7 +14,7 @@ import { isLovablePreview } from "./preview-host";
 
 export type Zone = "website" | "guest" | "door" | "software" | "file";
 
-const WEBSITE = /^\/(about|integration-free-restaurant-pos|restaurant-management-software|restaurant-billing-software|restaurant-billing-app|cafe-pos|compare\/[a-z0-9-]+|guides\/[a-z0-9-]+|tools\/[a-z0-9-]+|pos\/[a-z0-9-]+|homepage|restaurant-pos|privacy|terms|refunds|xtsy-pos|tab-bistro(\/.*)?)?\/?$/;
+const WEBSITE = /^\/(about|integration-free-restaurant-pos|restaurant-management-software|restaurant-billing-software|restaurant-billing-app|cafe-pos|compare\/[a-z0-9-]+|guides\/[a-z0-9-]+|tools\/[a-z0-9-]+|pos\/[a-z0-9-]+|homepage|restaurant-pos|privacy|terms|refunds|trust|xtsy-pos|tab-bistro(\/.*)?)?\/?$/;
 const GUEST = /^\/(order|book)\/|^\/set-password\/?$/;
 const DOOR = /^\/(restaurantpos|login|auth|restaurant\/login|console)\/?$/;
 const FILE = /^\/(assets|api|_serverFn|_build|@[^/]*|node_modules|src|icons|brand|videos|site)\/|\.[a-z0-9]{2,12}$/i;
@@ -55,6 +55,21 @@ export function zoneHeaders(zone: Zone): Record<string, string> {
   return zone === "software" || zone === "door"
     ? { "x-robots-tag": "noindex, nofollow", "referrer-policy": "no-referrer" }
     : {};
+}
+
+/**
+ * Security headers on every response (compliance check, 22 Dec 2026): no other site may show the
+ * website or the software inside a frame (clickjacking), no plugins, and the page may use location
+ * (delivery pins on the guest page) but not the camera, microphone or payment request. Lovable's
+ * preview is left alone: its editor shows every screen inside a frame.
+ */
+export function securityHeaders(hostname: string): Record<string, string> {
+  if (isLovablePreview(hostname)) return {};
+  return {
+    "x-frame-options": "SAMEORIGIN",
+    "content-security-policy": "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
+    "permissions-policy": "camera=(), microphone=(), payment=(), geolocation=(self)",
+  };
 }
 
 /** Where a "not found" or "didn't load" screen may send someone: only the website links home. */

@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { homeLinkFor, refusedFromOutside, retiredPage, zoneHeaders, zoneOf } from "./site-boundary";
+import { homeLinkFor, refusedFromOutside, retiredPage, securityHeaders, zoneHeaders, zoneOf } from "./site-boundary";
 
 const arrive = (pathname: string, fetchSite: string | null, extra: Partial<Parameters<typeof refusedFromOutside>[0]> = {}) =>
   refusedFromOutside({ hostname: "www.posbyxtsy.club", pathname, search: "", fetchSite, fetchMode: "navigate", ...extra });
@@ -14,7 +14,7 @@ describe("retired model pages", () => {
 
 describe("zones", () => {
   it("puts every address in one zone", () => {
-    for (const p of ["/", "/homepage", "/restaurant-pos", "/privacy", "/terms", "/refunds", "/tab-bistro", "/tab-bistro/menu", "/pos/bar", "/compare/petpooja-alternative"]) expect(zoneOf(p), p).toBe("website");
+    for (const p of ["/", "/homepage", "/restaurant-pos", "/privacy", "/terms", "/refunds", "/trust", "/tab-bistro", "/tab-bistro/menu", "/pos/bar", "/compare/petpooja-alternative"]) expect(zoneOf(p), p).toBe("website");
     for (const p of ["/order/tab-bistro", "/book/tab-bistro", "/set-password"]) expect(zoneOf(p), p).toBe("guest");
     for (const p of ["/restaurantpos", "/login", "/restaurant/login", "/console"]) expect(zoneOf(p), p).toBe("door");
     for (const p of ["/restaurant/tables", "/restaurant/bill", "/tables", "/dashboard", "/settings", "/waiter", "/support", "/anything-else"]) expect(zoneOf(p), p).toBe("software");
@@ -74,5 +74,14 @@ describe("no links between the website and the software", () => {
     for (const file of ["src/components/AppShell.tsx", "src/components/SignInScreen.tsx", "src/components/StaffLayer.tsx"]) {
       expect(readFileSync(file, "utf8"), file).not.toMatch(/href="\/"|["'`]\/(homepage|restaurant-pos|privacy|terms|refunds)\b/);
     }
+  });
+
+  it("no other site can frame the website or the software; Lovable's preview still can (22 Dec 2026)", () => {
+    const h = securityHeaders("www.posbyxtsy.club");
+    expect(h["x-frame-options"]).toBe("SAMEORIGIN");
+    expect(h["content-security-policy"]).toContain("frame-ancestors 'self'");
+    expect(h["permissions-policy"]).toContain("camera=()");
+    expect(h["permissions-policy"]).toContain("geolocation=(self)");
+    expect(securityHeaders("id-preview--1af0545d-85c8-432a-9d4a-b2302a6aa07d.lovable.app")).toEqual({});
   });
 });

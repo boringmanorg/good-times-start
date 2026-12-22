@@ -3,7 +3,7 @@ import "./lib/error-capture";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { cacheHeaderFor } from "./lib/cache-policy";
-import { outsideEntryPage, refusedFromOutside, retiredPage, zoneHeaders, zoneOf } from "./lib/site-boundary";
+import { outsideEntryPage, refusedFromOutside, retiredPage, securityHeaders, zoneHeaders, zoneOf } from "./lib/site-boundary";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -84,13 +84,13 @@ function outsideArrival(request: Request): Response | null {
   // ever sends a visitor to the other.
   return new Response(outsideEntryPage(), {
     status: 403,
-    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", ...zoneHeaders("software") },
+    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", ...securityHeaders(url.hostname), ...zoneHeaders("software") },
   });
 }
 
 function withZoneHeaders(request: Request, response: Response): Response {
   const url = new URL(request.url);
-  const extra = zoneHeaders(zoneOf(url.pathname, url.search));
+  const extra = { ...securityHeaders(url.hostname), ...zoneHeaders(zoneOf(url.pathname, url.search)) };
   if (!Object.keys(extra).length) return response;
   const out = new Response(response.body, response);
   for (const [k, v] of Object.entries(extra)) out.headers.set(k, v);

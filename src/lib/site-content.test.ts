@@ -26,7 +26,7 @@ describe("website content", () => {
     expect(PUBLIC_FEATURES).not.toContain("aggregators");
   });
   it("a website-only domain still serves the policy pages and the videos", () => {
-    for (const p of ["/privacy", "/terms", "/refunds", "/videos/billing.mp4"]) expect(marketingPath(p)).toBeNull();
+    for (const p of ["/privacy", "/terms", "/refunds", "/trust", "/videos/billing.mp4"]) expect(marketingPath(p)).toBeNull();
     expect(marketingPath("/login")).toBe("/homepage");
   });
 });

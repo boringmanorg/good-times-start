@@ -216,6 +216,7 @@ function SiteFooter() {
             <li><Link to="/privacy/{-$sub}" className="hover:text-foreground">Privacy</Link></li>
             <li><Link to="/terms/{-$sub}" className="hover:text-foreground">Terms of service</Link></li>
             <li><Link to="/refunds/{-$sub}" className="hover:text-foreground">Refunds and cancellation</Link></li>
+            <li><Link to="/trust/{-$sub}" className="hover:text-foreground">Trust and security</Link></li>
           </ul>
         </div>
       </div>

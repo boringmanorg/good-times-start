@@ -16,7 +16,8 @@ const files = [
   ...readdirSync("src/components/site").map((f) => join("src/components/site", f)),
   "src/lib/tab-website.ts", "src/lib/landing-pages.ts", "src/lib/site-head.ts", "src/lib/site-content.ts",
 ];
-const CLOUD = [/supabase/i, /\.functions["']/, /createServerFn/, /\bloadCatalogue\b/, /\bloadPublicPlans\b/, /\brpc\(/, /\bfrom\("[a-z_]+"\)/];
+// Naming the database provider in page text (privacy, trust) is fine; importing or calling it is not.
+const CLOUD = [/from ["'][^"']*supabase[^"']*["']/i, /import\([^)]*supabase/i, /\bsupabase\./, /\.functions["']/, /createServerFn/, /\bloadCatalogue\b/, /\bloadPublicPlans\b/, /\brpc\(/, /\bfrom\("[a-z_]+"\)/];
 
 describe("static website", () => {
   it("covers the website's pages", () => {

@@ -12,7 +12,7 @@ export const Route = createFileRoute("/privacy/{-$sub}")({
 
 function Privacy() {
   return (
-    <LegalPage title="Privacy policy" updated="17 December 2026">
+    <LegalPage title="Privacy policy" updated="22 December 2026">
       <p>XTSY POS is billing software made by XTSY Ventures Private Limited ("XTSY", "we"). This page explains what we collect, why, who can see it, and what you can ask us to do with it. It covers this website, the XTSY POS apps (POS Billdesk, POS Manager and Waiter Pro) and the guest ordering and booking pages restaurants share through QR codes.</p>
 
       <h2>Who is responsible for what</h2>
@@ -26,7 +26,7 @@ function Privacy() {
         <li><strong>Guest details a restaurant enters or a guest gives:</strong> name, mobile number, party size, orders, delivery address and map pin, visits and loyalty points, and whether the guest agreed to receive offers on WhatsApp.</li>
         <li><strong>UPI payment screenshots</strong> a guest uploads for a prepaid QR order. They are kept privately and only that restaurant's staff can open them, through a link that expires in 10 minutes.</li>
         <li><strong>Devices:</strong> a device identifier and the name the restaurant gives each terminal, so it can approve or block devices.</li>
-        <li><strong>Website enquiries:</strong> the enquiry form does not send anything to our servers. It opens WhatsApp with your message addressed to XTSY, and keeps a copy on your own device to fill the form next time.</li>
+        <li><strong>Website enquiries:</strong> the website has no enquiry form. The "Choose" buttons open WhatsApp with a message addressed to XTSY; nothing is sent to our servers.</li>
         <li><strong>Website visits:</strong> Lovable records visits, pages, referral sources, device information and performance without identifying visitors. Google Tag Manager is installed only on public website pages, not staff screens, sign-in pages or guest ordering pages. Its published Google Analytics tag measures website use according to the consent signals described below.</li>
       </ul>
 
@@ -42,7 +42,7 @@ function Privacy() {
       <ul>
         <li>A restaurant's records are visible only to that restaurant's own logins, by role.</li>
         <li>XTSY staff may open a restaurant's app to help it. Every such sign-in records who opened it and why, and the restaurant's audit log shows what support changed.</li>
-        <li>Our hosting and database providers store the data for us under their own security terms. WhatsApp (Meta) receives a message when a restaurant sends one.</li>
+        <li>Our database provider, Supabase, stores restaurant records for us in its Singapore region (ap-southeast-1), under its own security terms. Data travels encrypted (HTTPS) between the apps and the cloud. Our hosting provider serves the website and apps. WhatsApp (Meta) receives a message when a restaurant sends one.</li>
         <li>We share data with authorities only when the law requires it.</li>
       </ul>
 

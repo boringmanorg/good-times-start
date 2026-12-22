@@ -46,6 +46,7 @@ import { Route as StockChar123SubChar125RouteImport } from './routes/stock.{-$su
 import { Route as SupportChar123SubChar125RouteImport } from './routes/support.{-$sub}'
 import { Route as TablesChar123SubChar125RouteImport } from './routes/tables.{-$sub}'
 import { Route as TermsChar123SubChar125RouteImport } from './routes/terms.{-$sub}'
+import { Route as TrustChar123SubChar125RouteImport } from './routes/trust.{-$sub}'
 import { Route as WaiterChar123SubChar125RouteImport } from './routes/waiter.{-$sub}'
 import { Route as XtsyPosChar123SubChar125RouteImport } from './routes/xtsy-pos.{-$sub}'
 import { Route as BistroTabBistroChar123SubChar125RouteImport } from './routes/_bistro.tab-bistro.{-$sub}'
@@ -274,6 +275,11 @@ const TermsChar123SubChar125Route = TermsChar123SubChar125RouteImport.update({
   path: '/terms/{-$sub}',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TrustChar123SubChar125Route = TrustChar123SubChar125RouteImport.update({
+  id: '/trust/{-$sub}',
+  path: '/trust/{-$sub}',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WaiterChar123SubChar125Route = WaiterChar123SubChar125RouteImport.update({
   id: '/waiter/{-$sub}',
   path: '/waiter/{-$sub}',
@@ -460,6 +466,7 @@ export interface FileRoutesByFullPath {
   '/support/{-$sub}': typeof SupportChar123SubChar125Route
   '/tables/{-$sub}': typeof TablesChar123SubChar125Route
   '/terms/{-$sub}': typeof TermsChar123SubChar125Route
+  '/trust/{-$sub}': typeof TrustChar123SubChar125Route
   '/waiter/{-$sub}': typeof WaiterChar123SubChar125Route
   '/xtsy-pos/{-$sub}': typeof XtsyPosChar123SubChar125Route
   '/tab-bistro/{-$sub}': typeof BistroTabBistroChar123SubChar125Route
@@ -523,6 +530,7 @@ export interface FileRoutesByTo {
   '/support/{-$sub}': typeof SupportChar123SubChar125Route
   '/tables/{-$sub}': typeof TablesChar123SubChar125Route
   '/terms/{-$sub}': typeof TermsChar123SubChar125Route
+  '/trust/{-$sub}': typeof TrustChar123SubChar125Route
   '/waiter/{-$sub}': typeof WaiterChar123SubChar125Route
   '/xtsy-pos/{-$sub}': typeof XtsyPosChar123SubChar125Route
   '/tab-bistro/{-$sub}': typeof BistroTabBistroChar123SubChar125Route
@@ -588,6 +596,7 @@ export interface FileRoutesById {
   '/support/{-$sub}': typeof SupportChar123SubChar125Route
   '/tables/{-$sub}': typeof TablesChar123SubChar125Route
   '/terms/{-$sub}': typeof TermsChar123SubChar125Route
+  '/trust/{-$sub}': typeof TrustChar123SubChar125Route
   '/waiter/{-$sub}': typeof WaiterChar123SubChar125Route
   '/xtsy-pos/{-$sub}': typeof XtsyPosChar123SubChar125Route
   '/_bistro/tab-bistro/{-$sub}': typeof BistroTabBistroChar123SubChar125Route
@@ -653,6 +662,7 @@ export interface FileRouteTypes {
     | '/support/{-$sub}'
     | '/tables/{-$sub}'
     | '/terms/{-$sub}'
+    | '/trust/{-$sub}'
     | '/waiter/{-$sub}'
     | '/xtsy-pos/{-$sub}'
     | '/tab-bistro/{-$sub}'
@@ -716,6 +726,7 @@ export interface FileRouteTypes {
     | '/support/{-$sub}'
     | '/tables/{-$sub}'
     | '/terms/{-$sub}'
+    | '/trust/{-$sub}'
     | '/waiter/{-$sub}'
     | '/xtsy-pos/{-$sub}'
     | '/tab-bistro/{-$sub}'
@@ -780,6 +791,7 @@ export interface FileRouteTypes {
     | '/support/{-$sub}'
     | '/tables/{-$sub}'
     | '/terms/{-$sub}'
+    | '/trust/{-$sub}'
     | '/waiter/{-$sub}'
     | '/xtsy-pos/{-$sub}'
     | '/_bistro/tab-bistro/{-$sub}'
@@ -845,6 +857,7 @@ export interface RootRouteChildren {
   SupportChar123SubChar125Route: typeof SupportChar123SubChar125Route
   TablesChar123SubChar125Route: typeof TablesChar123SubChar125Route
   TermsChar123SubChar125Route: typeof TermsChar123SubChar125Route
+  TrustChar123SubChar125Route: typeof TrustChar123SubChar125Route
   WaiterChar123SubChar125Route: typeof WaiterChar123SubChar125Route
   XtsyPosChar123SubChar125Route: typeof XtsyPosChar123SubChar125Route
   CompareGofrugalAlternativeChar123SubChar125Route: typeof CompareGofrugalAlternativeChar123SubChar125Route
@@ -1129,6 +1142,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsChar123SubChar125RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/trust/{-$sub}': {
+      id: '/trust/{-$sub}'
+      path: '/trust/{-$sub}'
+      fullPath: '/trust/{-$sub}'
+      preLoaderRoute: typeof TrustChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/waiter/{-$sub}': {
       id: '/waiter/{-$sub}'
       path: '/waiter/{-$sub}'
@@ -1369,6 +1389,7 @@ const rootRouteChildren: RootRouteChildren = {
   SupportChar123SubChar125Route: SupportChar123SubChar125Route,
   TablesChar123SubChar125Route: TablesChar123SubChar125Route,
   TermsChar123SubChar125Route: TermsChar123SubChar125Route,
+  TrustChar123SubChar125Route: TrustChar123SubChar125Route,
   WaiterChar123SubChar125Route: WaiterChar123SubChar125Route,
   XtsyPosChar123SubChar125Route: XtsyPosChar123SubChar125Route,
   CompareGofrugalAlternativeChar123SubChar125Route:

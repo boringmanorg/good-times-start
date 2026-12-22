@@ -65,6 +65,7 @@ ${keyFacts()}
 - [Privacy](${origin}/privacy)
 - [Terms of service](${origin}/terms)
 - [Refunds and cancellation](${origin}/refunds)
+- [Trust and security](${origin}/trust): what is checked today (data separated per outlet, HTTPS, no card data, 90-day audit log, Singapore hosting) and what is still in progress; XTSY holds no ISO 27001 or SOC 2 certificate
 
 ${faqText()}
 
