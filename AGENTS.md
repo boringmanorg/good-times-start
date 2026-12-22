@@ -933,3 +933,8 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 ## QR address is XTSY-only; TAB QR hours (owner, 22 Dec 2026)
 - `restaurants.slug` (the /order/<slug> QR address) changes only from the super admin console (platform_update_restaurant) or the server: trigger `guard_restaurant_slug` (migration 20261222190000) refuses it for anyone else, and Settings → Guest ordering shows the address read-only ("only the XTSY team can change it"). `saveOrderingConfig` no longer sends a slug.
 - TAB Bistro QR ordering hours set in the cloud: Breakfast 08:45–12:00, Dinner 17:00–23:00; guest message "Breakfast: 8:45 am to 12 pm; Dinner: 5 to 11 pm".
+
+## Lovable's security scan reads the OLD database (22 Dec 2026, night)
+- The live app runs on the own project wxwqandzadyzpnfqrimv (`OWN_PROJECT_LIVE` in cloud-config.ts, since 9 Dec). `.env` / supabase/config.toml still name the retired Lovable Cloud project rwnbxsaapeiybrphggpr, and Lovable's security scan checks that one, so findings fixed on the live database stay listed there. Judge each finding against wxwq before acting.
+- Migration 20261222200000 (live database): the unused void-code RPCs (`verify_void_approval_code`, `get_void_approval_code`, `setup_void_approval_code`) are callable by no one; `admin_code_step` serialises checks per outlet (advisory lock) and a wrong code costs 2 s (a failure count can't be stored: the caller's error rolls it back); a manager can't set discountPct/priority on a staff member's own number; `redeem_gift_card` needs a live plan with `gift_cards`.
+- Accepted as designed: removed staff can still see data already saved on a device that stays offline (offline-first; the device is cleared when it next signs in or syncs).
