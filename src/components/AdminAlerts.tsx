@@ -83,7 +83,7 @@ export function AdminAlerts() {
       let done = 0;
       for (const m of due) {
         try {
-          const order = await rebuildMissingBill(m);
+          const order = await rebuildMissingBill(m, rid);
           if (order) { done += 1; toast.success(`${m.table ? `Table ${m.table}` : "A bill"} rebuilt from ${m.tickets.length} kitchen ticket${m.tickets.length === 1 ? "" : "s"} and synced`, { description: "Guest details and discounts weren't on the tickets: add them on the bill." }); }
         } catch { /* listed in the bell; tried again later */ }
       }

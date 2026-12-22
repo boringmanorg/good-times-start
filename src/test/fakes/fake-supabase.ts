@@ -218,6 +218,17 @@ class Query implements PromiseLike<{ data: ServerRow[] | null; error: { message:
 
 export const supabase = {
   from(_table: string) {
+    if (_table === "restaurant_members") {
+      const filters: Record<string, unknown> = {};
+      const query = {
+        eq: (key: string, value: unknown) => { filters[key] = value; return query; },
+        maybeSingle: async () => ({
+          data: fakeServer.offline || fakeServer.signedOut || filters["user_id"] !== `user-${fakeDevices.current}` ? null : { role: fakeServer.staffOnly.has(fakeDevices.current) ? "cashier" : "owner" },
+          error: fakeServer.offline ? offlineError : null,
+        }),
+      };
+      return { select: () => query };
+    }
     if (_table === "held_bills") {
       // Copies a counter leaves of refused records, for the admin (held-bills.ts).
       const chain = (filters: Record<string, string>) => ({

@@ -158,6 +158,27 @@ describe("multi-device sync", () => {
     expect(await on("manager-phone", async () => (await db.getDb().orders.where("uid").equals("o-d2").first())?.tableLabel)).toBe("D2");
   });
 
+  it("does not rebuild a discounted cloud bill when its ticket arrives before the bill page", async () => {
+    const real = order("backlog", { discountPct: 10, discountAmt: 20, total: 189, customerName: "Returning guest" });
+    await on("billdesk", () => addOrder(real));
+    await syncNow("billdesk");
+    // The admin has only the early ticket page, not the later order page yet.
+    await on("admin", async () => {
+      await db.getDb().kots.add({ uid: "early-kot", orderUid: "backlog", orderId: 0, billNo: real.billNo, tableId: "D2", tableLabel: "D2", station: "Indian", kind: "order", status: "new", lines: [{ itemId: "d1", name: "Dish d1", qty: 2 }], createdAt: 1 });
+      await db.getDb().restTables.put(table("D2"));
+    });
+    const { rebuildMissingBill } = await import("@/lib/missing-bills-actions");
+    const result = await on("admin", () => rebuildMissingBill({ orderUid: "backlog", table: "D2", tickets: ["early-kot"], items: 2, firstAt: 1, lastAt: 1 }, R));
+    expect(result).toBeNull();
+    expect(await on("admin", () => db.getDb().outbox.count())).toBe(0);
+    expect(await on("admin", async () => (await db.getDb().restTables.get("D2"))?.status)).toBe("free");
+    await syncNow("admin");
+    const received = await on("admin", () => db.getDb().orders.where("uid").equals("backlog").first());
+    expect(received?.discountPct).toBe(10);
+    expect(received?.customerName).toBe("Returning guest");
+    expect(received?.total).toBe(189);
+  });
+
   it("rebuilds a bill on the admin from its kitchen tickets when the counter never hands it over (owner, 21 Dec 2026)", async () => {
     // The billdesk's bill is refused, its kitchen ticket goes through; the billdesk then stays on an old version.
     server.fakeServer.staffOnly.add("billdesk");
@@ -171,7 +192,7 @@ describe("multi-device sync", () => {
     const { rebuildMissingBill } = await import("@/lib/missing-bills-actions");
     const missing = await on("admin", async () => missingBills(await db.getDb().kots.toArray(), new Set((await db.getDb().orders.toArray()).map((o) => o.uid!))));
     expect(missing.map((m) => [m.orderUid, m.items])).toEqual([["o-d2b", 2]]);
-    const rebuilt = await on("admin", () => rebuildMissingBill(missing[0]!));
+    const rebuilt = await on("admin", () => rebuildMissingBill(missing[0]!, R));
     expect([rebuilt?.total, rebuilt?.billNo, rebuilt?.tableLabel]).toEqual([210, "C1/26-27/0099", "D2"]);
     await syncNow("admin");
     await syncNow("manager-phone");

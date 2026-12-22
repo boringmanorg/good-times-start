@@ -3,6 +3,7 @@ import { computeTotals } from "./billing";
 import { taxOptionsFor } from "./billing-config";
 import { linesFromTickets, type MissingBill } from "./missing-bills";
 import type { Order } from "./types";
+import { supabase } from "./supabase-app";
 
 /**
  * Put a bill the cloud never got back together on this admin device from its kitchen tickets, under
@@ -10,9 +11,22 @@ import type { Order } from "./types";
  * stayed on the Billdesk for 10 days). Guest details and discounts were not on the tickets: the
  * admin adds them on the bill. If the counter's own copy arrives later it meets this one by id.
  */
-export async function rebuildMissingBill(m: MissingBill): Promise<Order | null> {
+export async function rebuildMissingBill(m: MissingBill, restaurantId: string): Promise<Order | null> {
   const db = getDb();
   if (await db.orders.where("uid").equals(m.orderUid).first()) return null; // arrived meanwhile
+  // Absence from this device is not absence from the cloud: a later pull page may contain
+  // the real bill. Fail closed on offline, expired sessions, read errors and tombstones.
+  if (!restaurantId || !navigator.onLine) return null;
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user) return null;
+  const { data: member, error: memberError } = await supabase.from("restaurant_members")
+    .select("role").eq("restaurant_id", restaurantId).eq("user_id", auth.user.id).maybeSingle();
+  if (memberError || !member || (member.role !== "owner" && member.role !== "manager")) return null;
+  const { data: cloud, error: cloudError } = await supabase.from("restaurant_records")
+    .select("record_id, deleted")
+    .eq("restaurant_id", restaurantId).eq("kind", "order").eq("record_id", m.orderUid)
+    .maybeSingle();
+  if (cloudError || cloud) return null;
   const [tickets, menu, settings] = await Promise.all([
     db.kots.filter((k) => k.orderUid === m.orderUid).toArray(),
     db.menu.toArray(),
@@ -37,13 +51,18 @@ export async function rebuildMissingBill(m: MissingBill): Promise<Order | null> 
     payments: [], status: "held", createdAt: first.createdAt, synced: false,
     kotSubmittedQty: sent,
   };
-  const id = Number(await db.orders.add(order));
-  for (const k of tickets) if (k.id !== undefined && k.orderId !== id) await db.kots.update(k.id, { orderId: id });
-  const changes: [Parameters<typeof markDirty>[0][0], string][] = [["order", m.orderUid]];
-  if (table && table.status !== "occupied" && table.status !== "billed") {
-    await db.restTables.put({ ...table, status: "occupied", runningTotal: t.total, since: first.createdAt });
-    changes.push(["table", table.id]);
-  }
-  await markDirty(...changes);
-  return { ...order, id };
+  return db.transaction("rw", [db.orders, db.kots, db.restTables, db.outbox], async () => {
+    // Serialize with applyRemote (and other tabs) so an arriving real bill always wins.
+    if (await db.orders.where("uid").equals(m.orderUid).first()) return null;
+    const id = Number(await db.orders.add(order));
+    for (const k of tickets) if (k.id !== undefined && k.orderId !== id) await db.kots.update(k.id, { orderId: id });
+    const changes: [Parameters<typeof markDirty>[0][0], string][] = [["order", m.orderUid]];
+    const currentTable = table ? await db.restTables.get(table.id) : undefined;
+    if (currentTable && currentTable.status !== "occupied" && currentTable.status !== "billed") {
+      await db.restTables.put({ ...currentTable, status: "occupied", runningTotal: t.total, since: first.createdAt });
+      changes.push(["table", currentTable.id]);
+    }
+    await markDirty(...changes);
+    return { ...order, id };
+  });
 }
