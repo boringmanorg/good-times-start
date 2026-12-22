@@ -26,6 +26,7 @@ function Trust() {
         <li><strong>Other sites can't frame the apps.</strong> Pages refuse to open inside another website's frame, and the apps don't ask for the camera or microphone.</li>
         <li><strong>No card data.</strong> XTSY POS records how a bill was paid, never card numbers. UPI payments go straight to the outlet's own UPI, not through XTSY.</li>
         <li><strong>Where data is stored.</strong> Our database provider, Supabase, keeps restaurant records in its Singapore region.</li>
+        <li><strong>Nightly backups.</strong> Every night the whole database is copied into private storage that only the system can open, and the last 14 days are kept. These copies live with our database provider, so we also keep copies of our own.</li>
         <li><strong>Audit log.</strong> Every change to a bill, menu, purchase or setting is logged with who made it, on which device and when, and kept for 90 days.</li>
         <li><strong>Roles and admin codes.</strong> Waiters, the bill desk and managers each see only their own screens. Discounts, NC bills and cancelling items the kitchen already has can be set to need a 30-second admin code, which the cloud checks.</li>
         <li><strong>Devices are approved.</strong> A new device can't sync until the owner or manager approves it, and a lost device can be blocked.</li>
@@ -39,7 +40,7 @@ function Trust() {
       <ul>
         <li><strong>DPDP Act, 2023.</strong> India's Digital Personal Data Protection Rules apply in full from May 2027. Before then we are naming a grievance officer, adding a data-processing agreement for outlets and a written process for deleting data on request.</li>
         <li><strong>Longer log retention.</strong> The audit log is kept for 90 days today; we plan to keep security logs for 180 days.</li>
-        <li><strong>Backups.</strong> Scheduled, restorable database backups are being set up.</li>
+        <li><strong>Backups at a second provider.</strong> Nightly backups are in place; we are adding a copy kept outside our database provider.</li>
       </ul>
 
       <h2>What we don't claim</h2>
