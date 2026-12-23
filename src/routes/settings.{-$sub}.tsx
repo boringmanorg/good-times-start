@@ -693,15 +693,20 @@ function PrintingSettings() {
             onClick={() => {
               if (!user?.restaurantId) return;
               void designateCounterPrinter(user.restaurantId)
-                .then(() => toast.success("Waiter printing is routed to this counter"))
+                .then(() => toast.success("This is now the main counter: it prints for waiters and can bill without internet"))
                 .catch((e: unknown) =>
                   toast.error(e instanceof Error ? e.message : "Could not connect counter"),
                 );
             }}
           >
-            Receive waiter printing here
+            Make this the main counter
           </Button>
         </div>
+        <p className="text-xs text-muted-foreground">
+          The main counter prints what waiters send and is the only device that can number bills and
+          KOTs without internet. Press it on the counter you bill from, and again after changing that
+          device.
+        </p>
       </div>
     </Section>
   );

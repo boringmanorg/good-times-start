@@ -29,6 +29,18 @@ async function outletsOf(userId: string): Promise<{ id: string; product: string 
   });
 }
 
+const DOMAIN_KEY = "xtsy-login-domain";
+/** The restaurant domain last signed in with on this device (each restaurant has its own). */
+function lastDomain(): string | null {
+  try { return window.localStorage.getItem(DOMAIN_KEY); } catch { return null; }
+}
+function rememberDomain(email: string) {
+  const domain = email.split("@")[1];
+  // Only made-up restaurant domains; a personal address says nothing about the restaurant.
+  if (!domain?.endsWith(".pos")) return;
+  try { window.localStorage.setItem(DOMAIN_KEY, domain); } catch { /* ignore */ }
+}
+
 /** One sign-in page per XTSY POS model; `door` picks the product, its apps and its look. */
 export function SignInScreen({ door }: { door: Door }) {
   const info = DOORS[door];
@@ -71,8 +83,8 @@ export function SignInScreen({ door }: { door: Door }) {
   };
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  // Each app suggests its built-in login.
-  useEffect(() => { if (app && !login) setLogin(LOGINS[APPS[app].login].email); }, [app, login]);
+  // Each app suggests its login on this device's restaurant domain; a new device suggests none.
+  useEffect(() => { if (app && !login) { const domain = lastDomain(); if (domain) setLogin(`${APPS[app].login}@${domain}`); } }, [app, login]);
 
   const pickApp = (a: AppKind) => {
     try { window.sessionStorage.removeItem("xtsy-app"); } catch { /* ignore */ }
@@ -81,7 +93,7 @@ export function SignInScreen({ door }: { door: Door }) {
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const email = emailFromInput(login);
+    const email = emailFromInput(login, lastDomain() ?? undefined);
     if (!email || !password) return;
     setBusy(true);
     setSubmitting(true);
@@ -108,6 +120,7 @@ export function SignInScreen({ door }: { door: Door }) {
       }
       const target = app ?? (internal ? LOGINS[internal].app : "manager");
       setAppMode(target);
+      rememberDomain(email);
       rememberDoor(door);
       await refresh();
       await navigate({ to: silent(homeFor(door, target)), replace: true });
@@ -182,7 +195,7 @@ export function SignInScreen({ door }: { door: Door }) {
           ) : (
             <form className="mt-6 space-y-3" onSubmit={(event) => void submit(event)}>
               <label className="block text-sm font-medium">Login
-                <input autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false} required maxLength={120} value={login} onChange={(e) => setLogin(e.target.value)} className={input} />
+                <input autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false} required maxLength={120} value={login} onChange={(e) => setLogin(e.target.value)} placeholder="billdesk@yourrestaurant.pos" className={input} />
               </label>
               <label className="block text-sm font-medium">Password
                 <span className="relative block">

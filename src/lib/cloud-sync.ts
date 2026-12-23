@@ -42,7 +42,6 @@ import { clearHeldCopy, sendHeldCopies } from "@/lib/held-bills";
 import { readRememberedStaff } from "@/lib/staff-cache";
 import { repairedSettlementPayments } from "./payment-logic";
 import { computeTotals } from "./billing";
-import { refreshReceiptAccess } from "./receipt-cache";
 
 // Backwards-compatible exports for existing sync consumers and tests. New shell code imports
 // these lightweight helpers from sync-status directly, without loading the sync engine.
@@ -1049,6 +1048,44 @@ async function pull(restaurantId: string): Promise<void> {
   }
 }
 
+const HISTORY_RETRY_MS = 6 * 60 * 60_000;
+
+/**
+ * Every login of a restaurant sees all its bills (owner, 23 Dec 2026). Until then staff logins
+ * could not read older closed bills, and those sit behind the pull cursor, so a staff device
+ * fetches the full bill history once. Done when an older closed bill has come through; if the
+ * cloud returned none (rule not live yet, or a new restaurant) it looks again later.
+ */
+export async function fetchBillHistory(restaurantId: string): Promise<void> {
+  const role = readRememberedStaff()?.role;
+  if (!role || role === "owner" || role === "manager") return;
+  const db = getDb();
+  const key = `billHistory:${restaurantId}`;
+  const state = (await db.meta.get(key))?.value;
+  if (state === "done" || (typeof state === "number" && Date.now() - state < HISTORY_RETRY_MS)) return;
+  const oldEnough = Date.now() - 3 * 24 * 60 * 60_000;
+  let after = "";
+  let found = false;
+  for (;;) {
+    const { data, error } = await supabase
+      .from("restaurant_records")
+      .select(versionedServer === false ? "kind,record_id,payload,deleted,updated_at" : "kind,record_id,payload,deleted,updated_at,version")
+      .eq("restaurant_id", restaurantId)
+      .eq("kind", "order")
+      .gt("record_id", after)
+      .order("record_id", { ascending: true })
+      .limit(PULL_PAGE);
+    if (error) throw error;
+    const rows = (data ?? []) as unknown as RemoteRow[];
+    if (!rows.length) break;
+    await applyRemote(rows);
+    found ||= rows.some((r) => ["settled", "void", "cancelled"].includes(String((r.payload as { status?: unknown } | null)?.status)) && Date.parse(r.updated_at) < oldEnough);
+    if (rows.length < PULL_PAGE) break;
+    after = rows[rows.length - 1]!.record_id;
+  }
+  await db.meta.put({ key, value: found ? "done" : Date.now() });
+}
+
 export const NOT_SIGNED_IN_TO_CLOUD =
   "This terminal is not signed in to the cloud, so it isn't receiving other terminals' bills or sending its own. Sign out and sign in again. Bills on this device stay safe.";
 
@@ -1140,8 +1177,8 @@ async function syncOnce(restaurantId: string): Promise<void> {
     await db.meta.put({ key: "lastPullAt", value: Date.now() });
     throw pushError;
   }
-  try { await refreshReceiptAccess(restaurantId); }
-  catch { await db.meta.put({ key: "receiptAccessError", value: "Receipt history protection is awaiting an online refresh. Offline billing remains available." }); }
+  // History is a convenience: failing to fetch it must never report billing sync as broken.
+  await fetchBillHistory(restaurantId).catch(() => undefined);
   await db.meta.put({ key: "lastSyncAt", value: Date.now() });
   await db.meta.put({ key: "syncError", value: "" });
 }

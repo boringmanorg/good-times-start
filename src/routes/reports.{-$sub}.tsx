@@ -23,7 +23,7 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { getDb } from "@/lib/db";
 import { formatINR } from "@/lib/billing";
-import { isAdmin, useStaff } from "@/lib/staff";
+import { useStaff } from "@/lib/staff";
 import { voidSettledBill } from "@/lib/bill-actions";
 import {
   categorySales, dailySales, untaxedSales, liquorVatTotals, orderRateBuckets, expectedCash, gstByRate, hourlySales, inRange, itemSales, paymentLabel,
@@ -37,7 +37,6 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { cn } from "@/lib/utils";
 import { can } from "@/lib/permissions";
 import { ReportRecords } from "@/components/ReportRecords";
-import { ReceiptLookup } from "@/components/ReceiptLookup";
 import { reportAction } from "@/lib/report-access";
 import { SummaryInsights } from "@/components/SummaryInsights";
 import { LossWatch } from "@/components/LossWatch";
@@ -320,13 +319,7 @@ function ReportsPage() {
           </div>
         </header>
 
-        <aside role="note" aria-label="Sales data access warning" className="rounded-lg border border-gold/40 bg-gold/10 p-4 text-sm text-warning">
-          <p className="font-semibold">Receipt access is limited, not complete sales-data isolation</p>
-          <p className="mt-1">Staff can reopen their own receipts for 36 hours; other receipts require online admin approval. Running bills and offline billing remain available. Staff can still total their own receipts or information they already saw. Protection against new downloads requires the receipt rules to be deployed to the live database.</p>
-        </aside>
-
         <section aria-label="Reports" className="space-y-4">
-          {tab === "bills" && !isAdmin(user) ? <ReceiptLookup /> : null}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
             {tabs.length > 1 ? <Segmented ariaLabel="Report" value={tab} onChange={setTab} options={tabs.map((t) => ({ value: t.v, label: t.l }))} /> : <span />}
             {dateChips}

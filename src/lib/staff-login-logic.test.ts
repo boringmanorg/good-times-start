@@ -33,6 +33,7 @@ describe("internal logins", () => {
     expect(emailFromInput(" Admin ")).toBe("admin@xtsy.pos");
     expect(emailFromInput("BILLDESK@XTSY.POS")).toBe("billdesk@xtsy.pos");
     expect(emailFromInput("waiter")).toBe("waiter@xtsy.pos");
+    expect(emailFromInput("waiter", "cafeone.pos")).toBe("waiter@cafeone.pos");
     expect(emailFromInput("owner@gmail.com")).toBe("owner@gmail.com");
     expect(loginForEmail("Waiter@xtsy.pos")).toBe("waiter");
     expect(loginForEmail("someone@xtsy.pos")).toBeNull();

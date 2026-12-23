@@ -95,11 +95,14 @@ export const APP_DEVICES: Record<AppKind, DeviceKind[]> = {
   waiter: ["android", "ios"],
 };
 
-/** "admin", "Admin", "admin@xtsy.pos" all mean the admin login; any other email passes through. */
-export function emailFromInput(text: string): string {
+/**
+ * "billdesk" means this device's restaurant's own billdesk login: `domain` is the one last signed in
+ * with here (each restaurant has its own, set by XTSY; xtsy.pos is TAB Bistro). Full emails pass through.
+ */
+export function emailFromInput(text: string, domain: string = LOGIN_DOMAIN): string {
   const t = text.trim().toLowerCase();
   if (!t) return "";
-  if ((Object.keys(LOGINS) as LoginId[]).includes(t as LoginId)) return LOGINS[t as LoginId].email;
+  if ((Object.keys(LOGINS) as LoginId[]).includes(t as LoginId)) return `${t}@${domain}`;
   return t;
 }
 

@@ -20,7 +20,8 @@ describe("super admin login rules", () => {
 
   it("finds the restaurant's own domain", () => {
     expect(restaurantDomain(["admin@tab.pos", "billdesk@tab.pos", "x@gmail.com"])).toBe("tab.pos");
-    expect(restaurantDomain([])).toBe("xtsy.pos");
+    expect(restaurantDomain([], "Café One & Co")).toBe("cafoneco.pos");
+    expect(restaurantDomain([])).toBe("outlet.pos");
   });
 
   it("never leaves a restaurant without an owner who can sign in", () => {

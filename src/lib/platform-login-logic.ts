@@ -44,14 +44,17 @@ export function suggestEmail(role: StaffRole, taken: string[], domain: string): 
   return `${base}${Date.now() % 10000}@${domain}`;
 }
 
-/** The domain most of a restaurant's logins use (its own made-up domain), else xtsy.pos. */
-export function restaurantDomain(emails: string[]): string {
+/**
+ * The domain most of a restaurant's logins use. A restaurant without logins gets one made from its
+ * own name: xtsy.pos is TAB Bistro's only (owner, 23 Dec 2026).
+ */
+export function restaurantDomain(emails: string[], restaurantName = ""): string {
   const count = new Map<string, number>();
   for (const e of emails) {
     const d = cleanEmail(e).split("@")[1];
     if (d) count.set(d, (count.get(d) ?? 0) + 1);
   }
-  return [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "xtsy.pos";
+  return [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? `${restaurantName.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 40) || "outlet"}.pos`;
 }
 
 /** A restaurant must always keep at least one owner who can sign in. */

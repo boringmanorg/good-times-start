@@ -34,11 +34,13 @@ const db = () => supabase as unknown as { from: (t: string) => any };
 
 async function loadLogins(): Promise<LoginRow[]> {
   // Creates any missing login and links all three; never changes a password.
-  await ensureInternalLogins();
+  // Only TAB Bistro has built-in ones; for any other restaurant this is refused, which is fine.
+  const setup = await ensureInternalLogins().then(() => null, (e: unknown) => e);
   const { data, error } = await db()
     .from("staff_logins")
     .select("login, email, active, devices, whatsapp, display_name");
   if (error) throw new Error("The database needs updating first (migration 0010).");
+  if (setup && data?.length) throw setup;
   return ((data ?? []) as LoginRow[]).sort(
     (a, b) => ORDER.indexOf(a.login) - ORDER.indexOf(b.login),
   );
@@ -283,8 +285,7 @@ export function LoginsSettings() {
         <div>
           <h2 className="text-base font-bold">Logins</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Three internal logins, one per screen.{" "}
-            xtsy.pos is internal: no email is ever sent. A switched-off login stops working at once,
+            One login per screen, on your restaurant's own address set by XTSY. No email is ever sent. A switched-off login stops working at once,
             even on devices already signed in.
           </p>
         </div>
@@ -302,6 +303,10 @@ export function LoginsSettings() {
                 Try again
               </Button>
             </div>
+          ) : !rows.length ? (
+            <p className="rounded-2xl border border-border bg-card p-5 text-sm text-muted-foreground">
+              This restaurant's logins are created and changed by XTSY. Contact XTSY support to add or change one.
+            </p>
           ) : (
             rows.map((row) => (
               <LoginCard

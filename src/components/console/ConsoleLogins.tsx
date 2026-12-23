@@ -35,7 +35,7 @@ export function ConsoleLogins({ restaurantId, restaurantName, stay = false }: { 
   const [linking, setLinking] = useState<string | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["console"] });
   const list = staff.data ?? [];
-  const domain = restaurantDomain(list.map((s) => s.email));
+  const domain = restaurantDomain(list.map((s) => s.email), restaurantName);
 
   return (
     <div className="mt-6">
