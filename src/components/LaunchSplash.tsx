@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import logo from "@/assets/logo.png";
+import logo from "@/assets/logo-mark.png";
 import { LAUNCH_KEY, LAUNCH_MS, launchElapsed, shouldPlayLaunch } from "@/lib/launch-logic";
 
 // When this window's launch began; the loading screen's copy and the app's copy share it.

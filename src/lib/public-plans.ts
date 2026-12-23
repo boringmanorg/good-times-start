@@ -6,7 +6,6 @@
  * the moment a price changed in the console. Now the site reads the catalogue and falls back
  * to the compiled copy only if the read fails, so a pricing section never comes up empty.
  */
-import { supabase } from "@/lib/supabase-app";
 import { FEATURES, PUBLIC_PLANS, type Feature, type PlanId, type PublicPlan } from "./plans";
 import type { ProductId } from "./products";
 import { modelPlanRows, SITE_MODELS } from "./site-models";
@@ -74,6 +73,8 @@ export function priceRange(plans: PublicPlan[]): { low: number; high: number; co
  */
 export async function loadPublicPlans(): Promise<PublicPlan[]> {
   try {
+    // On demand: every website page imports this file and must not download the cloud client.
+    const { supabase } = await import("@/lib/supabase-app");
     const { data, error } = await supabase
       .from("plans")
       .select("id, name, monthly_price, quote, tagline, billdesk_seats, waiter_seats, admin_seats, features, active, sort, max_outlets, included_rooms, extra_room_price");
@@ -95,6 +96,8 @@ export const STATIC_CATALOGUE: PlanCatalogueRow[] = [];
 /** The live catalogue. App screens only, never a website page. */
 export async function loadCatalogue(): Promise<PlanCatalogueRow[]> {
   try {
+    // On demand: every website page imports this file and must not download the cloud client.
+    const { supabase } = await import("@/lib/supabase-app");
     const { data, error } = await supabase
       .from("plans")
       .select("id, name, monthly_price, quote, tagline, billdesk_seats, waiter_seats, admin_seats, features, active, sort, max_outlets, included_rooms, extra_room_price");

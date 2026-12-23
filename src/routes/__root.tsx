@@ -25,7 +25,10 @@ function useHomeLink() {
 }
 
 /** The staff layer (sync, printing, the POS frame) as its own chunk: public pages never download it. */
-const StaffLayer = lazy(() => import("@/components/StaffLayer"));
+const loadStaffLayer = () => import("@/components/StaffLayer");
+const StaffLayer = lazy(loadStaffLayer);
+// Staff screens always need it: start the download with the entry instead of after the first render.
+if (typeof window !== "undefined" && zoneOf(window.location.pathname, window.location.search) === "software") void loadStaffLayer().catch(() => undefined);
 const WebsiteConsent = lazy(() => import("@/components/site/WebsiteConsent"));
 /** Guest pages keep sign-in context without putting staff auth and cryptography in the shared entry. */
 const PublicAuthLayer = lazy(() => import("@/components/PublicAuthLayer"));

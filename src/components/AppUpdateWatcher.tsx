@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
-import { applyAppUpdate, canUpdateUnattended, checkForAppUpdate, UPDATE_CHECK_EVERY_MS } from "@/lib/app-update";
+import { applyAppUpdate, canUpdateUnattended, checkForAppUpdate, warmAppUpdate, UPDATE_CHECK_EVERY_MS } from "@/lib/app-update";
 import { APP_UPDATE_FOUND_EVENT, CHECK_APP_UPDATE_EVENT } from "@/lib/terminal-signal";
 
 /**
@@ -14,10 +14,11 @@ export function AppUpdateWatcher() {
   useEffect(() => {
     let lastTouch = Date.now();
     let found = false;
+    let ready = false;
     let checking = false;
     const touched = () => { lastTouch = Date.now(); };
     const tryApply = () => {
-      if (!found) return;
+      if (!found || !ready) return;
       const dialogOpen = !!document.querySelector('[role="dialog"], [role="alertdialog"]');
       // A reload that came back on the old version (slow network served the saved copy) must not loop: wait 2 min before trying unattended again.
       let lastAuto = 0;
@@ -39,7 +40,8 @@ export function AppUpdateWatcher() {
           // The first terminal to notice tells all the others (they don't repeat it).
           window.dispatchEvent(new CustomEvent(APP_UPDATE_FOUND_EVENT, { detail: { remote } }));
           toast("A new version of the app is ready", { id: "app-update", duration: Infinity, description: "Your bills are saved. Updating takes a few seconds.", action: { label: "Update now", onClick: () => { void applyAppUpdate(); } } });
-          tryApply();
+          // Get its files first, so the reload is quick even on slow Wi-Fi.
+          void warmAppUpdate().finally(() => { ready = true; tryApply(); });
         }
       } catch { /* try again next round */ } finally { checking = false; }
     };

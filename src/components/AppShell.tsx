@@ -58,7 +58,7 @@ import {
   saveSyncError,
 } from "@/lib/sync-status";
 import { diagnoseCloudSync } from "@/lib/sync-diagnosis.functions";
-import logo from "@/assets/logo.png";
+import logo from "@/assets/logo-mark.png";
 import { getDb } from "@/lib/db";
 import { safeToSignOut } from "@/lib/unsent";
 import { useRestaurantSettings } from "@/lib/use-settings";
@@ -766,14 +766,15 @@ const WIDE_KEY = "xtsy-sidebar-wide";
 function Frame({ children, tone, backgroundReady = true }: { children: ReactNode; tone: Tone; backgroundReady?: boolean }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   // The menu opens with labels or stays a slim icon rail; each device remembers its choice.
-  const [wide, setWide] = useState(false);
-  useEffect(() => {
+  // Read before the first paint: the frame only ever renders in the browser (after sign-in is known),
+  // and opening slim then widening pushed the whole screen sideways on every open.
+  const [wide, setWide] = useState(() => {
     try {
-      setWide(window.localStorage.getItem(WIDE_KEY) === "1");
+      return typeof window !== "undefined" && window.localStorage.getItem(WIDE_KEY) === "1";
     } catch {
-      /* storage unavailable */
+      return false;
     }
-  }, []);
+  });
   const toggleWide = () =>
     setWide((w) => {
       try {

@@ -36,6 +36,22 @@ export function currentBuildId(): string {
   return main.replace(/^.*\/assets\/(?:index-)?/, "").replace(/\.(js|css)$/, "").slice(0, 8) || "dev";
 }
 
+/** The new version's files, found by the last check. */
+let nextAssets: string[] = [];
+
+/**
+ * Download the new version's files before switching to it. Every publish renames them, so the first
+ * open after an update used to fetch everything again (about twice as slow). The service worker
+ * keeps what is fetched here, so the reload opens from the device. Never waits longer than `capMs`.
+ */
+export async function warmAppUpdate(capMs = 15_000): Promise<void> {
+  if (typeof navigator === "undefined" || !navigator.serviceWorker?.controller) return;
+  const loaded = new Set(loadedAssets());
+  const queue = nextAssets.filter((a) => !loaded.has(a));
+  const worker = async () => { for (let a = queue.shift(); a; a = queue.shift()) await fetch(a).catch(() => undefined); };
+  await Promise.race([Promise.all([worker(), worker(), worker(), worker()]), new Promise((done) => setTimeout(done, capMs))]);
+}
+
 /** Ask the server for the current page fresh, and say whether a newer app version is live. */
 export async function checkForAppUpdate(): Promise<boolean> {
   if (typeof window === "undefined" || !navigator.onLine) return false;
@@ -43,7 +59,8 @@ export async function checkForAppUpdate(): Promise<boolean> {
   url.searchParams.set(UPDATE_CHECK_PARAM, String(Date.now()));
   const response = await fetch(url, { cache: "no-store", credentials: "same-origin" });
   if (!response.ok) return false;
-  const newer = isNewerBuild(assetsInHtml(await response.text()), loadedAssets());
+  nextAssets = assetsInHtml(await response.text());
+  const newer = isNewerBuild(nextAssets, loadedAssets());
   // Fetch the latest offline worker too, so the next open is current even offline.
   try { await (await navigator.serviceWorker?.getRegistration())?.update(); } catch { /* optional */ }
   return newer;

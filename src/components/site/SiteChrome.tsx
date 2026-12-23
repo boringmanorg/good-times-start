@@ -22,7 +22,7 @@ import { PUBLIC_PLANS } from "@/lib/plans";
 
 /** Lowest Restaurant POS price, from the standby copy of the catalogue (kept in step by plans.test). */
 const FROM_PRICE = Math.min(...PUBLIC_PLANS.map((p) => p.price ?? Infinity));
-import logo from "@/assets/logo.png";
+import logo from "@/assets/logo-mark.png";
 
 /*
  * The website's frame in the xtsy.one look: ink announcement bar, cream sticky header, a ticker,

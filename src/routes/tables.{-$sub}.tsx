@@ -32,6 +32,7 @@ import { BillPrintButton } from "@/components/BillPrintButton";
 import { reportOrders } from "@/lib/report-orders";
 import { hasBillNumber, shortBillNo } from "@/lib/bill-numbering";
 import { SILENT_PARAMS } from "@/lib/silent-route";
+import { useFirstSyncDone } from "@/lib/use-first-sync";
 
 export const Route = createFileRoute("/tables/{-$sub}")({
   params: SILENT_PARAMS,
@@ -176,7 +177,7 @@ function TablesPage() {
   const plan = useEntitlements();
   // Basic has no QR ordering: the button would only open an always-empty requests list.
   const qrOn = featureOn(plan, "qr_ordering");
-  const floor = useLiveQuery(async () => {
+  const savedFloor = useLiveQuery(async () => {
     const db = getDb();
     const [tables, held, drafts] = await Promise.all([
       db.restTables.toArray(),
@@ -186,7 +187,11 @@ function TablesPage() {
     held.sort((a, b) => a.createdAt - b.createdAt);
     const draftTableIds = drafts.filter((d) => !d.orderUid && d.lines.length && d.tableId).map((d) => d.tableId).filter((id): id is string => !!id);
     return { tables, held, draftTableIds };
-  }, [], { tables: [] as RestaurantTable[], held: [] as Order[], draftTableIds: [] as string[] });
+  }, []);
+  // Until the device has read its saved floor, show placeholders, never "No tables yet".
+  const loaded = savedFloor !== undefined;
+  const floor = savedFloor ?? { tables: [] as RestaurantTable[], held: [] as Order[], draftTableIds: [] as string[] };
+  const firstSyncDone = useFirstSyncDone();
   // Full history reconciles stale floor mirrors, but must not hold back the first usable floor.
   const closedHistory = useLiveQuery(() => getDb().orders.where("status").anyOf("settled", "void").toArray(), [], [] as Order[]);
   const floorTables = withOpenBills(floor.tables, floor.held, closedHistory, floor.draftTableIds);
@@ -246,7 +251,7 @@ function TablesPage() {
           <div>
             <h1 className="text-2xl font-bold">{!model.dineIn ? "Orders" : counterFirst ? "Counter" : "Tables"}</h1>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Table summary">
-              {counts.filter((c) => model.dineIn ? c.count > 0 || c.label === "free" : c.label === "settled today").map((c) => <span key={c.label} className={c.tone}><strong className="text-lg tabular-nums">{c.count}</strong> {c.label}</span>)}
+              {!loaded ? <span aria-hidden="true" className="invisible text-lg">0</span> : counts.filter((c) => model.dineIn ? c.count > 0 || c.label === "free" : c.label === "settled today").map((c) => <span key={c.label} className={c.tone}><strong className="text-lg tabular-nums">{c.count}</strong> {c.label}</span>)}
             </div>
           </div>
           {canEdit && model.dineIn ? (
@@ -258,7 +263,12 @@ function TablesPage() {
           ) : null}
         </div>
 
-        {canBill ? (
+        {!loaded ? (
+          <div role="status" aria-label="Loading tables" className="grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+            {Array.from({ length: 12 }, (_, i) => <div key={i} className="min-h-40 rounded-lg border-2 border-border bg-card" />)}
+          </div>
+        ) : null}
+        {loaded && canBill ? (
           <section className="mb-7" aria-label="Counter orders">
             <h2 className="mb-3 text-base font-bold">{counterFirst ? "New bill" : "Counter orders"}</h2>
             <div className="flex flex-wrap gap-2">
@@ -300,10 +310,10 @@ function TablesPage() {
           </section>
         ) : null}
 
-        {!model.dineIn ? null : tables.length === 0 ? (
+        {!model.dineIn || !loaded ? null : tables.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border p-8 text-center">
-            <p className="font-semibold">No tables yet</p>
-            {!canEdit ? <p className="mt-1 text-sm text-muted-foreground">Ask the owner or a manager to set up the floor.</p> : null}
+            <p className="font-semibold">{firstSyncDone ? "No tables yet" : "Loading your tables…"}</p>
+            {firstSyncDone && !canEdit ? <p className="mt-1 text-sm text-muted-foreground">Ask the owner or a manager to set up the floor.</p> : null}
           </div>
         ) : null}
         {model.dineIn && tables.length > 0 && visibleTables.length === 0 ? <p className="mb-7 text-sm text-muted-foreground">No tables with this status.</p> : null}

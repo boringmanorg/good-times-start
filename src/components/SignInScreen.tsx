@@ -11,7 +11,7 @@ import { DOORS, DOOR_LIST, doorOf, homeFor, rememberDoor, wrongDoorMessage, type
 import { freeDeviceFor } from "@/lib/device-switch";
 import { productById } from "@/lib/products";
 import { cn } from "@/lib/utils";
-import logo from "@/assets/logo.png";
+import logo from "@/assets/logo-mark.png";
 import { silent } from "@/lib/silent-route";
 
 const APP_ICONS: Record<AppKind, typeof Store> = { manager: LayoutDashboard, pos: Store, waiter: Tablet };
