@@ -161,19 +161,27 @@ const cell = (t: { header: Map<string, number> }, row: ReadValue[], name: string
 
 function parseOptions(text: string, dishId: string, existing: MenuOption[] | undefined, where: string, errors: string[]): MenuOption[] | null {
   if (!text.trim()) return [];
+  if (text.length > 20_000) { errors.push(`${where}: the options cell is too long. Keep it under 20,000 characters.`); return null; }
   const out: MenuOption[] = [];
   for (const raw of text.split(/[;\n]/)) {
     const part = raw.trim();
     if (!part) continue;
-    const m = /^(.+?)\s*[=:]\s*₹?\s*([\d.]+)\s*(?:\((veg|non-veg|nonveg|non veg)\))?$/i.exec(part);
-    if (!m) { errors.push(`${where}: couldn't read "${part}". Write it as Name=Price, e.g. Half=399.`); return null; }
-    const name = m[1]!.trim();
+    if (part.length > 500) { errors.push(`${where}: each option must be under 500 characters.`); return null; }
+    // Split at the first separator instead of using an overlapping expression over caller text.
+    // Imported spreadsheets cannot make the browser rescan a long whitespace run quadratically.
+    const separator = /[=:]/.exec(part);
+    const m = separator ? /^₹?\s*(\d+(?:\.\d+)?)\s*(?:\((veg|non-veg|nonveg|non veg)\))?$/i.exec(part.slice(separator.index + 1).trim()) : null;
+    const name = separator ? part.slice(0, separator.index).trim() : "";
+    if (!m || !name) {
+      const excerpt = part.length > 120 ? `${part.slice(0, 117)}…` : part;
+      errors.push(`${where}: couldn't read "${excerpt}". Write it as Name=Price, e.g. Half=399.`); return null;
+    }
     const prior = existing?.find((o) => key(o.name) === key(name));
-    const mark = m[3]?.toLowerCase();
+    const mark = m[2]?.toLowerCase();
     out.push({
       id: prior?.id ?? `${dishId}--${slugId(name)}`,
       name,
-      price: Number(m[2]),
+      price: Number(m[1]),
       ...(mark ? { veg: mark === "veg" } : prior?.veg !== undefined ? { veg: prior.veg } : {}),
       ...(prior?.recipe ? { recipe: prior.recipe } : {}),
     });

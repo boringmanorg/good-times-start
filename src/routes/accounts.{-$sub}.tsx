@@ -49,7 +49,12 @@ function periodRange(p: Period, clock = new Date()): { from: number; to: number;
 
 function AccountsPage() {
   const { user } = useStaff();
-  const admin = isAdmin(user);
+  // Keep even the local database reads outside the non-admin render path.
+  if (!isAdmin(user)) return <AppShell><p className="p-6 text-sm text-muted-foreground">Accounts are for the owner and managers.</p></AppShell>;
+  return <AccountsData displayName={user?.displayName ?? "Admin"} />;
+}
+
+function AccountsData({ displayName }: { displayName: string }) {
   const [period, setPeriod] = useState<Period>("month");
   const [view, setView] = useState<View>("summary");
   const range = periodRange(period);
@@ -62,9 +67,7 @@ function AccountsPage() {
   const supplierName = (id?: string) => suppliers.find((s) => s.id === id)?.name ?? "";
   const book = useMemo(() => dayBook(orders, entries, ledger, range.from, range.to, supplierName), [orders, entries, ledger, range.from, range.to, suppliers]); // eslint-disable-line react-hooks/exhaustive-deps
   const owed = vendorPayables(entries, ledger, suppliers).reduce((n, v) => n + v.owed, 0);
-  const by = user?.displayName ?? "Admin";
-
-  if (!admin) return <AppShell><p className="p-6 text-sm text-muted-foreground">Accounts are for the owner and managers.</p></AppShell>;
+  const by = displayName;
 
   const exportBooks = () => downloadXlsx(`accounts-${dayInput(range.from)}`, [
     { name: "Profit & loss", title: `Profit & loss · ${range.label}`, columns: [{ header: "Line", width: 34 }, { header: "Amount", format: "inr" }], rows: [

@@ -137,6 +137,34 @@ export async function allowPointsPayment(user: Who, restaurantId: string | null 
 /** One approval pays one bill: forget it once the bill is saved (or the payment was dropped). */
 export function clearPointsApproval() { delete actionApprovals.points; }
 
+/**
+ * A screenshot is only a payment claim. Owners/managers can confirm it directly; billing staff
+ * need an online admin-code approval bound to that one guest order. Undefined means direct admin
+ * confirmation, null means the person cancelled or is not allowed to ask.
+ */
+export async function guestPaymentApproval(user: Who, restaurantId: string | null | undefined): Promise<string | null | undefined> {
+  if (user?.role === "owner" || user?.role === "manager") return undefined;
+  if (user?.role !== "cashier" && user?.role !== "captain") {
+    toast.error("Only the bill desk can check guest payments, with the admin code.");
+    return null;
+  }
+  if (!restaurantId) { toast.error("Sign in to the restaurant to confirm a guest payment."); return null; }
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    toast.error("Confirming a screenshot needs the admin code, checked online. Reconnect or ask the owner or a manager.");
+    return null;
+  }
+  const { supabase } = await import("./supabase-app");
+  let approval: string | null = null;
+  const ok = await askPin("Confirm this guest payment was received", async (code) => {
+    const { data, error } = await supabase.rpc("approve_admin_action" as never, { _restaurant: restaurantId, _code: code, _purpose: "guest_payment" } as never);
+    if (error) throw new Error((error as { message: string }).message);
+    if (typeof data !== "string" || !data) return false;
+    approval = data;
+    return true;
+  });
+  return ok ? approval : null;
+}
+
 /* Settling with the admin code is checked by the cloud (a code typed on this device alone can't
    settle), so it needs the internet. The approval travels on the settled bill as settleApproval. */
 let settleApproval: { id: string; at: number } | null = null;

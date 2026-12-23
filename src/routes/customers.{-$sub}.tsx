@@ -116,7 +116,7 @@ function CustomerDetail({ customer, stats, orders, loyaltyOn, onClose }: { custo
         </section>
       ) : null}
 
-      <GuestSettings customer={customer} editable={isAdmin(user)} />
+      <GuestSettings customer={customer} editable={isAdmin(user)} owner={user?.role === "owner"} />
       <section aria-label="WhatsApp" className="space-y-3 rounded-xl border border-border p-3">
         <h3 className="flex items-center gap-1.5 text-sm font-semibold"><MessageCircle className="size-4 text-success" />WhatsApp</h3>
         <TestMessage customer={customer} lastBill={visits[0]} />
@@ -163,8 +163,8 @@ function Stat({ label, value }: { label: string; value: string }) {
   return <div className="min-w-0 rounded-xl bg-secondary px-3 py-2"><div className="text-[11px] text-muted-foreground">{label}</div><div className="truncate text-lg font-bold tabular-nums">{value}</div></div>;
 }
 
-/** Priority, standing discount and bill messages. The owner or a manager changes them; everyone sees them. */
-function GuestSettings({ customer, editable }: { customer: Customer; editable: boolean }) {
+/** Priority and messages: owner/manager. A standing guest discount is owner-only, checked in the cloud too. */
+function GuestSettings({ customer, editable, owner }: { customer: Customer; editable: boolean; owner: boolean }) {
   const [discount, setDiscount] = useState(guestDiscount(customer) ? String(guestDiscount(customer)) : "");
   const save = async (change: Partial<Customer>, message: string) => {
     await updateCustomer({ ...customer, ...change });
@@ -193,10 +193,11 @@ function GuestSettings({ customer, editable }: { customer: Customer; editable: b
           <p className="text-sm font-medium">Guest discount</p>
           <p className="text-xs text-muted-foreground">Goes on their bill automatically when they're picked. Staff can still change it on the bill.</p>
           <div className="mt-2 flex items-center gap-2">
-            <input aria-label="Guest discount %" inputMode="decimal" disabled={!editable} value={discount} placeholder="0" onChange={(e) => setDiscount(e.target.value.replace(/[^0-9.]/g, ""))}
+            <input aria-label="Guest discount %" inputMode="decimal" disabled={!owner} value={discount} placeholder="0" onChange={(e) => setDiscount(e.target.value.replace(/[^0-9.]/g, ""))}
               className="w-20 rounded-lg border border-input bg-card px-2 py-2 text-right text-sm tabular-nums disabled:opacity-60" />
             <span className="text-sm text-muted-foreground">%</span>
-            {editable ? <Button size="sm" variant="outline" onClick={() => void saveDiscount()}>Save</Button> : null}
+            {owner ? <Button size="sm" variant="outline" onClick={() => void saveDiscount()}>Save</Button> : null}
+            {editable && !owner ? <span className="text-xs text-muted-foreground">Only the owner can change this.</span> : null}
           </div>
         </div>
       </div>

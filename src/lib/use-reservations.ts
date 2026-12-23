@@ -5,6 +5,8 @@ import { getDb } from "./db";
 import { useStaff } from "./staff";
 import { BOOKING_COLUMNS, bookingRead, mergeBookings, type Reservation } from "./reservations";
 import { applyBookingCancellations, flushBookingCancellations, queueBillBookingCancellation } from "./booking-cancellation";
+import { useEntitlements } from "./use-entitlements";
+import { featureOn } from "./plans";
 
 // Every 60 s, change-only (bookingRead): at 3 s, then 20 s with the whole list each time, this one
 // read was most of the database traffic and data transfer.
@@ -86,20 +88,28 @@ function joinFeed(restaurant: string, key: string, listener: (state: FeedState) 
 
 export function useReservations() {
   const { user } = useStaff();
+  const plan = useEntitlements();
   const restaurant = user?.restaurantId;
+  const enabled = !!restaurant && featureOn(plan, "bookings");
   const key = `reservations:${restaurant ?? "none"}`;
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState("");
   const cache = useLiveQuery(async () => {
+    if (!enabled) return { rows: [] as Reservation[], at: 0 };
     const row = await getDb().meta.get(key);
     if (!row || typeof row.value !== "string") return { rows: [] as Reservation[], at: 0 };
     try { const cached = JSON.parse(row.value) as { rows: Reservation[]; at: number }; return { ...cached, rows: restaurant ? await applyBookingCancellations(restaurant, cached.rows) : [] }; } catch { return { rows: [] as Reservation[], at: 0 }; }
-  }, [key], { rows: [] as Reservation[], at: 0 });
+  }, [key, enabled], { rows: [] as Reservation[], at: 0 });
   useEffect(() => {
-    if (!restaurant) return;
+    // A Dexie live query is read-only; remove an off-plan cached copy in its own write.
+    if (restaurant && !enabled) void getDb().meta.delete(key).catch(() => undefined);
+  }, [restaurant, key, enabled]);
+  useEffect(() => {
+    if (!restaurant || !enabled) return;
     return joinFeed(restaurant, key, (state) => { setConnected(state.connected); setError(state.error); });
-  }, [restaurant, key]);
+  }, [restaurant, key, enabled]);
   const update = async (id: string, status: "confirmed" | "arrived" | "cancelled" | "rejected") => {
+    if (!enabled) throw new Error("Table bookings are not available on this outlet's current plan.");
     if (!navigator.onLine) throw new Error("Reconnect before confirming or cancelling a booking.");
     const result = await supabase.rpc("manage_guest_reservation", { _id: id, _status: status });
     if (result.error) throw new Error(result.error.message);
@@ -109,11 +119,12 @@ export function useReservations() {
   };
   /** Give a booking its table and confirm it in one step (the guest never chose one). */
   const allot = async (id: string, table: string) => {
+    if (!enabled) throw new Error("Table bookings are not available on this outlet's current plan.");
     if (!navigator.onLine) throw new Error("Reconnect before allotting a table.");
     const result = await supabase.rpc("allot_guest_reservation" as never, { _id: id, _table: table } as never) as unknown as { error: { message: string } | null };
     if (result.error) throw new Error(result.error.message);
     try { await readBookings(restaurant ?? "", key); }
     catch { throw new Error("Saved, but couldn't refresh bookings. Reconnect to check the status."); }
   };
-  return { rows: restaurant ? cache.rows : [], at: cache.at, connected, error, update, allot };
+  return { rows: enabled ? cache.rows : [], at: enabled ? cache.at : 0, connected: enabled && connected, error: enabled ? error : "", update, allot };
 }

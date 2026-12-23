@@ -435,6 +435,13 @@
       "when": 1797751746701,
       "tag": "0061_limit_closed_receipt_access",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1798019556740,
+      "tag": "0062_selected_security_fixes_dec23",
+      "breakpoints": true
     }
   ]
 }

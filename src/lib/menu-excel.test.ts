@@ -46,6 +46,17 @@ describe("Excel menu", () => {
     ]);
   });
 
+  it("rejects a crafted long option without rescanning it or echoing the whole cell", () => {
+    const sheet = { name: "Menu", rows: [["Dish", "Category", "Price", "Portions"], ["Naan", "Breads", 60, `A${" ".repeat(50_000)}B`]] };
+    const started = performance.now();
+    const r = parseMenuWorkbook([sheet], [], []);
+    expect(performance.now() - started).toBeLessThan(1_000);
+    expect(r.items).toEqual([]);
+    expect(r.errors).toHaveLength(1);
+    expect(r.errors[0]).toContain("under 20,000 characters");
+    expect(r.errors[0]!.length).toBeLessThan(150);
+  });
+
   it("updates prices on matching dishes by name and keeps their ids", () => {
     const sheet = { name: "Menu", rows: [["Dish", "Price", "Portions"], ["naan", null, "Plain=65; Butter=75"]] };
     const r = parseMenuWorkbook([sheet], TAB_MENU, TAB_MATERIALS);

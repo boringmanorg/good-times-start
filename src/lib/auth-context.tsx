@@ -7,6 +7,8 @@ import { clearAfterWithdrawal, membershipWithdrawn, readCachedStaff, readRemembe
 import { getStaffGrant } from "./staff-grant.functions";
 import type { StaffGrant } from "./staff-grant";
 import { markStaffSignIn, signOutStaff, staffSignOutRequested, STAFF_SIGNED_OUT_EVENT } from "./staff-session";
+import { preparePrivateCache, PrivateCacheError } from "./private-local-data";
+import { toast } from "sonner";
 
 /*
  * An approved device stays signed in and reopens offline with no time limit. Only an explicit
@@ -48,6 +50,7 @@ async function resolveStaff(id: string, email: string): Promise<SignedInStaff> {
   // The outlet this device last chose, when the person still belongs to it; else the first.
   const active = pickActive(memberships, chosenOutlet());
   const loginRow = ((loginQuery as { data: LoginRow | null }).data ?? null);
+  if (active) await preparePrivateCache(active.role);
   return {
     id,
     email,
@@ -106,7 +109,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
       const grant = await freshGrant();
       if (!staffSignOutRequested()) writeCachedStaff(fresh, grant);
-    } catch {
+    } catch (error) {
+      if (error instanceof PrivateCacheError) {
+        toast.error(error.message);
+        await signOutStaff();
+        setUser(null);
+        setLoading(false);
+        return;
+      }
       // Offline, expired or slow: keep the remembered role. A failed check never signs out.
       if (!cached) setUser((u) => u ?? { id: session.user.id, email: session.user.email ?? "", displayName: session.user.email?.split("@")[0] ?? "Staff", role: "unknown", restaurantId: null, restaurantName: "", memberships: [], login: loginForEmail(session.user.email), loginRow: null });
     }
@@ -156,7 +166,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         confirmedAt.current = Date.now();
         void freshGrant().then((grant) => { if (!staffSignOutRequested()) writeCachedStaff(resolved, grant); });
         if (active) setUser(resolved);
-      }).catch(() => {
+      }).catch(async (error) => {
+        if (error instanceof PrivateCacheError) {
+          toast.error(error.message);
+          await signOutStaff();
+          if (active) setUser(null);
+          return;
+        }
         // Offline: keep what we have, or a minimal signed-in person. Never turn this into sign-out.
         if (active && !cached) setUser((u) => u ?? { id: session.user.id, email: session.user.email ?? "", displayName: session.user.email?.split("@")[0] ?? "Staff", role: "unknown", restaurantId: null, restaurantName: "", memberships: [], login: loginForEmail(session.user.email), loginRow: null });
       }).finally(() => { if (active) setLoading(false); });

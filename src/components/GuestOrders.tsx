@@ -28,6 +28,7 @@ import { guestPaymentProofLink } from "@/lib/guest-payment.functions";
 import { canConfirmForPayment, isPayState, payLabel, payLaterAllowed, paymentStepDone, type PayState } from "@/lib/guest-payment-logic";
 import { sendOrderReadyMessage } from "@/lib/whatsapp.functions";
 import { can } from "@/lib/permissions";
+import { guestPaymentApproval } from "@/lib/pin-gate";
 import { OrdersOverview } from "./OrdersOverview";
 import { useReservations } from "@/lib/use-reservations";
 import { ReservationsPanel } from "./ReservationsPanel";
@@ -90,7 +91,11 @@ function useGuestOrders(restaurantId: string | null, enabled: boolean) {
 
     return () => { void supabase.removeChannel(channel); };
   }, [enabled, restaurantId, queryClient, key]);
-  return query;
+  useEffect(() => {
+    if (!enabled) queryClient.removeQueries({ queryKey: key });
+  }, [enabled, queryClient, key]);
+  // Disabling a query does not remove its cached personal data; never render that copy off-plan.
+  return { ...query, data: enabled ? query.data : undefined };
 }
 
 export function GuestOrdersButton() {
@@ -98,7 +103,8 @@ export function GuestOrdersButton() {
   const plan = useEntitlements();
   const account = useAccount().data;
   const ordering = account?.outlet.ordering ?? {};
-  const enabled = !!user?.restaurantId && user.role !== "kitchen" && (!!ordering.table || !!ordering.online);
+  const qrAllowed = featureOn(plan, "qr_ordering") || featureOn(plan, "online_ordering");
+  const enabled = !!user?.restaurantId && user.role !== "kitchen" && qrAllowed && (!!ordering.table || !!ordering.online);
   const orders: GuestOrder[] = useGuestOrders(user?.restaurantId ?? null, enabled).data ?? [];
   const waiting = orders.filter((o) => o.status === "new");
   const bookings = useReservations();
@@ -141,10 +147,9 @@ export function GuestOrdersButton() {
   }, [waiting]);
 
   if (!user?.restaurantId || user.role === "kitchen") return null;
-  // Plan: QR orders come with Pro and up, table reservations with Pro Lite and up. Anything already
-  // waiting still shows, so nothing gets stuck when a plan changes.
-  const showQr = featureOn(plan, "qr_ordering") || requestCount > 0;
-  const showTables = featureOn(plan, "bookings") || bookingRequests.length > 0;
+  // Off-plan guest details are neither queried nor rendered from a previously cached response.
+  const showQr = enabled;
+  const showTables = featureOn(plan, "bookings");
   const view = !showQr ? "tables" : !showTables ? "qr" : bookingView;
   return (
     <>
@@ -277,7 +282,9 @@ function GuestOrderCard({ order, onOpenBill }: { order: GuestOrder; onOpenBill: 
     toast.success(`${order.code}: the guest can pay now`);
   });
   const verifyPayment = () => run(async () => {
-    const { error } = await (supabase.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null }>)("verify_guest_order_payment", { _id: order.id });
+    const approval = await guestPaymentApproval(user, user?.restaurantId);
+    if (approval === null) return;
+    const { error } = await (supabase.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ error: { message: string } | null }>)("verify_guest_order_payment", { _id: order.id, _approval: approval ?? null });
     if (error) throw new Error(error.message);
     toast.success(`${order.code}: payment marked received`);
   });

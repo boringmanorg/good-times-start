@@ -14,6 +14,7 @@ import type { AppKind, DeviceKind } from "./staff-login-logic";
 export interface Terminal {
   device_id: string; series: string; description: string; app: "" | AppKind; device_kind: "" | DeviceKind;
   login_email: string; status: "active" | "blocked" | "over_plan" | "pending"; first_seen: string; last_seen: string;
+  user_id?: string | null; claim_user_id?: string | null;
   last_ip?: string | null; last_location?: string | null;
   /** Another login asked to use this device; it stays with its current login until the admin decides. */
   claim_email?: string | null; claim_at?: string | null;

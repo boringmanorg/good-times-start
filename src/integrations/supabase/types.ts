@@ -1664,6 +1664,7 @@ export type Database = {
         }
         Returns: string
       }
+      bookings_on: { Args: { _restaurant: string }; Returns: boolean }
       claim_counter_print: {
         Args: { _device: string; _restaurant: string }
         Returns: Json
@@ -1767,6 +1768,7 @@ export type Database = {
         }
         Returns: string
       }
+      guest_orders_on: { Args: { _restaurant: string }; Returns: boolean }
       guest_reservation_status: {
         Args: { _id: string; _token: string }
         Returns: Json
@@ -2180,7 +2182,10 @@ export type Database = {
         Args: { _code: string; _restaurant: string }
         Returns: boolean
       }
-      verify_guest_order_payment: { Args: { _id: string }; Returns: string }
+      verify_guest_order_payment: {
+        Args: { _approval?: string; _id: string }
+        Returns: string
+      }
       verify_void_approval_code: {
         Args: { _bill_uid: string; _code: string; _restaurant_id: string }
         Returns: boolean

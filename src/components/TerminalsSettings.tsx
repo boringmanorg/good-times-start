@@ -278,6 +278,8 @@ function PendingCard({
 }) {
   const { user } = useStaff();
   const request = hasClaim(t);
+  const self = t.user_id === user?.id || t.claim_user_id === user?.id;
+  const needsOwner = self && user?.role !== "owner";
   const [name, setName] = useState(
     request && t.description ? t.description : t.app === "pos"
       ? "Counter"
@@ -334,10 +336,12 @@ function PendingCard({
           className="mt-1 w-full rounded-md border border-input bg-background px-2.5 py-2 text-sm"
         />
       </label>
+      {needsOwner ? <p className="mt-2 text-xs font-medium text-warning">The owner must approve a manager's own terminal.</p> : null}
       <div className="mt-2 flex gap-2">
         <Button
           size="sm"
-          disabled={busy || name.trim().length < 2}
+          disabled={busy || needsOwner || name.trim().length < 2}
+          title={needsOwner ? "The owner must approve a manager's own terminal" : undefined}
           onClick={() => void decide(true)}
         >
           <Check />

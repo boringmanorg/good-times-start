@@ -1,5 +1,13 @@
 # POS expansion
 
+## Selected security fixes — 23 Dec 2026
+- [x] Fixed 11 of 13 selected grouped issues: bounded menu-option parsing, gift-card plan checks, owner-only terminal self-approval, owner-only standing guest discounts, live-plan guest order/booking access, order-bound admin approval for screenshot payments, private accounts-cache removal before non-admin access, and retired void-code revocation. No other findings changed or ignored.
+- [x] Migration 0062 applied to the Cloud copy and verified by policy/permission queries; isolated PostgreSQL checks passed without production writes. All 1,046 app tests pass; browser checks cover cashier approval, direct owner confirmation and off-plan guest-data denial; latest build is green.
+- [ ] Removed staff viewing an offline device remains open pending the owner's choice between indefinite offline access and a 24-hour online re-check.
+- [ ] Cashier-created loyalty points remain open pending the owner's decision on approval for new guests.
+- [ ] Apply the same migration to the separate live outlet database; this environment's migration tool targets only the Cloud copy.
+- [ ] Owner decision: terminal-waiting check-in remains every 8 seconds, or move it to the free-tier minimum of 20 seconds.
+
 ## Limited receipt access — 20 Dec 2026
 - [x] Add own closed receipts for 36 hours using immutable first-cloud-closure evidence, not mutable editor/time fields; other receipts use an exact, online admin-code lookup. Migration applied and policies verified on the project's Cloud copy only.
 - [x] Keep running bills and offline settlement unchanged; status-only closure checks retire only synced mirrors with no pending bill/KOT writes, conflicts or drafts. Offline settlement records its local owner; approved receipts remain in panel memory only.

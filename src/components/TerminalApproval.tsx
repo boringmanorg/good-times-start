@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { signOutStaff } from "@/lib/staff-session";
 import { appInfo, DEVICE_LABELS, type AppKind, type DeviceKind } from "@/lib/staff-login-logic";
-import { isAdmin, useStaff } from "@/lib/staff";
+import { useStaff } from "@/lib/staff";
 import { approveThisTerminal, rememberTerminalName, touchTerminal } from "@/lib/terminal-actions";
 import logo from "@/assets/logo.png";
 import { signInPath } from "@/lib/login-doors";
@@ -33,7 +33,9 @@ export function TerminalWaiting({
   device: DeviceKind;
 }) {
   const { user } = useStaff();
-  const admin = isAdmin(user); // the admin is the authority: their own device needs a name, not a code
+  // Only the owner may approve a terminal for their own login. Managers approve other devices.
+  const owner = user?.role === "owner";
+  const manager = user?.role === "manager";
   const [name, setName] = useState(suggested(app));
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -54,7 +56,11 @@ export function TerminalWaiting({
       setMessage("Give this terminal a name, e.g. Counter 2.");
       return;
     }
-    if (!admin && !/^\d{6}$/.test(code.replace(/\D/g, ""))) {
+    if (manager) {
+      setMessage("The owner must approve this terminal for a manager login. Ask them to approve it in POS Manager → Settings → Terminals.");
+      return;
+    }
+    if (!owner && !/^\d{6}$/.test(code.replace(/\D/g, ""))) {
       setMessage("Type the 6-digit admin code.");
       return;
     }
@@ -96,9 +102,11 @@ export function TerminalWaiting({
         </div>
         <p className="mt-5 flex gap-2 rounded-xl bg-primary-tint/50 p-3 text-sm">
           <MonitorSmartphone className="mt-0.5 size-4 shrink-0 text-primary" />
-          {admin
-            ? "Name this terminal so you can tell your devices apart in Settings, alerts and the audit log. As the admin you approve it yourself."
-            : "This device is new, so the admin approves it before it can be used. Name it, then ask the admin for the 30-second admin code (POS Manager → key button at the top)."}
+          {owner
+            ? "Name this terminal so you can tell your devices apart in Settings, alerts and the audit log. As the owner you can approve your own terminal."
+            : manager
+              ? "For a manager login, the owner must approve this terminal from POS Manager → Settings → Terminals. This screen moves on after approval."
+              : "This device is new, so the admin approves it before it can be used. Name it, then ask the admin for the 30-second admin code (POS Manager → key button at the top)."}
         </p>
         <label className="mt-5 block text-sm font-medium">
           Terminal name
@@ -110,7 +118,7 @@ export function TerminalWaiting({
             className="mt-1 w-full rounded-xl border border-input bg-background px-3.5 py-3 text-base"
           />
         </label>
-        {admin ? null : (
+        {owner || manager ? null : (
           <label className="mt-3 block text-sm font-medium">
             <KeyRound className="mr-1 inline size-3.5" />
             Admin code
@@ -129,16 +137,18 @@ export function TerminalWaiting({
             {message}
           </p>
         ) : null}
-        <Button type="submit" className="mt-5 h-11 w-full" disabled={busy}>
-          {busy
-            ? admin
-              ? "Saving…"
-              : "Approving…"
-            : admin
-              ? "Name and start using it"
-              : "Approve this terminal"}
+        <Button type="submit" className="mt-5 h-11 w-full" disabled={busy || manager}>
+          {manager
+            ? "Waiting for the owner"
+            : busy
+              ? owner
+                ? "Saving…"
+                : "Approving…"
+              : owner
+                ? "Name and start using it"
+                : "Approve this terminal"}
         </Button>
-        {admin ? null : (
+        {owner ? null : (
           <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
             <RefreshCw className="size-3 animate-spin [animation-duration:3s]" />
             Or the admin can approve it from POS Manager → Settings → Terminals; this screen moves
