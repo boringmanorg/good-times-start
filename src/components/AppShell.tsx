@@ -98,6 +98,7 @@ import {
   type Feature,
 } from "@/lib/plans";
 import { AppUpdateWatcher } from "./AppUpdateWatcher";
+import { CounterSetupPrompt } from "./CounterSetupPrompt";
 import { signInPath } from "@/lib/login-doors";
 import { silent } from "@/lib/silent-route";
 import { setUrlModel, urlModelOf } from "@/lib/public-urls";
@@ -944,6 +945,9 @@ function Frame({ children, tone, backgroundReady = true }: { children: ReactNode
             {backgroundReady ? <AppUpdateWatcher /> : null}
           </div>
         </header>
+        {backgroundReady && user?.restaurantId && app === "pos" && !isSupportSession() && !isLovablePreview() && !isTestBrowser() ? (
+          <CounterSetupPrompt key={user.restaurantId} restaurantId={user.restaurantId} />
+        ) : null}
         {planNotice && plan ? (
           <a
             href={whatsappLink(

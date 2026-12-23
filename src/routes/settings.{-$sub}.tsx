@@ -34,7 +34,7 @@ import { Segmented } from "@/components/Segmented";
 import { can } from "@/lib/permissions";
 import { useAppMode } from "@/lib/app-mode";
 import { managerSettingAllowed } from "@/lib/print-routing";
-import { designateCounterPrinter } from "@/lib/counter-print";
+import { setCounter } from "@/lib/counter-print";
 import { SILENT_PARAMS, silent } from "@/lib/silent-route";
 
 export const Route = createFileRoute("/settings/{-$sub}")({
@@ -692,7 +692,7 @@ function PrintingSettings() {
             disabled={!user?.restaurantId}
             onClick={() => {
               if (!user?.restaurantId) return;
-              void designateCounterPrinter(user.restaurantId)
+              void setCounter(user.restaurantId, "main")
                 .then(() => toast.success("This is now the main counter: it prints for waiters and can bill without internet"))
                 .catch((e: unknown) =>
                   toast.error(e instanceof Error ? e.message : "Could not connect counter"),
@@ -701,11 +701,25 @@ function PrintingSettings() {
           >
             Make this the main counter
           </Button>
+          <Button
+            variant="outline"
+            disabled={!user?.restaurantId}
+            onClick={() => {
+              if (!user?.restaurantId) return;
+              void setCounter(user.restaurantId, "extra")
+                .then((c) => toast.success(`This is now Counter ${c.counterNo ?? ""}: it can bill without internet`))
+                .catch((e: unknown) =>
+                  toast.error(e instanceof Error ? e.message : "Could not set the counter"),
+                );
+            }}
+          >
+            Make this an extra counter
+          </Button>
         </div>
         <p className="text-xs text-muted-foreground">
-          The main counter prints what waiters send and is the only device that can number bills and
-          KOTs without internet. Press it on the counter you bill from, and again after changing that
-          device.
+          One main counter prints what waiters send. You can have several extra counters. All of them
+          can bill without internet: the main counter continues POS/0001, and an extra counter uses
+          its own numbers (POS-C2/0001) until the internet is back, so no number is given twice.
         </p>
       </div>
     </Section>

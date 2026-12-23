@@ -13,6 +13,7 @@ import {
   decideTerminal,
   hasClaim,
   getDeviceId,
+  loadCounterLabels,
   loadTerminals,
   releaseTerminal,
   thisTerminalName,
@@ -37,6 +38,7 @@ function Row({
   restaurantId,
   store,
   marketing,
+  counter,
   onChanged,
 }: {
   t: Terminal;
@@ -44,6 +46,7 @@ function Row({
   restaurantId: string;
   store: string;
   marketing: boolean;
+  counter: string | undefined;
   onChanged: () => void;
 }) {
   const { user } = useStaff();
@@ -134,6 +137,7 @@ function Row({
             {here ? (
               <span className="ml-1.5 text-xs font-semibold text-primary">(this device)</span>
             ) : null}
+            {counter ? <span className="block text-xs text-muted-foreground">{counter}</span> : null}
           </>
         )}
       </td>
@@ -372,6 +376,7 @@ export function TerminalsSettings() {
     staleTime: 30_000,
     refetchInterval: 60_000,
   });
+  const counters = useQuery({ queryKey: ["terminals", restaurantId, "counters"], queryFn: () => loadCounterLabels(restaurantId), enabled: !!restaurantId });
   if (!can(user, "terminals.manage"))
     return (
       <p className="py-8 text-sm text-muted-foreground">Only the admin can manage terminals.</p>
@@ -459,6 +464,7 @@ export function TerminalsSettings() {
                     restaurantId={restaurantId}
                     store={store}
                     marketing={!!settings.marketingDevices?.includes(t.device_id)}
+                    counter={counters.data?.[t.device_id]}
                     onChanged={() =>
                       void queryClient.invalidateQueries({ queryKey: ["terminals", restaurantId] })
                     }

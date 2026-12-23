@@ -43,8 +43,28 @@ export async function flushCounterPrints(restaurant: string): Promise<void> {
   } finally { flushing = false; }
 }
 
-export async function designateCounterPrinter(restaurant: string): Promise<void> {
-  await touchTerminal(restaurant, 'pos', currentDevice());
-  const { error } = await supabase.rpc('configure_counter_printer', { _restaurant: restaurant, _device: await getDeviceId() });
-  if (error) throw new Error(error.message);
+export interface CounterState { main: string | null; isMain: boolean; counterNo: number | null }
+
+function readCounterState(data: unknown): CounterState {
+  const d = (data ?? {}) as Partial<CounterState>;
+  return { main: typeof d.main === 'string' ? d.main : null, isMain: d.isMain === true, counterNo: typeof d.counterNo === 'number' ? d.counterNo : null };
 }
+
+/** What this device is (main counter, an extra counter or neither), from the cloud. */
+export async function loadCounterState(restaurant: string): Promise<CounterState> {
+  const { data, error } = await supabase.rpc('counter_state' as never, { _restaurant: restaurant, _device: await getDeviceId() } as never);
+  if (error) throw new Error((error as { message: string }).message);
+  return readCounterState(data);
+}
+
+/** Accept this device as the main counter or an extra one, and get it ready to bill without internet. */
+export async function setCounter(restaurant: string, choice: 'main' | 'extra'): Promise<CounterState> {
+  await touchTerminal(restaurant, 'pos', currentDevice());
+  const { data, error } = await supabase.rpc('set_counter' as never, { _restaurant: restaurant, _device: await getDeviceId(), _choice: choice } as never);
+  if (error) throw new Error((error as { message: string }).message);
+  const { refreshNumberingState } = await import('./restaurant-numbering');
+  await refreshNumberingState();
+  window.dispatchEvent(new CustomEvent(COUNTER_CHANGED_EVENT));
+  return readCounterState(data);
+}
+export const COUNTER_CHANGED_EVENT = 'xtsy:counter-changed';

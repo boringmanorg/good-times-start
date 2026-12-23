@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase-app";
 import { getDb } from "./db";
 import { getDeviceId } from "./terminal-actions";
-import { nextOfflineNumber, parseSequence, readClaims, type OfflineClaim } from "./counter-offline-numbering";
+import { nextOfflineNumber, parseSequence, readClaims, type OfflineClaim, type OfflineSeries } from "./counter-offline-numbering";
 import { reportIfStuck, STUCK_MESSAGE } from "./cloud-health";
 import { consumeReservedNumber, NUMBER_RESERVE_TARGET, readNumberCache, type ReservedNumber } from "./offline-numbering";
 
@@ -104,7 +104,7 @@ export async function allocateRestaurantNumber(series: RestaurantNumberSeries, r
     if (cloudFailure instanceof Error && cloudFailure.message === TIMEOUT_MESSAGE && await reportIfStuck()) throw new Error(STUCK_MESSAGE);
     throw cloudFailure;
   }
-  throw new Error("Only the counter set as the bill printer can give bill and KOT numbers without internet. Your items are saved; send from the counter or try again when the internet is back.");
+  throw new Error("This device isn't set up as a counter, so it can't give bill and KOT numbers without internet. Your items are saved; send from a counter or try again when the internet is back.");
 }
 
 /** The guard validates the original cloud reservation identity, not the local bill/submission UID. */
@@ -163,8 +163,10 @@ export async function freshRestaurantNumber(series: RestaurantNumberSeries): Pro
   return { number, requestId: await allocatedNumberRequestId(series, requestId) };
 }
 
-const knownKey = (rid: string, series: RestaurantNumberSeries) => `knownSequence:${rid}:${series}`;
+const knownKey = (rid: string, series: OfflineSeries) => `knownSequence:${rid}:${series}`;
 const counterKey = (rid: string) => `counterDevice:${rid}`;
+/** This device's extra-counter number (2, 3…), when it is one. */
+const extraCounterKey = (rid: string) => `extraCounter:${rid}`;
 const claimsKey = (rid: string) => `offlineClaims:${rid}`;
 
 async function noteKnownSequence(restaurantId: string, series: RestaurantNumberSeries, value: number) {
@@ -179,20 +181,25 @@ async function noteKnownSequence(restaurantId: string, series: RestaurantNumberS
 async function counterOfflineNumber(restaurantId: string, series: RestaurantNumberSeries, requestId: string): Promise<string | null> {
   const db = getDb();
   const counter = (await db.meta.get(counterKey(restaurantId)))?.value;
-  if (typeof counter !== "string" || counter !== (await getDeviceId())) return null;
+  const isMain = typeof counter === "string" && counter === (await getDeviceId());
+  const extraNo = Number((await db.meta.get(extraCounterKey(restaurantId)))?.value ?? 0);
+  if (!isMain && !(extraNo >= 2)) return null;
+  // Two counters continuing POS offline would give the same number twice, so an extra counter
+  // numbers in its own series. Nobody else writes it, so it can start at 1.
+  const own: OfflineSeries = isMain ? series : `${series}-C${extraNo}`;
   return db.transaction("rw", db.meta, async () => {
     const key = cacheKey(restaurantId, series);
     const cache = readNumberCache((await db.meta.get(key))?.value);
     if (cache.assigned[requestId]) return cache.assigned[requestId].number;
-    const known = Number((await db.meta.get(knownKey(restaurantId, series)))?.value ?? 0);
-    if (!known) return null; // never synced the series: can't continue it safely
+    const known = Number((await db.meta.get(knownKey(restaurantId, own)))?.value ?? 0);
+    if (!known && isMain) return null; // never synced the series: can't continue it safely
     const claims = readClaims((await db.meta.get(claimsKey(restaurantId)))?.value);
-    const { number, value } = nextOfflineNumber(series, known);
+    const { number, value } = nextOfflineNumber(own, known);
     cache.assigned[requestId] = { requestId, number };
-    claims.push({ series, requestId, number: value });
+    claims.push({ series: own, requestId, number: value });
     await db.meta.bulkPut([
       { key, value: JSON.stringify(cache) },
-      { key: knownKey(restaurantId, series), value },
+      { key: knownKey(restaurantId, own), value },
       { key: claimsKey(restaurantId), value: JSON.stringify(claims) },
     ]);
     return number;
@@ -203,20 +210,25 @@ async function counterOfflineNumber(restaurantId: string, series: RestaurantNumb
 export async function refreshNumberingState(): Promise<void> {
   if (!online()) return;
   const restaurantId = await boundRestaurant();
-  const [seq, route] = await Promise.all([
+  const [seq, route, extra] = await Promise.all([
     supabase.from("restaurant_number_sequences").select("series,last_sequence").eq("restaurant_id", restaurantId),
     supabase.from("counter_print_routes").select("device_id").eq("restaurant_id", restaurantId).maybeSingle(),
+    supabase.from("offline_counters" as never).select("counter_no").eq("restaurant_id", restaurantId).eq("device_id", await getDeviceId()).eq("active", true).maybeSingle() as unknown as Promise<{ data: { counter_no: number } | null; error: unknown }>,
   ]);
   // Pending offline claims mean this device is ahead of the cloud; keep its own position.
   const pending = readClaims((await getDb().meta.get(claimsKey(restaurantId)))?.value).length;
   if (!seq.error && !pending) {
     for (const row of seq.data ?? []) {
-      if (row.series === "POS" || row.series === "KOT") await getDb().meta.put({ key: knownKey(restaurantId, row.series), value: Number(row.last_sequence) });
+      if (/^(POS|KOT)(-C\d+)?$/.test(row.series)) await getDb().meta.put({ key: knownKey(restaurantId, row.series as OfflineSeries), value: Number(row.last_sequence) });
     }
   }
   if (!route.error) {
     if (route.data?.device_id) await getDb().meta.put({ key: counterKey(restaurantId), value: route.data.device_id });
     else await getDb().meta.delete(counterKey(restaurantId));
+  }
+  if (!extra.error) {
+    if (extra.data?.counter_no) await getDb().meta.put({ key: extraCounterKey(restaurantId), value: extra.data.counter_no });
+    else await getDb().meta.delete(extraCounterKey(restaurantId));
   }
 }
 
@@ -227,15 +239,20 @@ export async function flushOfflineClaims(): Promise<void> {
   const db = getDb();
   const rpc = supabase.rpc.bind(supabase) as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
   const device = await getDeviceId();
+  // Each series is confirmed in order; a refusal in one (this device changed from main to extra
+  // counter) must not hold up the other.
+  const failed = new Map<string, string>();
   for (;;) {
     const claims: OfflineClaim[] = readClaims((await db.meta.get(claimsKey(restaurantId)))?.value);
-    const next = claims[0];
-    if (!next) return;
+    const next = claims.find((c) => !failed.has(c.series));
+    if (!next) break;
     const { error } = await rpc("claim_offline_number", { _restaurant_id: restaurantId, _series: next.series, _request_id: next.requestId, _number: next.number, _device: device });
-    if (error) throw new Error(`Couldn't confirm offline ${next.series} numbers: ${error.message}`);
+    if (error) { failed.set(next.series, error.message); continue; }
     await db.transaction("rw", db.meta, async () => {
       const fresh = readClaims((await db.meta.get(claimsKey(restaurantId)))?.value).filter((c) => c.requestId !== next.requestId);
       await db.meta.put({ key: claimsKey(restaurantId), value: JSON.stringify(fresh) });
     });
   }
+  const [first] = failed;
+  if (first) throw new Error(`Couldn't confirm offline ${first[0]} numbers: ${first[1]}`);
 }

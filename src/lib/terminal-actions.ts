@@ -79,6 +79,18 @@ export async function loadTerminals(restaurantId: string): Promise<Terminal[]> {
   return (data ?? []) as Terminal[];
 }
 
+/** Which terminals are counters: device id → "Main counter" / "Counter 2". */
+export async function loadCounterLabels(restaurantId: string): Promise<Record<string, string>> {
+  const [main, extra] = await Promise.all([
+    db().from("counter_print_routes").select("device_id").eq("restaurant_id", restaurantId),
+    db().from("offline_counters").select("device_id, counter_no").eq("restaurant_id", restaurantId).eq("active", true),
+  ]);
+  const out: Record<string, string> = {};
+  for (const r of (extra.data ?? []) as { device_id: string; counter_no: number }[]) out[r.device_id] = `Counter ${r.counter_no}`;
+  for (const r of (main.data ?? []) as { device_id: string }[]) out[r.device_id] = "Main counter";
+  return out;
+}
+
 export async function updateTerminal(restaurantId: string, deviceId: string, patch: { description?: string; status?: Status }): Promise<void> {
   const { data, error } = await db().from("terminals").update(patch).eq("restaurant_id", restaurantId).eq("device_id", deviceId).select("device_id");
   if (error || !(data as unknown[] | null)?.length) throw new Error("Couldn't save. Only the admin can change terminals.");
