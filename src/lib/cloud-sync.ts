@@ -1508,6 +1508,11 @@ async function adoptClosedCopy(restaurantId: string, stale: Order, cloud: Order 
   const uid = stale.uid!;
   const key = outboxKey("order", uid);
   await db.transaction("rw", [db.orders, db.outbox, db.meta], async () => {
+    const current = stale.id !== undefined ? await db.orders.get(stale.id) : undefined;
+    // A void or payment correction still waiting to upload is this device's newer change, not a
+    // stale running copy. Never discard it for the cloud's older closed state. Running bills are
+    // the exception: continueClosedBills moves their extra sent items before adopting the close.
+    if ((await db.outbox.get(key)) && current?.status !== "held") return;
     await db.outbox.delete(key);
     if (stale.id !== undefined) {
       if (cloud) await db.orders.put({ ...cloud, id: stale.id, uid, synced: true });

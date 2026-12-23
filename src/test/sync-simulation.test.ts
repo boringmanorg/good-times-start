@@ -199,6 +199,96 @@ describe("multi-device sync", () => {
     expect(await on("manager-phone", async () => (await db.getDb().orders.where("uid").equals("o-d2b").first())?.lines[0]?.qty)).toBe(2);
   });
 
+  it("keeps queued voids and payment corrections when the cloud still has the older settled bill", async () => {
+    await on("admin", async () => {
+      await addOrder(order("o-void-pending", { status: "settled", settledAt: 100 }));
+      await addOrder(order("o-amend-pending", { status: "settled", settledAt: 100 }));
+    });
+    await syncNow("admin");
+
+    await on("admin", async () => {
+      const d = db.getDb();
+      const voided = (await d.orders.where("uid").equals("o-void-pending").first())!;
+      const { voidSettledBill } = await import("@/lib/bill-actions");
+      await voidSettledBill(voided, "Guest returned the order", "Owner");
+      const corrected = (await d.orders.where("uid").equals("o-amend-pending").first())!;
+      await d.orders.put({ ...corrected, payments: [{ mode: "upi", amount: 210 }], synced: false });
+      await db.markDirty(["order", "o-amend-pending"]);
+    });
+
+    server.fakeServer.pushBroken = true;
+    await expect(syncNow("admin")).rejects.toThrow(/push failed on the server/);
+
+    const left = await on("admin", async () => ({
+      voided: await db.getDb().orders.where("uid").equals("o-void-pending").first(),
+      corrected: await db.getDb().orders.where("uid").equals("o-amend-pending").first(),
+      queued: (await db.getDb().outbox.toArray()).map((entry) => entry.recordId).sort(),
+    }));
+    expect(left.voided?.status).toBe("void");
+    expect(left.voided?.voidReason).toBe("Guest returned the order");
+    expect(left.corrected?.status).toBe("settled");
+    expect(left.corrected?.payments).toEqual([{ mode: "upi", amount: 210 }]);
+    expect(left.queued).toEqual(["o-amend-pending", "o-void-pending"]);
+    expect((server.fakeServer.rows.get(`${R}|order|o-void-pending`)!.payload as Order).status).toBe("settled");
+
+    server.fakeServer.pushBroken = false;
+    await syncNow("admin");
+    expect(await on("admin", () => db.getDb().outbox.count())).toBe(0);
+    expect((server.fakeServer.rows.get(`${R}|order|o-void-pending`)!.payload as Order).status).toBe("void");
+    expect((server.fakeServer.rows.get(`${R}|order|o-amend-pending`)!.payload as Order).payments).toEqual([{ mode: "upi", amount: 210 }]);
+  });
+
+  it("keeps a newer correction made while an earlier one is uploading", async () => {
+    server.fakeServer.versioned = true;
+    sync.resetVersionedServerProbe();
+    await on("admin", () => addOrder(order("o-amend-race", { status: "settled", settledAt: 100 })));
+    await syncNow("admin");
+    await on("admin", async () => {
+      const d = db.getDb();
+      const bill = (await d.orders.where("uid").equals("o-amend-race").first())!;
+      await d.orders.put({ ...bill, payments: [{ mode: "cash", amount: 210 }], synced: false });
+      await db.markDirty(["order", "o-amend-race"]);
+    });
+
+    const rpc = server.supabase.rpc;
+    let edited = false;
+    server.supabase.rpc = (async (name?: string, args?: Parameters<typeof rpc>[1]) => {
+      const result = await rpc(name, args);
+      if (!edited && (name === "push_restaurant_records_from" || name === "push_restaurant_records")) {
+        edited = true;
+        await on("admin", async () => {
+          const d = db.getDb();
+          const bill = (await d.orders.where("uid").equals("o-amend-race").first())!;
+          await d.orders.put({ ...bill, payments: [{ mode: "upi", amount: 210 }], synced: false });
+          await db.markDirty(["order", "o-amend-race"]);
+        });
+        // The immediate retry fails, leaving the newer edit queued when closed-bill recovery runs.
+        server.fakeServer.pushBroken = true;
+      }
+      return result;
+    }) as typeof rpc;
+    try { await expect(syncNow("admin")).rejects.toThrow(/push failed on the server/); } finally { server.supabase.rpc = rpc; }
+
+    const pending = await on("admin", async () => ({
+      bill: await db.getDb().orders.where("uid").equals("o-amend-race").first(),
+      queued: await db.getDb().outbox.count(),
+    }));
+    expect({
+      payments: pending.bill?.payments,
+      queued: pending.queued,
+      cloud: (server.fakeServer.rows.get(`${R}|order|o-amend-race`)!.payload as Order).payments,
+    }).toEqual({
+      payments: [{ mode: "upi", amount: 210 }],
+      queued: 1,
+      cloud: [{ mode: "cash", amount: 210 }],
+    });
+
+    server.fakeServer.pushBroken = false;
+    await syncNow("admin");
+    expect(await on("admin", () => db.getDb().outbox.count())).toBe(0);
+    expect((server.fakeServer.rows.get(`${R}|order|o-amend-race`)!.payload as Order).payments).toEqual([{ mode: "upi", amount: 210 }]);
+  });
+
   it("drops a counter's stale copy of a bill closed elsewhere once a continuing bill exists (owner, 21 Dec 2026)", async () => {
     server.fakeServer.staffOnly.add("billdesk");
     const line = (qty: number) => [{ itemId: "d1", name: "Dish d1", price: 100, qty, veg: true, gstRate: 5, station: "Indian" }];
