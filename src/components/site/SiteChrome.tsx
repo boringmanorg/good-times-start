@@ -55,7 +55,7 @@ function SiteHeader({ enquireHref }: { enquireHref: string }) {
   return (
     <header className="sticky top-0 z-30 border-b border-[#1F2230]/10 bg-[#FAF7F2]/95 pt-[env(safe-area-inset-top)] backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-        <Link to="/" className="flex items-center gap-2.5" aria-label="XTSY POS home">
+        <Link to="/" className="flex items-center gap-2.5">
           <img src={logo} alt="" width={34} height={34} className="rounded-[9px]" />
           <span><span className="font-brand block text-[24px] leading-none">XTSY POS</span><span className="block text-[10.5px] font-bold text-primary">POS by XTSY™</span></span>
         </Link>

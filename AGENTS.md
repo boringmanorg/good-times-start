@@ -964,3 +964,8 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 - The owner wants top rankings without a Google Business Profile or reviews: don't suggest either.
 - Each search phrase has one page. The home page H1 leads with the brand ("XTSY POS: …") so it doesn't compete with /restaurant-billing-software. Don't put another page's phrase back in it.
 - `landing-examples.ts` (worked example with checked sums + how a day runs) makes each keyword page its own; `related-pages.ts` is the one list of body links. A new keyword page needs an entry in both.
+
+## Website speed (audit, 25 Dec 2026)
+- Demo stills are WebP (`demoStillUrl`, `-sm` for cards); the JPEGs stay only for structured data. A new demo needs `<id>.webp` (1200 wide) and `<id>-sm.webp` (640) beside the JPEG. The TAB cover is `bistro-menu-828/1536.webp` with srcset.
+- `Toaster` lives in StaffLayer and PublicAuthLayer, not the root: website pages show no toasts and don't download it. Google's tag loads after the page (`afterPageLoad`). Both fonts are preloaded.
+- Small text on cream or white needs `text-[#1F2230]/70` or darker (/60 fails contrast). When testing locally, answer `/cdn-cgi/trace` with `loc=IN`, or the cookie notice covers the page and hides faults.

@@ -40,6 +40,19 @@ export function installWebsiteGtm(): void {
   document.head.appendChild(script);
 }
 
+/** Runs once the page has loaded and the browser is idle (3 s at most), so Google's 145 KB tag never competes with the page itself. */
+export function afterPageLoad(run: () => void): () => void {
+  let cancelled = false;
+  const go = () => { if (!cancelled) run(); };
+  const idle = () => {
+    if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(go, { timeout: 3000 });
+    else window.setTimeout(go, 1500);
+  };
+  if (document.readyState === "complete") idle();
+  else window.addEventListener("load", idle, { once: true });
+  return () => { cancelled = true; window.removeEventListener("load", idle); };
+}
+
 /** Restore each purpose independently, including region defaults and browser privacy signals. */
 export function startWebsiteConsent(): () => void {
   let stopped = false;

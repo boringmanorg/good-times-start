@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { demoPosterUrl, demoVideoUrl } from "@/lib/site-media";
+import { demoStillUrl, demoVideoUrl } from "@/lib/site-media";
 
 /**
  * One recorded demo (src/assets/media/videos/<id>.mp4, hashed by Vite, poster <id>.jpg). Muted, looping and silent, it
@@ -42,7 +42,7 @@ export function DemoVideo({ id, title, phone = false, className, eager = false }
         ref={ref}
         className="block h-auto w-full"
         src={demoVideoUrl(id)}
-        poster={demoPosterUrl(id)}
+        poster={demoStillUrl(id)}
         muted
         loop
         playsInline

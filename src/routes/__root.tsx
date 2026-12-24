@@ -12,10 +12,11 @@ import { lazy, Suspense, useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import headingFont from "@fontsource/staatliches/files/staatliches-latin-400-normal.woff2?url";
+import bodyFont from "@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { isPublicPath } from "@/lib/public-paths";
 import { homeLinkFor, zoneOf } from "@/lib/site-boundary";
-import { installWebsiteGtm, startWebsiteConsent } from "@/lib/website-gtm";
+import { afterPageLoad, installWebsiteGtm, startWebsiteConsent } from "@/lib/website-gtm";
 import consentDefaults from "@/lib/consent-defaults.js?raw";
 
 /** "Go home" only on the website: the software and the website never link to each other. */
@@ -32,7 +33,6 @@ if (typeof window !== "undefined" && zoneOf(window.location.pathname, window.loc
 const WebsiteConsent = lazy(() => import("@/components/site/WebsiteConsent"));
 /** Guest pages keep sign-in context without putting staff auth and cryptography in the shared entry. */
 const PublicAuthLayer = lazy(() => import("@/components/PublicAuthLayer"));
-import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
   const home = useHomeLink();
@@ -127,6 +127,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "preload", as: "font", type: "font/woff2", href: headingFont, crossOrigin: "anonymous" },
+      { rel: "preload", as: "font", type: "font/woff2", href: bodyFont, crossOrigin: "anonymous" },
       { rel: "stylesheet", href: appCss },
       { rel: "icon", type: "image/png", href: "/favicon.png" },
     ],
@@ -180,8 +181,9 @@ function RootComponent() {
   const websitePage = publicPage && zoneOf(pathname, searchStr) === "website";
   useEffect(() => {
     if (!websitePage) return;
-    installWebsiteGtm();
-    return startWebsiteConsent();
+    const cancelTag = afterPageLoad(installWebsiteGtm);
+    const stopConsent = startWebsiteConsent();
+    return () => { cancelTag(); stopConsent(); };
   }, [websitePage]);
   useEffect(() => {
     const onPreload = (e: Event) => { e.preventDefault(); reloadOnceForStaleChunk(); };
@@ -201,7 +203,6 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Toaster position="top-center" richColors closeButton />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       {websitePage ? (
         <><Outlet /><Suspense fallback={null}><WebsiteConsent /></Suspense></>

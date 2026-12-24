@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { Copy, Gift, MessageCircle, Share } from "lucide-react";
 import { DEMOS } from "@/lib/site-content";
-import { demoPosterUrl } from "@/lib/site-media";
+import { demoStillUrl } from "@/lib/site-media";
 import { glimpsesFor, referralLink, REFERRAL, shareLinks } from "@/lib/site-share";
 
 /** "Share this page": WhatsApp first (where restaurant owners talk), then the phone's own share sheet. */
@@ -71,7 +71,9 @@ export function ScreenGlimpses({ path }: { path: string }) {
             className="overflow-hidden rounded-2xl bg-white ring-1 ring-[#1F2230]/10"
           >
             <img
-              src={demoPosterUrl(d.id)}
+              src={demoStillUrl(d.id, true)}
+              width={640}
+              height={360}
               alt={`${d.app}: ${d.title}`}
               loading="lazy"
               decoding="async"

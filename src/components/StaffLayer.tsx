@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useState, type ReactNode } from "react";
 import { PersistentFrame } from "@/components/AppShell";
 import { AuthProvider } from "@/lib/auth-context";
+import { Toaster } from "@/components/ui/sonner";
 import { PreloadScreens } from "@/components/PreloadScreens";
 import { CounterPrintWatcher, IncomingKotWatcher, PrintHost } from "@/components/PrintHost";
 
@@ -19,6 +20,7 @@ export default function StaffLayer({ children }: { children: ReactNode }) {
   const onContentReady = useCallback(() => setBackgroundReady(true), []);
   return (
     <AuthProvider>
+      <Toaster position="top-center" richColors closeButton />
       <PrintHost />
       <IncomingKotWatcher />
       <CounterPrintWatcher />

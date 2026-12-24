@@ -46,10 +46,10 @@ function FoodCostTool() {
       related={[{ href: "/guides/gst-on-restaurant-bills", label: "GST on restaurant bills: 5% or 18%?" }, { href: "/restaurant-pos", label: "Restaurant POS: recipe costing from your own purchase bills (Pro)" }]}
     >
       <section aria-label="Calculator" className="not-prose rounded-2xl border border-[#1F2230]/10 bg-white p-4 text-[#1F2230] sm:p-5">
-        <div className="hidden grid-cols-[minmax(0,1fr)_6.5rem_7rem_6rem_2.5rem] gap-2 text-xs font-semibold text-[#1F2230]/60 sm:grid">
+        <div className="hidden grid-cols-[minmax(0,1fr)_6.5rem_7rem_6rem_2.5rem] gap-2 text-xs font-semibold text-[#1F2230]/70 sm:grid">
           <span>Ingredient</span><span>Qty a plate</span><span>Price a unit (₹)</span><span className="text-right">Cost</span><span />
         </div>
-        <p className="text-xs font-semibold text-[#1F2230]/60 sm:hidden">Each ingredient: name, quantity one plate uses, price you pay per unit (₹)</p>
+        <p className="text-xs font-semibold text-[#1F2230]/70 sm:hidden">Each ingredient: name, quantity one plate uses, price you pay per unit (₹)</p>
         <ul className="mt-2 space-y-3 sm:space-y-2">
           {lines.map((l, i) => (
             <li key={i} className="!ml-0 !list-none grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_6.5rem_7rem_6rem_2.5rem] sm:items-center">
@@ -75,7 +75,7 @@ function FoodCostTool() {
           <Out label="Margin a plate" value={r.netPrice ? inr(r.margin) : "—"} note={inclusive && r.netPrice ? `on ${inr(r.netPrice)} without GST` : undefined} />
           <Out label={`Price for ${target || 0}%`} value={r.priceForTarget ? `₹${r.priceForTarget.toLocaleString("en-IN")}` : "—"} note={inclusive ? "menu price, with GST" : "menu price"} />
         </dl>
-        <p className="mt-3 text-xs text-[#1F2230]/60">Everything is worked out on this page; nothing you type is sent anywhere.</p>
+        <p className="mt-3 text-xs text-[#1F2230]/70">Everything is worked out on this page; nothing you type is sent anywhere.</p>
       </section>
 
       <h2>How to use the numbers</h2>
@@ -98,9 +98,9 @@ function FoodCostTool() {
 function Out({ label, value, note, warn }: { label: string; value: string; note?: string | undefined; warn?: boolean }) {
   return (
     <div className={`rounded-xl border p-3 ${warn ? "border-[#a65a00]/50 bg-[#a65a00]/10" : "border-[#1F2230]/10"}`}>
-      <dt className="text-xs text-[#1F2230]/60">{label}</dt>
+      <dt className="text-xs text-[#1F2230]/70">{label}</dt>
       <dd className={`mt-0.5 text-xl font-extrabold tabular-nums ${warn ? "text-[#a65a00]" : ""}`}>{value}</dd>
-      {note ? <dd className="text-[11px] text-[#1F2230]/60">{note}</dd> : null}
+      {note ? <dd className="text-[11px] text-[#1F2230]/70">{note}</dd> : null}
     </div>
   );
 }

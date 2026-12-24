@@ -13,8 +13,8 @@ function BistroLayout() {
   return <div className="min-h-screen bg-background text-foreground">
     <header className="sticky top-0 z-30 border-b border-border bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3">
-        <Link to="/tab-bistro/{-$sub}" className="flex items-center gap-3" aria-label="TAB Bistro home">
-          {data?.branding.logo ? <img src={data.branding.logo} alt="TAB Bistro logo" width={48} height={48} className="size-12 object-contain" /> : null}
+        <Link to="/tab-bistro/{-$sub}" className="flex items-center gap-3">
+          {data?.branding.logo ? <img src={data.branding.logo} alt="" width={48} height={48} className="size-12 object-contain" /> : null}
           <span><span className="font-brand block text-2xl leading-none">TAB BISTRO</span><span className="text-xs text-muted-foreground">by XTSY™ · New Shillong</span></span>
         </Link>
         <nav aria-label="TAB Bistro" className="flex flex-wrap items-center gap-1 text-sm">

@@ -20,7 +20,7 @@ import {
   GUEST_STATUS_LABEL, PUBLIC_ORDER_TYPES, guestMenuItems, addToGuestCart, guestEntry, guestRequired, cleanMapLink, mapPinUrl, pinCoords, publicTypeFrom, withMapPin, orderTypeFor, type PublicOrderType, asMenuItem, guestLineFor, guestOrderPayload, guestSubtotal, pickupChoices, setGuestQty,
   type GuestCartLine, type GuestChannel, type GuestLine, type GuestStatus, type Storefront, guestWaitMessage } from "@/lib/guest-order-logic";
 import type { CartLine, MenuItem } from "@/lib/types";
-import menuCover from "@/assets/photography/bistro-menu.jpg";
+import menuCover from "@/assets/photography/bistro-menu-1536.webp";
 import { filterGuestMenu, guestChannel, type GuestDiet } from "@/lib/qr-ordering";
 import { Segmented } from "@/components/Segmented";
 import { Dropdown } from "@/components/Dropdown";

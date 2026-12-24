@@ -6,7 +6,7 @@ import { CalendarClock, CheckCircle2, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { bookingAvailability, bookingStatus, requestBooking } from "@/lib/reservations.functions";
 import { BOOKING_MAX_PARTY, bookingRequestError, bookingStatusText } from "@/lib/reservations";
-import cover from "@/assets/photography/bistro-menu.jpg";
+import cover from "@/assets/photography/bistro-menu-1536.webp";
 
 /**
  * Public table booking: a party, a time and contact details. Guests never see tables or whether

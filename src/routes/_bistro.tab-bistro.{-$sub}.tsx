@@ -3,7 +3,8 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { ArrowRight, MapPin, Gift, UtensilsCrossed } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { tabHead, tabWebsiteQuery } from '@/lib/tab-website';
-import cover from '@/assets/photography/bistro-menu.jpg';
+import cover from '@/assets/photography/bistro-menu-1536.webp';
+import coverSmall from '@/assets/photography/bistro-menu-828.webp';
 import { SILENT_PARAMS } from "@/lib/silent-route";
 
 export const Route = createFileRoute("/_bistro/tab-bistro/{-$sub}")({
@@ -15,7 +16,7 @@ function BistroHome() {
   const { data } = useSuspenseQuery(tabWebsiteQuery);
   return <main>
     <section className="relative isolate flex min-h-[440px] items-end overflow-hidden bg-sidebar text-sidebar-foreground md:min-h-[520px]">
-      <img src={data?.branding.cover || cover} alt="Indian dishes, fresh breads and drinks" className="absolute inset-0 -z-20 size-full object-cover" fetchPriority="high" />
+      <img src={data?.branding.cover || cover} srcSet={data?.branding.cover ? undefined : `${coverSmall} 828w, ${cover} 1536w`} sizes="100vw" alt="Indian dishes, fresh breads and drinks" className="absolute inset-0 -z-20 size-full object-cover" fetchPriority="high" />
       <div className="absolute inset-0 -z-10 bg-sidebar/55" />
       <div className="mx-auto w-full max-w-6xl px-5 py-12 md:py-16">
         <p className="mb-4 text-sm font-semibold uppercase">New Shillong · Meghalaya</p>
