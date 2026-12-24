@@ -5,6 +5,7 @@ import type { LandingPage as Landing } from "@/lib/landing-pages";
 import { PLAN_FIT_NAME, type PlanFit } from "@/lib/outlet-pages";
 import { PlanBuilder } from "./PlanBuilder";
 import { Faq } from "./SiteBlocks";
+import { PageExampleBlock, RelatedPages } from "./RelatedPages";
 import { SiteShell } from "./SiteChrome";
 import { ReferralOffer, ScreenGlimpses, ShareBar } from "./SpreadBlocks";
 
@@ -43,6 +44,7 @@ export function LandingPage({ page, plans }: { page: Landing & { plan?: PlanFit 
               </div>
             ))}
           </div>
+          <PageExampleBlock path={page.path} />
           <ScreenGlimpses path={page.path} />
           {page.facts?.length ? (
             <div className="rounded-2xl bg-[#1F2230] p-6 text-[#FAF7F2]">
@@ -60,13 +62,7 @@ export function LandingPage({ page, plans }: { page: Landing & { plan?: PlanFit 
           </div>
           <ReferralOffer />
           <ShareBar path={page.path} text={page.h1} />
-          <nav aria-label="Related" className="rounded-2xl bg-white p-5 text-sm">
-            <p className="font-bold">Related</p>
-            <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
-              {[["/restaurant-pos", "Restaurant POS: features, demos and plans"], ["/restaurant-management-software", "Restaurant management software"], ["/integration-free-restaurant-pos", "Integration-free restaurant POS"], ["/guides/best-restaurant-pos-india", "Best restaurant billing software in India: compared"], ["/guides/before-you-renew-your-pos", "Before you renew your POS: a checklist"], ["/compare/xtsy-pos-vs-petpooja", "XTSY POS vs Petpooja"], ["/compare/xtsy-pos-vs-zoho-pos", "XTSY POS vs Zoho POS"], ["/tools/food-cost-calculator", "Free food cost calculator"], ["/guides/gst-on-restaurant-bills", "GST on restaurant bills"]]
-                .map(([href, label]) => <li key={href}><a href={href} className="text-primary underline underline-offset-4">{label}</a></li>)}
-            </ul>
-          </nav>
+          <RelatedPages path={page.path} />
         </div>
       </section>
     </SiteShell>

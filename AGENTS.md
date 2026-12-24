@@ -959,3 +959,8 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 - Home page own-brand section label is "Sell your own Brand" (owner, 25 Dec 2026), replacing "Skip Swiggy and Zomato".
 - Website footer shows only the company name and admin@xtsy.one (owner, 25 Dec 2026): no registered address, CIN, phone or contact person.
 - Bing and other IndexNow engines: `public/9c74440ef634a1ebdf80793e309ad83e.txt` proves the site is ours (a public file, not a secret; keep it). To submit a changed page, open `https://www.bing.com/indexnow?url=<page>&key=9c74440ef634a1ebdf80793e309ad83e`.
+
+## Ranking work (owner, 25 Dec 2026)
+- The owner wants top rankings without a Google Business Profile or reviews: don't suggest either.
+- Each search phrase has one page. The home page H1 leads with the brand ("XTSY POS: …") so it doesn't compete with /restaurant-billing-software. Don't put another page's phrase back in it.
+- `landing-examples.ts` (worked example with checked sums + how a day runs) makes each keyword page its own; `related-pages.ts` is the one list of body links. A new keyword page needs an entry in both.

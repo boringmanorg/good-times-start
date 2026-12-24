@@ -270,7 +270,7 @@ export type CompetitorKey = keyof typeof COMPETITORS;
 
 /** Headline variants for paid-search ads landing on the home page (`/?kw=…`). The canonical stays "/". */
 export const HOME_HEADLINES = {
-  default: "Restaurant billing software for India, built for service.",
+  default: "XTSY POS: restaurant billing, built for service.",
   "billing-software": "Restaurant billing software for India.",
   "billing-app": "The restaurant billing app for counter, waiters and owner.",
   "cafe-pos": "Café POS and billing, built for a busy counter.",

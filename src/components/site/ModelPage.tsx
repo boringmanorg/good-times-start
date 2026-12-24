@@ -8,6 +8,7 @@ import { DemoTheatre } from "./DemoTheatre";
 import { DemoVideo } from "./DemoVideo";
 import { Faq } from "./SiteBlocks";
 import { ClosingCta, SiteSection, SiteShell, Ticker } from "./SiteChrome";
+import { RelatedPages } from "./RelatedPages";
 import { ReferralOffer, ShareBar } from "./SpreadBlocks";
 import { PlanBills, PlanComparison } from "./SitePlans";
 import { choosePlanMessage, whatsappLink, type Billing } from "@/lib/plans";
@@ -83,6 +84,8 @@ export function ModelPage({ model, plansByModel }: { model: SiteModel; plansByMo
       {model.status === "live" ? <SiteSection eyebrow="Spread the word" title="Know another outlet owner?"><div className="space-y-6"><ReferralOffer /><ShareBar text={`${model.name} by XTSY POS`} /></div></SiteSection> : null}
 
       <SiteSection eyebrow="Questions" title={`About ${model.name}`} tone="sand"><Faq items={model.faq} /></SiteSection>
+
+      {model.id === "restaurant_pos" ? <section className="px-4 py-12"><div className="mx-auto max-w-6xl"><RelatedPages path={model.path} /></div></section> : null}
 
       {/* No "other POS models" block (owner, 10 Dec 2026): the website is Restaurant POS only; the others are named once in the footer note. */}
       {model.status === "live" ? <ClosingCta title="Your next bill is waiting." text="Two plans: Basic for one outlet, Pro for every feature and several outlets. The XTSY team sets it up and you bill the same week." href="#plans" label="See the plans" /> : <ClosingCta title="Restaurant POS is live today." text="Running a restaurant, café or cloud kitchen? Restaurant POS is ready now." href="/restaurant-pos" label="See Restaurant POS" />}
