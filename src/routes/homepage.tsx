@@ -211,7 +211,7 @@ function HomePage() {
         </div>
       </SiteSection>
 
-      <SiteSection id="blogs" eyebrow="Blogs" title="Why restaurants skip Swiggy and Zomato" intro="News and blogs from other publishers, on commission, ads and guest data, and how restaurants sell direct.">
+      <SiteSection id="blogs" eyebrow="Blogs" title="Sell direct, keep your regulars" intro="Reading for restaurant owners: taking orders on your own name, bringing guests back, and what an app order costs.">
         <ul className="grid gap-4 md:grid-cols-3">{BLOG_PICKS.map((b) => <li key={b.url}><BlogCard blog={b} /></li>)}</ul>
         <a href="/blogs" className="mt-6 inline-flex min-h-11 items-center gap-2 font-bold text-primary">See all {BLOG_LINKS.length} articles <ArrowRight className="size-4" /></a>
       </SiteSection>
