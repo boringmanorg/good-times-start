@@ -157,7 +157,7 @@ function HomePage() {
         <a href="/restaurant-pos" className="mt-8 inline-flex items-center gap-1 font-extrabold text-primary hover:underline">See every Restaurant POS feature and demo<ArrowRight className="size-4" /></a>
       </SiteSection>
 
-      <SiteSection id="own-brand" eyebrow="Skip Swiggy and Zomato" title="Start your own restaurant brand" tone="ink" intro="A restaurant does not need a food app to make sales or to build a name: online delivery is about one rupee in nine of India’s food business. Restaurant POS is integration-free, and Pro gives you your own ordering, your own guest list and your own way to bring guests back.">
+      <SiteSection id="own-brand" eyebrow="Sell your own Brand" title="Start your own restaurant brand" tone="ink" intro="A restaurant does not need a food app to make sales or to build a name: online delivery is about one rupee in nine of India’s food business. Restaurant POS is integration-free, and Pro gives you your own ordering, your own guest list and your own way to bring guests back.">
         <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
           {OWN_BRAND.map(([t, d]) => (
             <div key={t} className="border-t border-[#FAF7F2]/20 pt-4"><p className="text-lg font-extrabold">{t}</p><p className="mt-1 text-sm text-[#FAF7F2]/75">{d}</p></div>

@@ -956,3 +956,4 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 ## Blogs replaces "What's live" (owner, 25 Dec 2026)
 - The "What's live" menu link, the home page status board and `STATUS` are gone; don't bring them back. The website still describes only what works today.
 - `/blogs` is "Sell direct. Rely less on Swiggy and Zomato" (`blog-links.ts`, tested: 25 or more, https, no rival POS maker). Owner, 25 Dec 2026: it must never give XTSY POS a bad name with buyers, many of whom use the apps. Lead with selling direct; no accusing or unverified headlines, no politicians; always keep the apps' side and the "A fair word on the food apps" note. Link, headline, source, date and one line of our own; never copy an article.
+- Home page own-brand section label is "Sell your own Brand" (owner, 25 Dec 2026), replacing "Skip Swiggy and Zomato".
