@@ -29,6 +29,7 @@ import {
   isMenuPayload,
   isOrderPayload,
   isSettingsPayload,
+  settingsForDevice,
   isTablePayload,
   outboxKey,
   pullStartFrom,
@@ -858,7 +859,7 @@ async function applyRemote(rows: RemoteRow[]): Promise<void> {
         switch (row.kind) {
           case "settings":
             if (!row.deleted && isSettingsPayload(payload))
-              await db.meta.put({ key: "restaurantSettings", value: JSON.stringify(payload) });
+              await db.meta.put({ key: "restaurantSettings", value: JSON.stringify(settingsForDevice(payload)) });
             break;
           case "menu":
             if (row.deleted) await db.menu.delete(id);

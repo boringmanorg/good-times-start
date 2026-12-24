@@ -25,6 +25,7 @@ import {
   legacyOrderUid,
   outboxKey,
   randomDeviceCode,
+  settingsForDevice,
   type RecordKind,
 } from "./sync-core";
 
@@ -393,11 +394,12 @@ export async function getSettings(): Promise<RestaurantSettings> {
   if (typeof raw !== "string" || !raw) return EMPTY_SETTINGS;
   try {
     const parsed: unknown = JSON.parse(raw);
-    return parsed &&
-      typeof parsed === "object" &&
-      typeof (parsed as RestaurantSettings).name === "string"
-      ? (parsed as RestaurantSettings)
-      : EMPTY_SETTINGS;
+    if (!parsed || typeof parsed !== "object" || typeof (parsed as RestaurantSettings).name !== "string") return EMPTY_SETTINGS;
+    const settings = settingsForDevice(parsed as RestaurantSettings);
+    if ("adminCode" in parsed || "adminPin" in parsed) {
+      try { await getDb().meta.put({ key: "restaurantSettings", value: JSON.stringify(settings) }); } catch { /* still return the scrubbed copy */ }
+    }
+    return settings;
   } catch {
     return EMPTY_SETTINGS;
   }
@@ -407,7 +409,7 @@ export async function getSettings(): Promise<RestaurantSettings> {
 export async function saveSettings(settings: RestaurantSettings, share = true): Promise<void> {
   await getDb().meta.put({
     key: "restaurantSettings",
-    value: JSON.stringify({ ...settings, updatedAt: Date.now() }),
+    value: JSON.stringify({ ...settingsForDevice(settings), updatedAt: Date.now() }),
   });
   if (share) await markDirty(["settings", SETTINGS_RECORD_ID]);
 }

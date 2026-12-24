@@ -11,7 +11,7 @@ export async function rememberCustomer(details: { name?: string; phone?: string 
   const existing = await db.customers.get(id);
   const name = details?.name?.trim();
   if (existing && (!name || name === existing.name)) return existing;
-  const customer: Customer = { ...(existing ?? { id, phone: id, createdAt: Date.now() }), ...(name ? { name } : {}) };
+  const customer: Customer = { ...(existing ?? { id, phone: id, createdAt: Date.now(), pointsApproved: false }), ...(name ? { name } : {}) };
   await db.customers.put(customer);
   await markDirty(["customer", id]);
   return customer;

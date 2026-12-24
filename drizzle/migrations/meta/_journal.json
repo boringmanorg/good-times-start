@@ -442,6 +442,20 @@
       "when": 1798019556740,
       "tag": "0062_selected_security_fixes_dec23",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1798134559041,
+      "tag": "0063_selected_security_fixes_dec24",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1798134602016,
+      "tag": "0064_selected_security_fixes_dec24_final",
+      "breakpoints": true
     }
   ]
 }

@@ -9,12 +9,21 @@ import {
   pullStartFrom,
   randomDeviceCode,
   sameLines,
+  settingsForDevice,
   toSharedPayload,
 } from "./sync-core";
-import type { CartLine } from "./types";
+import type { CartLine, RestaurantSettings } from "./types";
 
 const line = (itemId: string, qty: number, note?: string): CartLine => ({
   itemId, name: itemId, price: 100, qty, veg: true, gstRate: 5, station: "Main Course", ...(note ? { note } : {}),
+});
+
+describe("settings credential stripping", () => {
+  it("never keeps or uploads legacy admin credentials with operational settings", () => {
+    const settings = { name: "Outlet", loyaltyPct: 5, adminCode: { secret: "legacy" }, adminPin: { hash: "legacy" } } as unknown as RestaurantSettings;
+    expect(settingsForDevice(settings)).toEqual({ name: "Outlet", loyaltyPct: 5 });
+    expect(toSharedPayload("settings", settings)).toEqual({ name: "Outlet", loyaltyPct: 5 });
+  });
 });
 
 describe("sync core", () => {

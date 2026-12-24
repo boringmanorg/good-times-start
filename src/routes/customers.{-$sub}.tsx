@@ -94,6 +94,10 @@ function CustomerDetail({ customer, stats, orders, loyaltyOn, onClose }: { custo
     toast.success(value > 0 ? `${value} points added` : `${-value} points removed`);
     setPoints("");
   };
+  const approvePoints = async () => {
+    await updateCustomer({ ...customer, pointsApproved: true });
+    toast.success(`${customer.name || "Guest"} can now earn points on future bills`);
+  };
 
   return (
     <div className="min-h-0 min-w-0 flex-1 space-y-5 overflow-y-auto overflow-x-hidden overscroll-contain pr-1 [scrollbar-gutter:stable]">
@@ -117,6 +121,13 @@ function CustomerDetail({ customer, stats, orders, loyaltyOn, onClose }: { custo
       ) : null}
 
       <GuestSettings customer={customer} editable={isAdmin(user)} owner={user?.role === "owner"} />
+      {loyaltyOn && customer.pointsApproved === false ? (
+        <section aria-label="Points approval" className="rounded-xl border border-gold/60 bg-gold/10 p-3">
+          <h3 className="text-sm font-semibold text-warning">Points need admin approval</h3>
+          <p className="mt-1 text-xs text-muted-foreground">This guest was added at the counter. Visits and bills are saved, but their bills do not earn points yet.</p>
+          {admin ? <ConfirmButton id="approve-guest-points" onConfirm={approvePoints} className={buttonVariants({ variant: "outline", size: "sm" })} armedClassName="!bg-gold !text-gold-foreground" confirm="Tap again to allow">Allow points on future bills</ConfirmButton> : <p className="mt-2 text-xs">Ask the owner or a manager to approve this guest.</p>}
+        </section>
+      ) : null}
       <section aria-label="WhatsApp" className="space-y-3 rounded-xl border border-border p-3">
         <h3 className="flex items-center gap-1.5 text-sm font-semibold"><MessageCircle className="size-4 text-success" />WhatsApp</h3>
         <TestMessage customer={customer} lastBill={visits[0]} />

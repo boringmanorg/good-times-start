@@ -231,6 +231,12 @@ export function isSettingsPayload(value: unknown): value is RestaurantSettings {
   return isRecord(value) && isString(value["name"]);
 }
 
+/** Admin credentials live only in the protected cloud key store, never in a device's settings copy. */
+export function settingsForDevice(settings: RestaurantSettings): RestaurantSettings {
+  const { adminCode: _adminCode, adminPin: _adminPin, ...safe } = settings;
+  return safe;
+}
+
 /** Strip fields that only make sense on one device before uploading. */
 export function toSharedPayload(kind: RecordKind, record: unknown): Record<string, unknown> {
   if (!isRecord(record)) return {};
@@ -246,6 +252,10 @@ export function toSharedPayload(kind: RecordKind, record: unknown): Record<strin
   }
   if (kind === "inventory") {
     delete copy["synced"];
+  }
+  if (kind === "settings") {
+    delete copy["adminCode"];
+    delete copy["adminPin"];
   }
   // JSON round-trip drops undefined values and anything non-serialisable.
   return JSON.parse(JSON.stringify(copy)) as Record<string, unknown>;

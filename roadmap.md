@@ -1,10 +1,17 @@
 # POS expansion
 
+## Selected security fixes — 24 Dec 2026
+- [x] Counter-added guests need owner/manager approval before earning points on future bills; existing guests, balances and manual owner adjustments are unchanged. Cloud rules, local calculations and the guest-profile approval control are covered by isolated SQL and browser checks.
+- [x] Legacy admin credentials are stripped from Cloud settings and device caches while operational billing rules remain available offline. The settings finding was closed as not applicable; the loyalty finding was marked fixed. No other findings were changed.
+- [x] Cloud migrations 0063/0064 applied and verified; all 1,059 application tests and the isolated SQL suite pass. The matching live-outlet migration is ready in supabase/migrations/20261224090000_selected_security_fixes.sql.
+- [ ] The two removed-staff offline-access findings remain open: closing them requires an online re-check deadline, contrary to the owner's indefinite offline-device rule.
+- [ ] Confirm the live outlet database applies the 24 Dec migration after this change is pushed.
+
+
 ## Selected security fixes — 23 Dec 2026
 - [x] Fixed 11 of 13 selected grouped issues: bounded menu-option parsing, gift-card plan checks, owner-only terminal self-approval, owner-only standing guest discounts, live-plan guest order/booking access, order-bound admin approval for screenshot payments, private accounts-cache removal before non-admin access, and retired void-code revocation. No other findings changed or ignored.
 - [x] Migration 0062 applied to the Cloud copy and verified by policy/permission queries; isolated PostgreSQL checks passed without production writes. All 1,046 app tests pass; browser checks cover cashier approval, direct owner confirmation and off-plan guest-data denial; latest build is green.
 - [ ] Removed staff viewing an offline device remains open pending the owner's choice between indefinite offline access and a 24-hour online re-check.
-- [ ] Cashier-created loyalty points remain open pending the owner's decision on approval for new guests.
 - [ ] Apply the same migration to the separate live outlet database; this environment's migration tool targets only the Cloud copy.
 - [ ] Owner decision: terminal-waiting check-in remains every 8 seconds, or move it to the free-tier minimum of 20 seconds.
 

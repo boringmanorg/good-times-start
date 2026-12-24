@@ -377,6 +377,8 @@ export interface Customer {
   name?: string;
   /** Loyalty points balance comes from bills; this holds manual adjustments only. */
   pointsAdjustment?: number;
+  /** False until an owner/manager approves a counter-added guest for points. Missing = existing guest. */
+  pointsApproved?: boolean;
   /** Payments received against amounts the guest owed (bills paid as "Due"). */
   duesPaid?: { id: string; amount: number; mode: PaymentMode; at: number; by?: string }[];
   note?: string;

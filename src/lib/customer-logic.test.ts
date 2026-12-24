@@ -58,6 +58,18 @@ describe("customers", () => {
     expect(customerStats({ id: "9876543210" }, orders, 1).pointsEarned).toBe(10);
   });
 
+  it("keeps a new counter-added guest at zero until an admin approves points", () => {
+    const orders = Array.from({ length: 8 }, (_, i) => bill("9876543210", 1000, [{ mode: "cash", amount: 1000 }], { createdAt: i }));
+    expect(customerStats({ id: "9876543210", pointsApproved: false }, orders, 1)).toMatchObject({ visits: 8, pointsEarned: 0, points: 0 });
+    expect(customerStats({ id: "9876543210", pointsApproved: true }, orders, 1).pointsEarned).toBe(30);
+    expect(customerStats({ id: "9876543210", pointsApproved: false, pointsAdjustment: 7 }, orders, 1).points).toBe(7);
+  });
+
+  it("leaves existing guests' points treatment unchanged when no approval flag is stored", () => {
+    const orders = Array.from({ length: 6 }, (_, i) => bill("9876543210", 1000, [{ mode: "cash", amount: 1000 }], { createdAt: i }));
+    expect(customerStats({ id: "9876543210" }, orders, 1).pointsEarned).toBe(10);
+  });
+
   it("counts a manager-entered sale as a visit but never mints its points", () => {
     const orders = Array.from({ length: 7 }, (_, i) => bill("9876543210", 1000, [{ mode: "cash", amount: 1000 }], {
       createdAt: i,
