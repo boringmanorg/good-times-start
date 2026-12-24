@@ -182,7 +182,8 @@ function SiteFooter() {
         <div>
           <p className="font-brand text-3xl leading-none">XTSY POS</p>
           <p className="mt-2 font-bold text-primary">Bill. Serve. Repeat.</p>
-          <p className="mt-4 max-w-[34ch] text-muted-foreground">Made by XTSY Ventures Private Limited, Coimbatore, Tamil Nadu.</p>
+          <p className="mt-4 text-muted-foreground">XTSY Ventures Private Limited</p>
+          <p className="mt-1"><a href="mailto:admin@xtsy.one" className="font-semibold text-primary hover:underline">admin@xtsy.one</a></p>
         </div>
         <div>
           <p className="font-bold">Restaurant POS</p>
@@ -211,7 +212,6 @@ function SiteFooter() {
             <li><Link to="/tools/food-cost-calculator/{-$sub}" className="hover:text-foreground">Food cost calculator</Link></li>
             <li><Link to="/guides/gst-on-restaurant-bills/{-$sub}" className="hover:text-foreground">GST on restaurant bills</Link></li>
             <li><a href={RENEW_GUIDE_PATH} className="hover:text-foreground">Before you renew your POS</a></li>
-            <li><a href="mailto:admin@xtsy.one" className="hover:text-foreground">admin@xtsy.one</a></li>
             <li><Link to="/privacy/{-$sub}" className="hover:text-foreground">Privacy</Link></li>
             <li><Link to="/terms/{-$sub}" className="hover:text-foreground">Terms of service</Link></li>
             <li><Link to="/refunds/{-$sub}" className="hover:text-foreground">Refunds and cancellation</Link></li>
