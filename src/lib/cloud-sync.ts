@@ -43,6 +43,7 @@ import { clearHeldCopy, sendHeldCopies } from "@/lib/held-bills";
 import { readRememberedStaff } from "@/lib/staff-cache";
 import { repairedSettlementPayments } from "./payment-logic";
 import { computeTotals } from "./billing";
+import { PRIVATE_ACCOUNTS_CACHE } from "./private-local-data";
 
 // Backwards-compatible exports for existing sync consumers and tests. New shell code imports
 // these lightweight helpers from sync-status directly, without loading the sync engine.
@@ -836,6 +837,8 @@ async function applyRemote(rows: RemoteRow[]): Promise<void> {
       const heldBack = new Set((await readHeld()).map(([k, r]) => outboxKey(k, r)));
       for (const row of rows) {
         if (!isKind(row.kind)) continue;
+        const role = readRememberedStaff()?.role;
+        if ((row.kind === "ledger" || row.kind === "day_close") && role && role !== "owner" && role !== "manager") continue;
         const key = outboxKey(row.kind, row.record_id);
         // Local edits that haven't been pushed yet win; they'll be pushed against their recorded base version.
         // Records awaiting a staff conflict decision keep this device's copy on screen.
@@ -1051,6 +1054,43 @@ async function pull(restaurantId: string): Promise<void> {
 
 const HISTORY_RETRY_MS = 6 * 60 * 60_000;
 
+/** Refill only the private accounts removed on role change, including pre-fix devices. */
+async function restorePrivateAccounts(restaurantId: string): Promise<void> {
+  const role = readRememberedStaff()?.role;
+  if (role !== "owner" && role !== "manager") return;
+  const db = getDb();
+  const state = (await db.meta.get(PRIVATE_ACCOUNTS_CACHE))?.value;
+  if (state === "ready") return;
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error(NOT_SIGNED_IN_TO_CLOUD);
+  const { data: member, error: memberError } = await supabase.from("restaurant_members")
+    .select("role").eq("restaurant_id", restaurantId).eq("user_id", session.user.id).maybeSingle();
+  if (memberError) throw memberError;
+  if (member?.role !== "owner" && member?.role !== "manager") return;
+  for (const kind of ["ledger", "day_close"] as const) {
+    let after = "";
+    for (;;) {
+      const { data, error } = await supabase.from("restaurant_records")
+        .select(versionedServer === false ? "kind,record_id,payload,deleted,updated_at" : "kind,record_id,payload,deleted,updated_at,version")
+        .eq("restaurant_id", restaurantId).eq("kind", kind)
+        .gt("record_id", after).order("record_id", { ascending: true }).limit(PULL_PAGE);
+      if (error) throw error;
+      const rows = (data ?? []) as unknown as RemoteRow[];
+      // A role change while downloading invalidates this restoration, never its new marker.
+      const currentRole = readRememberedStaff()?.role;
+      if (currentRole !== "owner" && currentRole !== "manager") return;
+      if ((await db.meta.get(PRIVATE_ACCOUNTS_CACHE))?.value !== state) return;
+      if (!rows.length) break;
+      await applyRemote(rows);
+      after = rows[rows.length - 1]!.record_id;
+    }
+  }
+  await db.transaction("rw", db.meta, async () => {
+    if ((await db.meta.get(PRIVATE_ACCOUNTS_CACHE))?.value === state)
+      await db.meta.put({ key: PRIVATE_ACCOUNTS_CACHE, value: "ready" });
+  });
+}
+
 /**
  * Every login of a restaurant sees all its bills (owner, 23 Dec 2026). Until then staff logins
  * could not read older closed bills, and those sit behind the pull cursor, so a staff device
@@ -1171,6 +1211,7 @@ async function syncOnce(restaurantId: string): Promise<void> {
     pushError = error;
   }
   await pull(restaurantId);
+  await restorePrivateAccounts(restaurantId);
   await continueClosedBills(restaurantId);
   await healConflicts(restaurantId);
   await reportSyncHealth(restaurantId).catch(() => undefined);

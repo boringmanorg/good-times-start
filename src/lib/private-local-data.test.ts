@@ -4,12 +4,14 @@ const dbMock = vi.hoisted(() => ({
   keys: [] as string[],
   clearLedger: vi.fn(async () => undefined),
   clearDayCloses: vi.fn(async () => undefined),
+  putMeta: vi.fn(async (_entry: unknown) => undefined),
 }));
 vi.mock("./db", () => ({
   unsentKeys: async () => dbMock.keys,
   getDb: () => ({
     ledger: { clear: dbMock.clearLedger },
     dayCloses: { clear: dbMock.clearDayCloses },
+    meta: { get: async () => undefined, put: dbMock.putMeta },
     transaction: async (_mode: string, _tables: unknown[], work: () => Promise<void>) => work(),
   }),
 }));
@@ -20,6 +22,7 @@ beforeEach(() => {
   dbMock.keys = [];
   dbMock.clearLedger.mockClear();
   dbMock.clearDayCloses.mockClear();
+  dbMock.putMeta.mockClear();
 });
 
 describe("private accounts cache", () => {
@@ -27,12 +30,14 @@ describe("private accounts cache", () => {
     await preparePrivateCache("cashier");
     expect(dbMock.clearLedger).toHaveBeenCalledOnce();
     expect(dbMock.clearDayCloses).toHaveBeenCalledOnce();
+    expect(dbMock.putMeta).toHaveBeenCalledWith({ key: "privateAccountsCache:v1", value: 1 });
   });
 
   it("keeps an admin's working copy", async () => {
     await preparePrivateCache("owner");
     await preparePrivateCache("manager");
     expect(dbMock.clearLedger).not.toHaveBeenCalled();
+    expect(dbMock.putMeta).not.toHaveBeenCalled();
   });
 
   it("refuses the role change instead of deleting unsent accounts records", async () => {

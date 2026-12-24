@@ -1,6 +1,7 @@
 import { getDb, unsentKeys } from "./db";
 
 const PRIVATE_KINDS = new Set(["ledger", "day_close"]);
+export const PRIVATE_ACCOUNTS_CACHE = "privateAccountsCache:v1";
 
 export class PrivateCacheError extends Error {
   constructor(message: string) { super(message); this.name = "PrivateCacheError"; }
@@ -24,7 +25,9 @@ export async function preparePrivateCache(role: string | null | undefined): Prom
   const problem = privateCacheProblem(role, await unsentKeys());
   if (problem) throw new PrivateCacheError(problem);
   const db = getDb();
-  await db.transaction("rw", [db.ledger, db.dayCloses], async () => {
+  await db.transaction("rw", [db.ledger, db.dayCloses, db.meta], async () => {
     await Promise.all([db.ledger.clear(), db.dayCloses.clear()]);
+    const previous = (await db.meta.get(PRIVATE_ACCOUNTS_CACHE))?.value;
+    await db.meta.put({ key: PRIVATE_ACCOUNTS_CACHE, value: typeof previous === "number" ? previous + 1 : 1 });
   });
 }

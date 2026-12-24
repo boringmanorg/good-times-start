@@ -21,12 +21,14 @@ let server: typeof import("./fakes/fake-supabase");
 let db: typeof import("@/lib/db");
 let sync: typeof import("@/lib/cloud-sync");
 let stock: typeof import("@/lib/stock-actions");
+let rememberedRole: string | null = null;
 
 beforeAll(async () => {
   fake = await import("./fakes/fake-dexie");
   server = await import("./fakes/fake-supabase");
   mockModule("dexie", () => ({ default: fake.default }));
   mockModule("@/lib/supabase-app", () => ({ supabase: server.supabase }));
+  mockModule("@/lib/staff-cache", () => ({ readRememberedStaff: () => rememberedRole ? { role: rememberedRole } : null }));
   try { Object.defineProperty(globalThis.navigator, "onLine", { value: true, configurable: true }); } catch { /* already online */ }
   db = await import("@/lib/db");
   sync = await import("@/lib/cloud-sync");
@@ -34,6 +36,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
+  rememberedRole = null;
   fake.fakeDevices.reset();
   server.fakeServer.reset();
 });
@@ -62,6 +65,46 @@ async function addOrder(o: Order, kots: Omit<Kot, "orderId">[] = []) {
 }
 
 describe("multi-device sync", () => {
+  it("restores old private accounts after a staff login without rewinding billing sync", async () => {
+    const privacy = await import("@/lib/private-local-data");
+    const old = Date.parse("2026-09-01T00:00:00Z");
+    server.fakeServer.insertAt({ restaurant_id: R, kind: "ledger", record_id: "payment-1", deleted: false, payload: { id: "payment-1", type: "vendor_payment", supplierId: "vendor-1", amount: 700, mode: "upi", at: old, recordedAt: old, by: "Owner" } }, old);
+    server.fakeServer.insertAt({ restaurant_id: R, kind: "day_close", record_id: "close-1", deleted: false, payload: { id: "close-1", day: "2026-09-01", series: "POS", countedCash: 500 } }, old);
+    await on("shared", () => addOrder(order("latest-bill")));
+    await syncNow("shared");
+    const cursor = await on("shared", async () => (await db.getDb().meta.get("pullCursor"))?.value);
+    expect(await on("shared", () => db.getDb().ledger.count())).toBe(1);
+    await on("shared", () => privacy.preparePrivateCache("cashier"));
+    expect(await on("shared", () => db.getDb().ledger.count())).toBe(0);
+    rememberedRole = "cashier";
+    server.fakeServer.staffOnly.add("shared");
+    await syncNow("shared");
+    expect(await on("shared", () => db.getDb().ledger.count())).toBe(0);
+    expect(await on("shared", () => db.getDb().dayCloses.count())).toBe(0);
+    rememberedRole = "owner";
+    server.fakeServer.staffOnly.delete("shared");
+    await syncNow("shared");
+    expect(await on("shared", async () => (await db.getDb().ledger.get("payment-1"))?.amount)).toBe(700);
+    expect(await on("shared", () => db.getDb().dayCloses.count())).toBe(1);
+    expect(await on("shared", async () => (await db.getDb().meta.get("pullCursor"))?.value)).toBe(cursor);
+    const payloads = server.fakeServer.requests.payloadRows ?? 0;
+    await syncNow("shared");
+    expect(server.fakeServer.requests.payloadRows ?? 0).toBe(payloads);
+  });
+
+  it("repairs an already-cleared accounts cache and retries failed admin recovery", async () => {
+    const old = Date.parse("2026-09-01T00:00:00Z");
+    server.fakeServer.insertAt({ restaurant_id: R, kind: "ledger", record_id: "old-expense", deleted: false, payload: { id: "old-expense", type: "expense", amount: 300, mode: "cash", at: old } }, old);
+    await on("shared", () => db.getDb().meta.put({ key: "pullCursor", value: "2026-10-17T09:00:00.000Z" }));
+    rememberedRole = "manager";
+    server.fakeServer.offline = true;
+    await expect(syncNow("shared")).rejects.toBeTruthy();
+    expect(await on("shared", () => db.getDb().ledger.count())).toBe(0);
+    server.fakeServer.offline = false;
+    await syncNow("shared");
+    expect(await on("shared", async () => (await db.getDb().ledger.get("old-expense"))?.amount)).toBe(300);
+  });
+
   it("delivers a KOT sent at the counter to the kitchen screen, linked to the kitchen's copy of the bill", async () => {
     await on("counter", () => addOrder(order("o-0001"), [{ uid: "k-1", orderUid: "o-0001", billNo: "C1/26-27/0001", station: "Tandoor", kind: "order", lines: [{ name: "Naan", qty: 2 }], status: "new", createdAt: 1 }]));
     await syncNow("counter");
