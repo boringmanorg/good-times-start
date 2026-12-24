@@ -12,7 +12,7 @@ export function isPublicPath(pathname: string): boolean {
   return pathname === SITE_PATH || pathname.startsWith(`${SITE_PATH}/`)
     || MODEL_PAGE.test(pathname)
     || pathname === "/set-password"
-    || pathname === "/privacy" || pathname === "/terms" || pathname === "/refunds" || pathname === "/trust" || pathname === "/about"
+    || pathname === "/privacy" || pathname === "/terms" || pathname === "/refunds" || pathname === "/trust" || pathname === "/about" || pathname === "/blogs"
     || pathname === "/restaurant-billing-software" || pathname === "/restaurant-billing-app" || pathname === "/cafe-pos" || pathname === "/restaurant-management-software" || pathname === "/integration-free-restaurant-pos"
     || /^\/(guides|tools|compare|pos)\/[a-z0-9-]+$/.test(pathname)
     || pathname.startsWith("/order/") || pathname.startsWith("/book/")

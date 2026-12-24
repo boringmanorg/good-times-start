@@ -25,7 +25,7 @@ function About() {
       <h2>How we build it</h2>
       <ul>
         <li><strong>In service first.</strong> Each screen is used at TAB Bistro's counter before it is offered to another restaurant.</li>
-        <li><strong>Stated plainly.</strong> The website lists what is live today; anything being tested is labelled so.</li>
+        <li><strong>Stated plainly.</strong> The website describes only what works today.</li>
         <li><strong>Set up for you.</strong> The XTSY team prepares each outlet's menu, tables, logins and devices with the owner.</li>
       </ul>
 

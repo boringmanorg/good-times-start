@@ -952,3 +952,7 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 - Old Lovable Cloud database emptied on 23 Dec 2026 at the owner's request, after every row was matched in live (0 rows, 0 logins). Its tables remain; never treat it as data.
 
 - **No DPIIT claim on posbyxtsy.club** (owner, 25 Dec 2026): never say "DPIIT-recognised" or "recognised startup" on the website, in structured data, llms.txt or the share image (`no-dpiit-claim.test.ts`). Write "XTSY Ventures Private Limited, Coimbatore, Tamil Nadu". The share image names Restaurant POS only; bump its `?v=` when it is redrawn.
+
+## Blogs replaces "What's live" (owner, 25 Dec 2026)
+- The "What's live" menu link, the home page status board and `STATUS` are gone; don't bring them back. The website still describes only what works today.
+- `/blogs` links to outside articles on why restaurants skip Swiggy and Zomato (`blog-links.ts`, tested: 25 or more, https, no rival POS maker). Links, headline, source and date plus one line of our own; never copy an article. Say who claims what: many are allegations. Keep the "Before you decide" note. The home page shows three picks.

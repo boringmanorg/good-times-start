@@ -6,9 +6,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ArrowRight, Check } from "lucide-react";
 import { DemoVideo } from "@/components/site/DemoVideo";
 import { PlanBuilder } from "@/components/site/PlanBuilder";
-import { Faq, StatusBoard } from "@/components/site/SiteBlocks";
+import { BlogCard } from "@/components/site/BlogCard";
+import { Faq } from "@/components/site/SiteBlocks";
 import { ClosingCta, SiteSection, SiteShell, Ticker } from "@/components/site/SiteChrome";
 import { ReferralOffer, ShareBar } from "@/components/site/SpreadBlocks";
+import { BLOG_LINKS, BLOG_PICKS } from "@/lib/blog-links";
 import { PUBLIC_PLANS } from "@/lib/plans";
 import { STATIC_CATALOGUE, plansByModelFrom, priceRange, publicPlansFrom } from "@/lib/public-plans";
 import { SITE_DESCRIPTION, SITE_TITLE, faqFor } from "@/lib/site-content";
@@ -98,7 +100,7 @@ const STEPS = [
 const PROOF = [
   ["In daily service", "Restaurant POS runs every day at TAB Bistro by XTSY, from breakfast to the late-night close."],
   ["Proven at the counter", "Each screen is used in live service before it is offered to another restaurant."],
-  ["Stated plainly", "Live means in use today. Anything in pilot or in development is labelled as such."],
+  ["Stated plainly", "This website describes only what works today."],
 ] as const;
 
 function HomePage() {
@@ -209,8 +211,9 @@ function HomePage() {
         </div>
       </SiteSection>
 
-      <SiteSection id="status" eyebrow="Updated December 2026" title="What is live today" intro="Live means restaurants use it in service now. Nothing is offered before it works.">
-        <StatusBoard />
+      <SiteSection id="blogs" eyebrow="Blogs" title="Why restaurants skip Swiggy and Zomato" intro="News and blogs from other publishers, on commission, ads and guest data, and how restaurants sell direct.">
+        <ul className="grid gap-4 md:grid-cols-3">{BLOG_PICKS.map((b) => <li key={b.url}><BlogCard blog={b} /></li>)}</ul>
+        <a href="/blogs" className="mt-6 inline-flex min-h-11 items-center gap-2 font-bold text-primary">See all {BLOG_LINKS.length} articles <ArrowRight className="size-4" /></a>
       </SiteSection>
 
       <SiteSection eyebrow="Questions" title="Before you subscribe"><Faq items={faqFor(restaurant)} /></SiteSection>

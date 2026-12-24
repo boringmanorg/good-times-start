@@ -23,32 +23,6 @@ export const DEMOS: Demo[] = [
     text: "Sales by order type, the last 15 days and a forecast for how today will close." },
 ];
 
-/** Where XTSY POS stands today. Only what is built goes under "live". */
-export const STATUS: { live: string[]; testing: { name: string; note: string }[]; next: { name: string; note: string }[] } = {
-  live: [
-    "Restaurant POS: billing, KOTs, tables and rooms",
-    "Cash, UPI, card and split payments",
-    "Waiter Pro on Android phones and tablets",
-    "Guest QR ordering, with UPI checked by staff",
-    "Table bookings, loyalty, gift cards and feedback",
-    "Purchases, vendors and Pay later",
-    "Accounts: profit and loss, expenses, day book",
-    "Sales dashboard and today's forecast",
-    "Audit log and device control",
-    "Several outlets under one brand",
-    "Billing without internet",
-    "Billing on a phone or tablet, with bills sent on WhatsApp when there's no printer",
-    "Bar / Pub: liquor billed under state VAT, food under GST",
-    "Eight outlet models: restaurant, café, cloud kitchen, bar, and hotel or hostel with a restaurant or café",
-  ],
-  // Restaurant POS only (owner, 10 Dec 2026): the other models appear once, in the coming-up
-  // note above the footer (SiteChrome ComingUp), never here.
-  testing: [
-    { name: "Kitchen display screen", note: "Switched on by XTSY for restaurants that ask for it." },
-  ],
-  next: [],
-};
-
 /** Languages the XTSY team supports outlets in, on WhatsApp, phone and video (owner, 22 Dec 2026). One list for page, FAQ, llms.txt and schema. */
 export const SUPPORT_LANGUAGES: { code: string; name: string }[] = [{ code: "en", name: "English" }];
 /** "English", or "English, Hindi and Tamil" if more are added. */

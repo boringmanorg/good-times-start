@@ -13,7 +13,7 @@ const SITE_LINKS = [
   { href: "/restaurant-pos", label: "Restaurant POS" },
   { href: "/#plans", label: "Pricing" },
   { href: RENEW_GUIDE_PATH, label: "Switching POS?" },
-  { href: "/#status", label: "What\u2019s live" },
+  { href: "/blogs", label: "Blogs" },
 ];
 const NAV_LINKS = SITE_LINKS.slice(1);
 const GROUPS: PlanFit[] = ["basic", "pro"];

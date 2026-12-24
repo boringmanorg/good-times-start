@@ -1,6 +1,6 @@
 import { existsSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { DEMOS, STATUS, faqFor } from "./site-content";
+import { DEMOS, faqFor } from "./site-content";
 import { PUBLIC_FEATURES, PUBLIC_PLANS } from "./plans";
 import { homeToWebsite, marketingPath } from "./site-config";
 
@@ -19,9 +19,7 @@ describe("website content", () => {
       expect(statSync(mp4).size).toBeLessThan(2_000_000);
     }
   });
-  it("never lists Swiggy or Zomato on the website: Restaurant POS is in-house software", () => {
-    expect(STATUS.live.join(" ")).not.toMatch(/swiggy|zomato/i);
-    expect(STATUS.testing.map((t) => t.name).join(" ")).not.toMatch(/swiggy|zomato/i);
+  it("never sells a Swiggy or Zomato integration: Restaurant POS is in-house software", () => {
     expect(PUBLIC_FEATURES).toContain("accounting");
     expect(PUBLIC_FEATURES).not.toContain("aggregators");
   });
@@ -49,7 +47,7 @@ describe("no property names in public copy", () => {
   it("never names the pilot hostel or its location", async () => {
     const mod = await import("./site-content");
     const models = await import("./site-models");
-    const text = JSON.stringify([models.SITE_MODELS, mod.STATUS, mod.faqFor([]), mod.SITE_DESCRIPTION]);
+    const text = JSON.stringify([models.SITE_MODELS, mod.faqFor([]), mod.SITE_DESCRIPTION]);
     expect(text).not.toMatch(/Travellers Hostel|Experience by XTSY|Shillong|Meghalaya/i);
   });
 });

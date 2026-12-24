@@ -60,6 +60,7 @@ ${keyFacts()}
 ## Free tools and guides
 - [Food cost calculator](${origin}/tools/food-cost-calculator): dish cost, food cost % and suggested menu price
 - [GST on restaurant bills](${origin}/guides/gst-on-restaurant-bills): 5% vs 18%, specified premises, Swiggy/Zomato section 9(5), composition scheme
+- [Why restaurants skip Swiggy and Zomato](${origin}/blogs): links to outside news and blogs on commission, ads, guest data, the competition case and direct ordering
 
 ## Policies
 - [Privacy](${origin}/privacy)

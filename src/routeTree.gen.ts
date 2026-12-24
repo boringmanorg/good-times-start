@@ -20,6 +20,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AboutChar123SubChar125RouteImport } from './routes/about.{-$sub}'
 import { Route as AccountsChar123SubChar125RouteImport } from './routes/accounts.{-$sub}'
 import { Route as AuthChar123SubChar125RouteImport } from './routes/auth.{-$sub}'
+import { Route as BlogsChar123SubChar125RouteImport } from './routes/blogs.{-$sub}'
 import { Route as BookSlugRouteImport } from './routes/book.$slug'
 import { Route as BrandChar123SubChar125RouteImport } from './routes/brand.{-$sub}'
 import { Route as CafePosChar123SubChar125RouteImport } from './routes/cafe-pos.{-$sub}'
@@ -126,6 +127,11 @@ const AccountsChar123SubChar125Route =
 const AuthChar123SubChar125Route = AuthChar123SubChar125RouteImport.update({
   id: '/auth/{-$sub}',
   path: '/auth/{-$sub}',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogsChar123SubChar125Route = BlogsChar123SubChar125RouteImport.update({
+  id: '/blogs/{-$sub}',
+  path: '/blogs/{-$sub}',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BookSlugRoute = BookSlugRouteImport.update({
@@ -440,6 +446,7 @@ export interface FileRoutesByFullPath {
   '/about/{-$sub}': typeof AboutChar123SubChar125Route
   '/accounts/{-$sub}': typeof AccountsChar123SubChar125Route
   '/auth/{-$sub}': typeof AuthChar123SubChar125Route
+  '/blogs/{-$sub}': typeof BlogsChar123SubChar125Route
   '/book/$slug': typeof BookSlugRoute
   '/brand/{-$sub}': typeof BrandChar123SubChar125Route
   '/cafe-pos/{-$sub}': typeof CafePosChar123SubChar125Route
@@ -504,6 +511,7 @@ export interface FileRoutesByTo {
   '/about/{-$sub}': typeof AboutChar123SubChar125Route
   '/accounts/{-$sub}': typeof AccountsChar123SubChar125Route
   '/auth/{-$sub}': typeof AuthChar123SubChar125Route
+  '/blogs/{-$sub}': typeof BlogsChar123SubChar125Route
   '/book/$slug': typeof BookSlugRoute
   '/brand/{-$sub}': typeof BrandChar123SubChar125Route
   '/cafe-pos/{-$sub}': typeof CafePosChar123SubChar125Route
@@ -570,6 +578,7 @@ export interface FileRoutesById {
   '/about/{-$sub}': typeof AboutChar123SubChar125Route
   '/accounts/{-$sub}': typeof AccountsChar123SubChar125Route
   '/auth/{-$sub}': typeof AuthChar123SubChar125Route
+  '/blogs/{-$sub}': typeof BlogsChar123SubChar125Route
   '/book/$slug': typeof BookSlugRoute
   '/brand/{-$sub}': typeof BrandChar123SubChar125Route
   '/cafe-pos/{-$sub}': typeof CafePosChar123SubChar125Route
@@ -636,6 +645,7 @@ export interface FileRouteTypes {
     | '/about/{-$sub}'
     | '/accounts/{-$sub}'
     | '/auth/{-$sub}'
+    | '/blogs/{-$sub}'
     | '/book/$slug'
     | '/brand/{-$sub}'
     | '/cafe-pos/{-$sub}'
@@ -700,6 +710,7 @@ export interface FileRouteTypes {
     | '/about/{-$sub}'
     | '/accounts/{-$sub}'
     | '/auth/{-$sub}'
+    | '/blogs/{-$sub}'
     | '/book/$slug'
     | '/brand/{-$sub}'
     | '/cafe-pos/{-$sub}'
@@ -765,6 +776,7 @@ export interface FileRouteTypes {
     | '/about/{-$sub}'
     | '/accounts/{-$sub}'
     | '/auth/{-$sub}'
+    | '/blogs/{-$sub}'
     | '/book/$slug'
     | '/brand/{-$sub}'
     | '/cafe-pos/{-$sub}'
@@ -831,6 +843,7 @@ export interface RootRouteChildren {
   AboutChar123SubChar125Route: typeof AboutChar123SubChar125Route
   AccountsChar123SubChar125Route: typeof AccountsChar123SubChar125Route
   AuthChar123SubChar125Route: typeof AuthChar123SubChar125Route
+  BlogsChar123SubChar125Route: typeof BlogsChar123SubChar125Route
   BookSlugRoute: typeof BookSlugRoute
   BrandChar123SubChar125Route: typeof BrandChar123SubChar125Route
   CafePosChar123SubChar125Route: typeof CafePosChar123SubChar125Route
@@ -958,6 +971,13 @@ declare module '@tanstack/react-router' {
       path: '/auth/{-$sub}'
       fullPath: '/auth/{-$sub}'
       preLoaderRoute: typeof AuthChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blogs/{-$sub}': {
+      id: '/blogs/{-$sub}'
+      path: '/blogs/{-$sub}'
+      fullPath: '/blogs/{-$sub}'
+      preLoaderRoute: typeof BlogsChar123SubChar125RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/book/$slug': {
@@ -1359,6 +1379,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutChar123SubChar125Route: AboutChar123SubChar125Route,
   AccountsChar123SubChar125Route: AccountsChar123SubChar125Route,
   AuthChar123SubChar125Route: AuthChar123SubChar125Route,
+  BlogsChar123SubChar125Route: BlogsChar123SubChar125Route,
   BookSlugRoute: BookSlugRoute,
   BrandChar123SubChar125Route: BrandChar123SubChar125Route,
   CafePosChar123SubChar125Route: CafePosChar123SubChar125Route,
