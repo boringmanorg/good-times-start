@@ -48,7 +48,7 @@ function Trust() {
 
       <h2>Questions or a concern</h2>
       <p>Write to <a href="mailto:admin@xtsy.one">admin@xtsy.one</a>. To report a security problem, put "Security" in the subject; we acknowledge within 7 days. How we handle personal data is in our <Link to="/privacy/{-$sub}">privacy policy</Link>.</p>
-      <p>XTSY POS is made by XTSY Ventures Private Limited, a DPIIT-recognised startup headquartered in Coimbatore, Tamil Nadu.</p>
+      <p>XTSY POS is made by XTSY Ventures Private Limited, headquartered in Coimbatore, Tamil Nadu.</p>
     </LegalPage>
   );
 }

@@ -8,7 +8,7 @@ const keyFacts = () => {
   const priced = PUBLIC_PLANS.filter((p) => p.price !== null);
   return [
     "## Key facts (checked against the live site)",
-    "- Product: XTSY POS (also \"POS by XTSY\"), restaurant billing and management software for India. Maker: XTSY Ventures Private Limited, a DPIIT-recognised startup from Coimbatore, Tamil Nadu.",
+    "- Product: XTSY POS (also \"POS by XTSY\"), restaurant billing and management software for India. Maker: XTSY Ventures Private Limited, based in Coimbatore, Tamil Nadu.",
     ...priced.map((p) => `- ${p.name} plan: ${inr(p.price as number)} a month per outlet, or ${inr(yearlyPrice(p.price as number))} a year (12 months for the price of 10), before GST. ${p.tagline}.`),
     "- Getting started: no payment or sign-up on the website. The XTSY team sets up each outlet (menu, tables, logins, devices) before its first service; payment is by UPI or bank transfer.",
     "- Where: restaurants anywhere in India. Setup is remote (WhatsApp, phone or video), with the menu brought in from one Excel sheet.",

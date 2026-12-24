@@ -1,6 +1,6 @@
 /** Each listed page and the day its content last changed. Add a page here when it is published. */
 export const SITEMAP: { path: string; modified: string }[] = [
-  { path: "/", modified: "2026-12-22" },
+  { path: "/", modified: "2026-12-25" },
   { path: "/restaurant-pos", modified: "2026-12-10" },
   { path: "/integration-free-restaurant-pos", modified: "2026-12-11" },
   { path: "/restaurant-management-software", modified: "2026-12-11" },
@@ -25,11 +25,11 @@ export const SITEMAP: { path: string; modified: string }[] = [
   { path: "/pos/multi-outlet", modified: "2026-12-11" },
   { path: "/tools/food-cost-calculator", modified: "2026-12-10" },
   { path: "/guides/gst-on-restaurant-bills", modified: "2026-12-10" },
-  { path: "/about", modified: "2026-12-10" },
+  { path: "/about", modified: "2026-12-25" },
   { path: "/privacy", modified: "2026-12-22" },
   { path: "/terms", modified: "2026-11-26" },
   { path: "/refunds", modified: "2026-11-26" },
-  { path: "/trust", modified: "2026-12-22" },
+  { path: "/trust", modified: "2026-12-25" },
   { path: "/tab-bistro", modified: "2026-11-26" },
   { path: "/tab-bistro/menu", modified: "2026-12-22" },
   { path: "/tab-bistro/visit", modified: "2026-11-26" },

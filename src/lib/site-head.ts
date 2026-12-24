@@ -24,7 +24,7 @@ export function modelHead(model: SiteModel, plans: PublicPlan[]) {
       { property: "og:description", content: model.seo.description },
       { property: "og:type", content: "website" },
       { property: "og:url", content: url },
-      { property: "og:image", content: `${APP_ORIGIN}/og-xtsy-pos.png` },
+      { property: "og:image", content: `${APP_ORIGIN}/og-xtsy-pos.png?v=2` },
       { property: "og:site_name", content: "XTSY POS" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "theme-color", content: "#1F2230" },
@@ -39,7 +39,7 @@ export function pageHead(o: { path: string; title: string; description: string; 
   const url = `${APP_ORIGIN}${o.path}`;
   const page = webPageNode({ path: o.path, title: o.title, description: o.description, modified: o.modified, type: o.type === "AboutPage" ? "AboutPage" : "WebPage", aboutSoftware: o.type !== "AboutPage" });
   const main: Record<string, unknown> | null = o.type === "Article"
-    ? { "@type": "Article", "@id": `${url}#article`, headline: o.title, description: o.description, url, mainEntityOfPage: { "@id": `${url}#webpage` }, dateModified: o.modified, author: AUTHOR, publisher: { "@id": ORG_ID }, image: `${APP_ORIGIN}/og-xtsy-pos.png`, inLanguage: "en-IN" }
+    ? { "@type": "Article", "@id": `${url}#article`, headline: o.title, description: o.description, url, mainEntityOfPage: { "@id": `${url}#webpage` }, dateModified: o.modified, author: AUTHOR, publisher: { "@id": ORG_ID }, image: `${APP_ORIGIN}/og-xtsy-pos.png?v=2`, inLanguage: "en-IN" }
     : o.type === "WebApplication"
       ? { "@type": "WebApplication", name: o.title, description: o.description, url, applicationCategory: "BusinessApplication", operatingSystem: "Any", isAccessibleForFree: true, offers: { "@type": "Offer", price: 0, priceCurrency: "INR" }, publisher: { "@id": ORG_ID } }
       : null;
@@ -53,7 +53,7 @@ export function pageHead(o: { path: string; title: string; description: string; 
       { property: "og:description", content: o.description },
       { property: "og:type", content: o.type === "Article" ? "article" : "website" },
       { property: "og:url", content: url },
-      { property: "og:image", content: `${APP_ORIGIN}/og-xtsy-pos.png` },
+      { property: "og:image", content: `${APP_ORIGIN}/og-xtsy-pos.png?v=2` },
       { property: "og:site_name", content: "XTSY POS" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -79,7 +79,7 @@ export function legalHead(path: string, title: string, description: string) {
       { title }, { name: "description", content: description }, { name: "robots", content: "index, follow" },
       { property: "og:title", content: title }, { property: "og:description", content: description },
       { property: "og:type", content: "website" }, { property: "og:url", content: url },
-      { property: "og:image", content: `${APP_ORIGIN}/og-xtsy-pos.png` }, { property: "og:site_name", content: "XTSY POS" },
+      { property: "og:image", content: `${APP_ORIGIN}/og-xtsy-pos.png?v=2` }, { property: "og:site_name", content: "XTSY POS" },
     ],
     links: [{ rel: "canonical", href: url }],
     scripts: [{ type: "application/ld+json", children: graph(organizationNode(), websiteNode(), webPageNode({ path, title, description, modified: lastModified(path), aboutSoftware: false }), breadcrumbNode(path, title)) }],

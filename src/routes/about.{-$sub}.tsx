@@ -6,7 +6,7 @@ import { SILENT_PARAMS } from "@/lib/silent-route";
 /* About XTSY POS (SEO/AEO plan): who makes it, where it runs, how to reach the team. Only facts the owner has stated. */
 export const Route = createFileRoute("/about/{-$sub}")({
   params: SILENT_PARAMS,
-  head: () => pageHead({ path: "/about", title: "About XTSY POS: restaurant billing built inside a restaurant", description: "XTSY POS is made by XTSY Ventures Private Limited, a DPIIT-recognised startup from Coimbatore, and runs every day at TAB Bistro by XTSY in New Shillong.", type: "AboutPage", modified: "2026-12-10" }),
+  head: () => pageHead({ path: "/about", title: "About XTSY POS: restaurant billing built inside a restaurant", description: "XTSY POS is made by XTSY Ventures Private Limited, Coimbatore, and runs every day at TAB Bistro by XTSY in New Shillong.", type: "AboutPage", modified: "2026-12-10" }),
   component: About,
 });
 
@@ -16,7 +16,7 @@ function About() {
       eyebrow="About"
       title="About XTSY POS"
       checked="10 December 2026"
-      answer={<>XTSY POS is restaurant billing software made by <strong>XTSY Ventures Private Limited</strong>, a DPIIT-recognised startup headquartered in Coimbatore, Tamil Nadu. It was built inside a working restaurant, <strong>TAB Bistro by XTSY</strong> in New Shillong, Meghalaya, where it runs every service.</>}
+      answer={<>XTSY POS is restaurant billing software made by <strong>XTSY Ventures Private Limited</strong>, headquartered in Coimbatore, Tamil Nadu. It was built inside a working restaurant, <strong>TAB Bistro by XTSY</strong> in New Shillong, Meghalaya, where it runs every service.</>}
       related={[{ href: "/restaurant-pos", label: "Restaurant POS: features, demos and plans" }, { href: "/guides/gst-on-restaurant-bills", label: "Guide: GST on restaurant bills" }, { href: "/tools/food-cost-calculator", label: "Free food cost calculator" }]}
     >
       <h2>What we make</h2>

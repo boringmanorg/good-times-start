@@ -12,7 +12,7 @@ export const ORG_ID = "https://xtsy.one/#organization";
 export const SITE_ID = `${APP_ORIGIN}/#website`;
 export const SOFTWARE_ID = `${APP_ORIGIN}/#software`;
 const LOGO = `${APP_ORIGIN}/brand/xtsy-logo.png`;
-const SHARE_IMAGE = `${APP_ORIGIN}/og-xtsy-pos.png`;
+const SHARE_IMAGE = `${APP_ORIGIN}/og-xtsy-pos.png?v=2`;
 
 /** The company. Only public, already-published facts (website footer, policy pages, WhatsApp link). */
 export function organizationNode() {
@@ -20,7 +20,7 @@ export function organizationNode() {
     "@type": "Organization", "@id": ORG_ID,
     name: "XTSY Ventures Private Limited", alternateName: "XTSY", url: "https://xtsy.one",
     logo: { "@type": "ImageObject", url: LOGO },
-    description: "DPIIT-recognised startup from Coimbatore, Tamil Nadu, that makes XTSY POS, restaurant billing and management software for India.",
+    description: "Company based in Coimbatore, Tamil Nadu, that makes XTSY POS, restaurant billing and management software for India.",
     address: { "@type": "PostalAddress", addressLocality: "Coimbatore", addressRegion: "Tamil Nadu", addressCountry: "IN" },
     email: "admin@xtsy.one",
     areaServed: { "@type": "Country", name: "India" },

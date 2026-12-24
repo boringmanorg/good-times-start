@@ -45,7 +45,7 @@ export const Route = createFileRoute("/homepage")({
         { property: "og:description", content: SITE_DESCRIPTION },
         { property: "og:type", content: "website" },
         { property: "og:url", content: url },
-        { property: "og:image", content: `${url.replace(/\/$/, "")}/og-xtsy-pos.png` },
+        { property: "og:image", content: `${url.replace(/\/$/, "")}/og-xtsy-pos.png?v=2` },
         { property: "og:site_name", content: "XTSY POS" },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "theme-color", content: "#1F2230" },
