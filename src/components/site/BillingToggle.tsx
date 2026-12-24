@@ -13,7 +13,7 @@ export function BillingToggle({ value, onChange, dark }: { value: Billing; onCha
             className={cn("flex items-center gap-1.5 rounded-full px-3.5 py-1.5 transition-colors",
               on ? (dark ? "bg-[#FAF7F2] text-[#1F2230]" : "bg-[#1F2230] text-white") : dark ? "text-[#FAF7F2]/80 hover:text-[#FAF7F2]" : "text-[#1F2230]/70 hover:text-[#1F2230]")}>
             {o.label}
-            {o.note ? <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] font-extrabold", on ? "bg-[#A12444] text-white" : dark ? "bg-[#E8B4C0]/20 text-[#E8B4C0]" : "bg-[#A12444]/10 text-[#A12444]")}>{o.note}</span> : null}
+            {o.note ? <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] font-extrabold", on ? "bg-[#A12444] text-white" : dark ? "bg-[#1F2230] text-[#E8B4C0]" : "bg-[#A12444]/10 text-[#A12444]")}>{o.note}</span> : null}
           </button>
         );
       })}

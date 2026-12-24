@@ -25,13 +25,13 @@ export function ShareBar({ path, text }: { path?: string; text: string }) {
   const btn =
     "inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-bold ring-1 ring-[#1F2230]/15 hover:bg-white";
   return (
-    <div className="flex flex-wrap items-center gap-2" aria-label="Share this page">
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Share this page">
       <span className="mr-1 text-sm font-bold">Share with a restaurant owner:</span>
       <a
         href={links.whatsapp}
         target="_blank"
         rel="noopener noreferrer"
-        className={`${btn} bg-[#128c4a] text-white ring-0 hover:bg-[#0f7a40]`}
+        className={`${btn} bg-[#0f7a40] text-white ring-0 hover:bg-[#0c6635]`}
       >
         <MessageCircle className="size-4" />
         WhatsApp

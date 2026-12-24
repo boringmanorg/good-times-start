@@ -16,7 +16,7 @@ function Terms() {
       <p>These terms are an agreement between XTSY Ventures Private Limited ("XTSY", "we") and the business that subscribes to XTSY POS ("the restaurant", "you"). Using XTSY POS means you accept them.</p>
 
       <h2>The service</h2>
-      <p>XTSY POS is software for billing, kitchen tickets, guest ordering, purchases, accounts and reports. What each plan includes is listed on our <Link to="/" hash="pricing">pricing</Link>. Features marked as being tested or coming next are not part of any plan until they are live.</p>
+      <p>XTSY POS is software for billing, kitchen tickets, guest ordering, purchases, accounts and reports. What each plan includes is listed on our <Link to="/" hash="plans">pricing</Link>. Features marked as being tested or coming next are not part of any plan until they are live.</p>
 
       <h2>Accounts and logins</h2>
       <ul>

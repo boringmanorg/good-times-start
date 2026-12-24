@@ -139,7 +139,7 @@ function ModelMenu() {
 export function Ticker({ words }: { words: string[] }) {
   const line = words.join("  ·  ");
   return (
-    <div className="overflow-hidden border-y border-[#1F2230]/10 bg-[#F1EBE1] py-3 text-sm font-bold" aria-label={words.join(", ")}>
+    <div className="overflow-hidden border-y border-[#1F2230]/10 bg-[#F1EBE1] py-3 text-sm font-bold" role="img" aria-label={words.join(", ")}>
       <div className="xt-ticker flex w-max gap-8 whitespace-nowrap motion-reduce:animate-none" aria-hidden="true" data-nosnippet="">
         <span>{line}  ·</span><span>{line}  ·</span>
       </div>

@@ -185,7 +185,7 @@ export const OUTLET_PAGES: (LandingPage & { plan: PlanFit })[] = [
     eyebrow: "POS for hostels with a café",
     h1: "Café POS for hostels with an in-house café",
     title: "Café POS for hostels with an in-house café | XTSY POS",
-    description: "Run a hostel's café on XTSY POS: guests order from the room QR or at the counter, room bills, KOTs and the café's own sales and stock. Pro plan. Works offline.",
+    description: "Run a hostel's café on XTSY POS: orders from the room QR or the counter, room bills, KOTs and the café's own sales and stock. Works offline.",
     answer: "XTSY POS runs the café inside a hostel. Guests order from a QR code in their room or at the counter, the order reaches the kitchen as a KOT, and room orders go on the room's running bill, settled at the counter. The café keeps its own sales, purchases and stock. It runs the café only, alongside your own front-desk software.",
     sections: [
       { h2: "How guests order", body: [

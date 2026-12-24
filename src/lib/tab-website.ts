@@ -45,6 +45,7 @@ export function tabHead(title: string, description: string, path: string) {
   return { meta: [{ title }, { name: 'description', content: description },
     { property: 'og:title', content: title }, { property: 'og:description', content: description },
     { property: 'og:type', content: 'website' }, { property: 'og:url', content: url }, { property: 'og:site_name', content: 'TAB Bistro by XTSY' },
+    { property: 'og:image', content: `${APP_ORIGIN}/og-tab-bistro.jpg` }, { property: 'og:image:width', content: '1200' }, { property: 'og:image:height', content: '630' }, { property: 'og:image:alt', content: 'TAB Bistro by XTSY, New Shillong' },
     { name: 'twitter:card', content: 'summary_large_image' }], links: [{ rel: 'canonical', href: url }],
     scripts: restaurant ? [{ type: 'application/ld+json', children: JSON.stringify({ '@context': 'https://schema.org', ...restaurant }) }] : [] };
 }

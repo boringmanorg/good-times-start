@@ -12,7 +12,7 @@ export const Route = createFileRoute("/privacy/{-$sub}")({
 
 function Privacy() {
   return (
-    <LegalPage title="Privacy policy" updated="22 December 2026">
+    <LegalPage title="Privacy policy" updated="25 December 2026">
       <p>XTSY POS is billing software made by XTSY Ventures Private Limited ("XTSY", "we"). This page explains what we collect, why, who can see it, and what you can ask us to do with it. It covers this website, the XTSY POS apps (POS Billdesk, POS Manager and Waiter Pro) and the guest ordering and booking pages restaurants share through QR codes.</p>
 
       <h2>Who is responsible for what</h2>
@@ -56,13 +56,13 @@ function Privacy() {
       <p>Consent rules differ by country; please check the requirements where your visitors are with someone who knows those rules.</p>
 
       <h2>How long we keep it</h2>
-      <p>We keep a restaurant's records while its account is open, and for as long as the law asks businesses to keep billing and tax records after that. A restaurant can ask us to delete its account and records; a guest can ask the restaurant, or us, to delete their details. Lovable keeps detailed visitor analytics for 90 days and daily summaries for one year. Retention of Google Analytics data is controlled in the Google Analytics property settings.</p>
+      <p>We keep a restaurant's records while its account is open, and for as long as the law asks businesses to keep billing and tax records after that. A restaurant can ask us to delete its account and records; a guest can ask the restaurant, or us, to delete their details. Deleted details drop out of our nightly backups within 14 days. Lovable keeps detailed visitor analytics for 90 days and daily summaries for one year. Retention of Google Analytics data is controlled in the Google Analytics property settings.</p>
 
       <h2>Your choices</h2>
       <p>You can ask to see, correct or delete personal data we hold about you, or withdraw consent you gave (for example, to WhatsApp offers). Write to <a href="mailto:admin@xtsy.one">admin@xtsy.one</a>. If your request is about a restaurant's guest list, we will pass it to that restaurant and help it act on it.</p>
 
       <h2>Complaints</h2>
-      <p>Send any complaint about how your data is handled to our grievance officer at <a href="mailto:admin@xtsy.one">admin@xtsy.one</a>. We acknowledge complaints within 7 days and aim to resolve them within 30 days.</p>
+      <p>Send any complaint about how your data is handled to <a href="mailto:admin@xtsy.one">admin@xtsy.one</a>. We acknowledge complaints within 7 days and aim to resolve them within 30 days.</p>
 
       <h2>Changes</h2>
       <p>When we change this policy we update the date at the top of this page. Significant changes are also told to restaurant owners directly.</p>
