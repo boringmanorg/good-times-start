@@ -1,5 +1,11 @@
 # POS expansion
 
+## Selected security fixes — 26 Dec 2026
+- [x] Prevent finished QR orders reopening; restrict staff team reads; hide deleted guest records while syncing digest-only deletions; reject invitations whose issuer was removed, demoted or disabled.
+- [x] Apply and verify the four safeguards on the scanned Cloud copy; isolated database checks and deletion/three-terminal regression tests pass.
+- [ ] Owner decision: prevent owners from manually adjusting loyalty points on their own mobile number; existing owner adjustments remain unchanged until approved.
+- [ ] Verify the separate live outlet database applies 20261226090000_selected_security_fixes.sql after push; no live database deployment connection is available here.
+
 ## Selected security fixes — 24 Dec 2026
 - [x] Counter-added guests need owner/manager approval before earning points on future bills; existing guests, balances and manual owner adjustments are unchanged. Cloud rules, local calculations and the guest-profile approval control are covered by isolated SQL and browser checks.
 - [x] Legacy admin credentials are stripped from Cloud settings and device caches while operational billing rules remain available offline. The settings finding was closed as not applicable; the loyalty finding was marked fixed. No other findings were changed.

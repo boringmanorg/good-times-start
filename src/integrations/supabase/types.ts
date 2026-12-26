@@ -1728,6 +1728,13 @@ export type Database = {
         }
         Returns: string
       }
+      deleted_guest_keys: {
+        Args: { _offset?: number; _restaurant: string; _since?: string }
+        Returns: {
+          key_hash: string
+          updated_at: string
+        }[]
+      }
       enqueue_counter_print: {
         Args: {
           _id: string

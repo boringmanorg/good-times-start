@@ -44,6 +44,7 @@ import { readRememberedStaff } from "@/lib/staff-cache";
 import { repairedSettlementPayments } from "./payment-logic";
 import { computeTotals } from "./billing";
 import { PRIVATE_ACCOUNTS_CACHE } from "./private-local-data";
+import { syncDeletedGuests } from "./deleted-guests";
 
 // Backwards-compatible exports for existing sync consumers and tests. New shell code imports
 // these lightweight helpers from sync-status directly, without loading the sync engine.
@@ -966,6 +967,7 @@ const seenKey = (r: { kind: string; record_id: string; updated_at: string }) => 
 
 async function pull(restaurantId: string): Promise<void> {
   const db = getDb();
+  await syncDeletedGuests(restaurantId);
   const stored = (await db.meta.get("pullCursor"))?.value;
   const cursor = typeof stored === "string" && stored ? stored : null;
   const storedSeen = (await db.meta.get(PULL_SEEN))?.value;

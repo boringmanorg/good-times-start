@@ -58,8 +58,11 @@ export async function acceptGuestOrder(guest: GuestOrder, staffName: string, sea
   try {
     return await openBillFor(guest, seatAt, roomChoice);
   } catch (failure) {
-    // Hand the order back so this or another counter can accept it again.
-    await supabase.from("guest_orders").update({ status: "new", handled_by: "" }).eq("id", guest.id);
+    // Never release a claim once tickets are durable, even if a later optional step failed.
+    // A finished or linked order can never be reopened by this cleanup.
+    const saved = await getDb().kots.where("submissionId").equals(guest.id).count();
+    if (!saved) await supabase.from("guest_orders").update({ status: "new", handled_by: "" })
+      .eq("id", guest.id).eq("status", "accepted").is("order_uid", null);
     throw failure;
   }
 }
