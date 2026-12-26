@@ -7,7 +7,7 @@ CREATE TYPE public.restaurant_role AS ENUM ('owner','manager','cashier','captain
 CREATE TABLE restaurants(id uuid PRIMARY KEY, account_id uuid);
 CREATE TABLE restaurant_members(restaurant_id uuid, user_id uuid, role restaurant_role);
 CREATE TABLE restaurant_records(restaurant_id uuid, kind text, record_id text, payload jsonb, deleted boolean DEFAULT false, updated_at timestamptz DEFAULT now(), PRIMARY KEY(restaurant_id,kind,record_id));
-CREATE TABLE staff_logins(login text PRIMARY KEY, whatsapp text NOT NULL DEFAULT '', role restaurant_role NOT NULL, restaurant_id uuid);
+CREATE TABLE staff_logins(login text PRIMARY KEY, whatsapp text NOT NULL DEFAULT '', role restaurant_role NOT NULL, restaurant_id uuid, user_id uuid);
 CREATE TABLE settle_approvals(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), restaurant_id uuid NOT NULL, user_id uuid NOT NULL, bill_key text, created_at timestamptz NOT NULL DEFAULT now(), purpose text NOT NULL DEFAULT 'settle');
 CREATE TABLE terminals(restaurant_id uuid NOT NULL, device_id text NOT NULL, series text NOT NULL DEFAULT '', description text NOT NULL DEFAULT '',
   app text NOT NULL DEFAULT '', device_kind text NOT NULL DEFAULT '', login_email text NOT NULL DEFAULT '', user_id uuid, status text NOT NULL DEFAULT 'active',
@@ -34,6 +34,7 @@ END $$;
 \ir ../../docs/migrations/2026-12-08-loyalty-manager-redemption-guard.sql
 \ir ../../docs/migrations/2026-12-09-terminal-claims-and-points-approval.sql
 \ir ../../docs/migrations/2026-12-24-selected-security-fixes.sql
+\ir ../../docs/migrations/2026-12-26-owner-self-points.sql
 DROP TRIGGER IF EXISTS guard_customer_points_adjustment ON restaurant_records;
 CREATE TRIGGER guard_customer_points_adjustment BEFORE INSERT OR UPDATE ON restaurant_records FOR EACH ROW EXECUTE FUNCTION guard_customer_points_adjustment();
 GRANT USAGE ON SCHEMA public,auth TO authenticated;
@@ -55,7 +56,7 @@ CREATE FUNCTION expect(ok boolean, what text) RETURNS void LANGUAGE plpgsql AS $
 \set CAPTAIN '''55555555-5555-5555-5555-555555555555'''
 INSERT INTO restaurants VALUES (:R,'11111111-1111-1111-1111-111111111111');
 INSERT INTO restaurant_members VALUES (:R,:OWNER,'owner'),(:R,:CASHIER,'cashier'),(:R,:CASHIER2,'cashier'),(:R,:CAPTAIN,'captain');
-INSERT INTO staff_logins VALUES ('billdesk','+91 90000 11111','cashier',:R),('admin','9000022222','owner',:R);
+INSERT INTO staff_logins VALUES ('billdesk','+91 90000 11111','cashier',:R,:CASHIER),('admin','9000022222','owner',:R,:OWNER);
 INSERT INTO restaurant_records(restaurant_id,kind,record_id,payload) VALUES
 (:R,'settings','settings','{"loyaltyPct":10}'),
 (:R,'customer','9876543210','{"id":"9876543210","phone":"9876543210","pointsAdjustment":0}'),
@@ -171,4 +172,29 @@ SELECT expect(loyalty_balance(:R,'6666666666','') = 12, 'manual points remain us
 INSERT INTO restaurant_records VALUES (:R,'settings','settings','{"name":"Outlet","loyaltyPct":10,"adminCode":{"secret":"legacy"},"adminPin":{"hash":"legacy"}}',false,now())
 ON CONFLICT (restaurant_id,kind,record_id) DO UPDATE SET payload=EXCLUDED.payload;
 SELECT expect((SELECT NOT payload ? 'adminCode' AND NOT payload ? 'adminPin' AND payload->>'loyaltyPct' = '10' FROM restaurant_records WHERE kind='settings'), 'settings keep operations but strip old admin credentials');
-SELECT 'ALL TERMINAL, POINTS, GUEST APPROVAL AND SETTINGS CHECKS PASSED' AS result;
+
+----------------------------------------------------------------- owner self-adjustment
+\set OTHEROWNER '''77777777-7777-7777-7777-777777777777'''
+INSERT INTO restaurant_members VALUES (:R,:OTHEROWNER,'owner');
+INSERT INTO staff_logins VALUES ('owner2','9333344444','owner',:R,:OTHEROWNER);
+SELECT set_config('test.user','',false); -- Seed existing balances as maintenance, not as an owner self-adjustment.
+INSERT INTO restaurant_records(restaurant_id,kind,record_id,payload) VALUES
+(:R,'customer','9000022222','{"id":"9000022222","phone":"9000022222","pointsAdjustment":10}'),
+(:R,'customer','9000033333','{"id":"9000033333","phone":"9000033333","pointsAdjustment":0}');
+SELECT set_config('test.user',:OWNER,false);
+UPDATE restaurant_records SET payload = payload || '{"pointsAdjustment":60,"name":"Owner"}'::jsonb WHERE kind='customer' AND record_id='9000022222';
+SELECT expect((SELECT payload->>'pointsAdjustment' = '10' AND payload->>'name' = 'Owner' FROM restaurant_records WHERE kind='customer' AND record_id='9000022222'), 'owner cannot add points to their own formatted mobile number, but can edit other fields');
+UPDATE restaurant_records SET payload = payload || '{"pointsAdjustment":4}'::jsonb WHERE kind='customer' AND record_id='9000022222';
+SELECT expect((SELECT payload->>'pointsAdjustment' = '4' FROM restaurant_records WHERE kind='customer' AND record_id='9000022222'), 'owner can still remove points from their own number');
+UPDATE restaurant_records SET payload = payload || '{"pointsAdjustment":50}'::jsonb WHERE kind='customer' AND record_id='9000033333';
+SELECT expect((SELECT payload->>'pointsAdjustment' = '50' FROM restaurant_records WHERE kind='customer' AND record_id='9000033333'), 'owner can still add points for another guest');
+SELECT set_config('test.user',:OTHEROWNER,false);
+UPDATE restaurant_records SET payload = payload || '{"pointsAdjustment":14}'::jsonb WHERE kind='customer' AND record_id='9000022222';
+SELECT expect((SELECT payload->>'pointsAdjustment' = '14' FROM restaurant_records WHERE kind='customer' AND record_id='9000022222'), 'another owner can adjust the first owner guest record');
+SELECT set_config('test.user',:OWNER,false);
+UPDATE staff_logins SET whatsapp='9000022223' WHERE login='admin';
+INSERT INTO restaurant_records VALUES (:R,'customer','9000022223','{"id":"9000022223","phone":"9000022223","pointsAdjustment":100}',false,now());
+SELECT expect((SELECT NOT payload ? 'pointsAdjustment' FROM restaurant_records WHERE kind='customer' AND record_id='9000022223'), 'owner cannot create their own guest record with free points');
+INSERT INTO restaurant_records VALUES (:R,'customer','9000033334','{"id":"9000033334","phone":"9000033334","pointsAdjustment":100}',false,now());
+SELECT expect((SELECT payload->>'pointsAdjustment' = '100' FROM restaurant_records WHERE kind='customer' AND record_id='9000033334'), 'owner can create another guest with a manual adjustment');
+SELECT 'ALL TERMINAL, POINTS, GUEST APPROVAL, SETTINGS AND OWNER SELF-ADJUSTMENT CHECKS PASSED' AS result;

@@ -6,6 +6,14 @@ export function normalisePhone(raw: string | undefined): string | null {
   return digits.length >= 10 ? digits.slice(-10) : null;
 }
 
+/** A staff member may remove points from their own guest record, but never mint new ones. */
+export function pointsAdjustmentProblem(customerId: string, staffPhone: string | undefined, delta: number): string | null {
+  const own = normalisePhone(staffPhone);
+  return delta > 0 && own !== null && own === normalisePhone(customerId)
+    ? "You can't add points to your own mobile number."
+    : null;
+}
+
 const REAL_MONEY = new Set<string>(["cash", "upi", "card", "wallet"]);
 
 export function earnedPoints(order: Pick<Order, "total" | "taxable" | "subtotal" | "discountAmt" | "payments">, loyaltyPct: number, qualifying = true): number {

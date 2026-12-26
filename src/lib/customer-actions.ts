@@ -1,5 +1,5 @@
 import { getDb, markDirty } from "./db";
-import { normalisePhone } from "./customer-logic";
+import { normalisePhone, pointsAdjustmentProblem } from "./customer-logic";
 import { newUid } from "./sync-core";
 import type { Customer, Order, PaymentMode } from "./types";
 
@@ -64,7 +64,9 @@ export async function recordDuePayment(customerId: string, amount: number, mode:
   await updateCustomer({ ...customer, duesPaid: [...(customer.duesPaid ?? []), entry] });
 }
 
-export async function adjustPoints(customerId: string, delta: number): Promise<void> {
+export async function adjustPoints(customerId: string, delta: number, staffPhone: string | undefined): Promise<void> {
+  const problem = pointsAdjustmentProblem(customerId, staffPhone, delta);
+  if (problem) throw new Error(problem);
   const db = getDb();
   const customer = await db.customers.get(customerId);
   if (!customer) return;

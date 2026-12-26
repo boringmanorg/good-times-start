@@ -3,8 +3,9 @@
 ## Selected security fixes — 26 Dec 2026
 - [x] Prevent finished QR orders reopening; restrict staff team reads; hide deleted guest records while syncing digest-only deletions; reject invitations whose issuer was removed, demoted or disabled.
 - [x] Apply and verify the four safeguards on the scanned Cloud copy; isolated database checks and deletion/three-terminal regression tests pass.
-- [ ] Owner decision: prevent owners from manually adjusting loyalty points on their own mobile number; existing owner adjustments remain unchanged until approved.
-- [ ] Verify the separate live outlet database applies 20261226090000_selected_security_fixes.sql after push; no live database deployment connection is available here.
+- [x] Prevent owners from increasing loyalty points on their own mobile number on the device and in Cloud; reductions, other guests, second-owner adjustments and existing balances remain unchanged.
+- [x] Applied the self-adjustment guard to the scanned Cloud copy; isolated SQL and unit checks cover formatted numbers, reductions, other guests and new guest records.
+- [ ] Verify the separate live outlet database applies 20261226090000_selected_security_fixes.sql and 20261226120000_owner_self_points.sql after push; no live database deployment connection is available here.
 
 ## Selected security fixes — 24 Dec 2026
 - [x] Counter-added guests need owner/manager approval before earning points on future bills; existing guests, balances and manual owner adjustments are unchanged. Cloud rules, local calculations and the guest-profile approval control are covered by isolated SQL and browser checks.

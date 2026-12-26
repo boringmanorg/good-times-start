@@ -463,6 +463,13 @@
       "when": 1798274075549,
       "tag": "0065_selected_security_fixes_dec26",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1798308104821,
+      "tag": "0066_owner_self_points",
+      "breakpoints": true
     }
   ]
 }

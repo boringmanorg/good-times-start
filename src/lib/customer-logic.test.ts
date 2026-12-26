@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { customerStats, earnedPoints, normalisePhone } from "./customer-logic";
+import { customerStats, earnedPoints, normalisePhone, pointsAdjustmentProblem } from "./customer-logic";
 import type { Order } from "./types";
 
 const bill = (phone: string, total: number, payments: Order["payments"], extra: Partial<Order> = {}): Order => ({
@@ -12,6 +12,13 @@ describe("customers", () => {
     expect(normalisePhone("+91 98765 43210")).toBe("9876543210");
     expect(normalisePhone("09876543210")).toBe("9876543210");
     expect(normalisePhone("12345")).toBeNull();
+  });
+
+  it("blocks only new points on the signed-in staff member's own mobile number", () => {
+    expect(pointsAdjustmentProblem("9876543210", "+91 98765 43210", 50)).toBe("You can't add points to your own mobile number.");
+    expect(pointsAdjustmentProblem("9876543210", "9876543210", -20)).toBeNull();
+    expect(pointsAdjustmentProblem("1111111111", "9876543210", 50)).toBeNull();
+    expect(pointsAdjustmentProblem("9876543210", "", 50)).toBeNull();
   });
 
   it("earns 1% on discounted settled value from the sixth visit, excluding points redeemed", () => {

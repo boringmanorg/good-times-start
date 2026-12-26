@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { getDb } from "@/lib/db";
 import { isAdmin, useStaff } from "@/lib/staff";
 import { formatINR } from "@/lib/billing";
-import { billMessage, customerStats, guestDiscount, guestGetsMessages, normalisePhone, ordersByCustomer, type CustomerStats } from "@/lib/customer-logic";
+import { billMessage, customerStats, guestDiscount, guestGetsMessages, normalisePhone, ordersByCustomer, pointsAdjustmentProblem, type CustomerStats } from "@/lib/customer-logic";
 import { adjustPoints, recordDuePayment, rememberGuestsFromBills, updateCustomer } from "@/lib/customer-actions";
 import { guestsWorkbook } from "@/lib/report-excel";
 import { downloadXlsx } from "@/lib/xlsx";
@@ -90,7 +90,9 @@ function CustomerDetail({ customer, stats, orders, loyaltyOn, onClose }: { custo
   const changePoints = async () => {
     const value = Math.round(Number(points));
     if (!Number.isFinite(value) || value === 0) return;
-    await adjustPoints(customer.id, value);
+    const problem = pointsAdjustmentProblem(customer.id, user?.loginRow?.whatsapp, value);
+    if (problem) { toast.error(problem); return; }
+    await adjustPoints(customer.id, value, user?.loginRow?.whatsapp);
     toast.success(value > 0 ? `${value} points added` : `${-value} points removed`);
     setPoints("");
   };
@@ -143,11 +145,12 @@ function CustomerDetail({ customer, stats, orders, loyaltyOn, onClose }: { custo
       </form>
 
       {loyaltyOn && admin ? (
-        <div className="flex items-end gap-2">
+        <div className="flex flex-wrap items-end gap-2">
           <label className="block text-sm font-medium">Add or remove points
             <input inputMode="numeric" value={points} onChange={(e) => setPoints(e.target.value.replace(/[^0-9-]/g, ""))} placeholder="e.g. 50 or -20" className={inputClass} />
           </label>
           <ConfirmButton id="change-points" onConfirm={changePoints} className={buttonVariants({ variant: "outline" })} armedClassName="!bg-gold !text-gold-foreground" confirm="Tap again">Apply</ConfirmButton>
+          {normalisePhone(user?.loginRow?.whatsapp) === customer.id ? <p className="w-full text-xs text-muted-foreground">You can remove points here, but only another owner can add points to your own mobile number.</p> : null}
         </div>
       ) : null}
 
