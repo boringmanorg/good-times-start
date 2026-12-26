@@ -110,7 +110,7 @@ export const LANDING_PAGES: LandingPage[] = [
       ] },
     ],
     faq: [
-      { q: "What is the best café POS in India?", a: "For a café, check speed at the counter, UPI, separate tickets for the bar and kitchen, loyalty and offline billing. XTSY POS covers each of these from its Basic plan. Zoho POS has a free plan for outlets billing under ₹12 lakh a year; Petpooja quotes on a demo call. Our buyer's guide sets them side by side." },
+      { q: "What is the best café POS in India?", a: "For a café, check speed at the counter, UPI, separate tickets for the bar and kitchen, loyalty and offline billing. XTSY POS covers each of these from its Basic plan. Zoho POS has a free plan for outlets billing under ₹12 lakh a year; Petpooja starts at ₹12,000 before tax. Our buyer's guide sets them side by side." },
       { q: "Does the café POS support loyalty points?", a: "Yes, on both plans: guests earn points on cash, UPI and card payments and can redeem them on later bills." },
     ],
   },

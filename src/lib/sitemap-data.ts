@@ -6,7 +6,7 @@ export const SITEMAP: { path: string; modified: string }[] = [
   { path: "/restaurant-management-software", modified: "2026-12-11" },
   { path: "/restaurant-billing-software", modified: "2026-12-25" },
   { path: "/restaurant-billing-app", modified: "2026-12-25" },
-  { path: "/cafe-pos", modified: "2026-12-25" },
+  { path: "/cafe-pos", modified: "2026-12-26" },
   { path: "/guides/best-restaurant-pos-india", modified: "2026-12-26" },
   { path: "/compare/xtsy-pos-vs-petpooja", modified: "2026-12-26" },
   { path: "/compare/xtsy-pos-vs-zoho-pos", modified: "2026-12-11" },
