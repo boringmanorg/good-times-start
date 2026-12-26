@@ -53,7 +53,7 @@ function PlanBill({ model, plan: p, before, billing, onPick }: { model: SiteMode
     <Slip highlight={p.highlight}>
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs">{model.name.toUpperCase()}</p>
-        {p.highlight ? <p className="-rotate-3 rounded border-2 border-[#A12444] px-1.5 text-[11px] font-bold text-[#A12444]">MOST CHOSEN</p> : null}
+        {p.highlight ? <p className="-rotate-3 rounded border-2 border-[#A12444] px-1.5 text-[11px] font-bold text-[#A12444]">EVERY FEATURE</p> : null}
       </div>
       <h3 className="mt-1 text-[2rem] leading-none" style={{ fontFamily: "var(--font-brand)" }}>{p.name}</h3>
       {p.tagline ? <p className="mt-1.5 text-xs leading-snug">{p.tagline}</p> : null}

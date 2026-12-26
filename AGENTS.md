@@ -974,3 +974,4 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 - Competitor prices: read them in a browser in India. Petpooja, GoFrugal and Vyapar show rupee prices there that a plain fetch does not see ("not published" was wrong until 26 Dec). Facts live in COMPETITORS and `price-survey.ts`; switch-pages.ts and ComparePage repeat them in words, so change all together.
 - Never write that "many outlets" use XTSY POS: TAB Bistro is the only one.
 - Promotion is the site plus Quora and Reddit only: no software directories, Google Business Profile, reviews or YouTube.
+- No popularity labels ("Most chosen", "Most popular") on plans until several outlets really subscribe; the Pro ticket says "EVERY FEATURE" (owner, 26 Dec 2026).
