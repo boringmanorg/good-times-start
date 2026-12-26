@@ -21,6 +21,8 @@ export const RELATED_GROUPS: { name: string; links: [href: string, label: string
   ] },
   { name: "Guides and tools", links: [
     ["/guides/best-restaurant-pos-india", "Best restaurant billing software in India: compared"],
+    ["/guides/restaurant-billing-software-price-india", "Restaurant billing software prices in India"],
+    ["/guides/what-is-a-kot", "What is a KOT?"],
     ["/guides/before-you-renew-your-pos", "Before you renew your POS: a checklist"],
     ["/guides/gst-on-restaurant-bills", "GST on restaurant bills"],
     ["/tools/food-cost-calculator", "Free food cost calculator"],

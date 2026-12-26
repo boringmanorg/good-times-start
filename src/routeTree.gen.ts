@@ -61,6 +61,8 @@ import { Route as CompareZohoPosAlternativeChar123SubChar125RouteImport } from '
 import { Route as GuidesBeforeYouRenewYourPosChar123SubChar125RouteImport } from './routes/guides.before-you-renew-your-pos.{-$sub}'
 import { Route as GuidesBestRestaurantPosIndiaChar123SubChar125RouteImport } from './routes/guides.best-restaurant-pos-india.{-$sub}'
 import { Route as GuidesGstOnRestaurantBillsChar123SubChar125RouteImport } from './routes/guides.gst-on-restaurant-bills.{-$sub}'
+import { Route as GuidesRestaurantBillingSoftwarePriceIndiaChar123SubChar125RouteImport } from './routes/guides.restaurant-billing-software-price-india.{-$sub}'
+import { Route as GuidesWhatIsAKotChar123SubChar125RouteImport } from './routes/guides.what-is-a-kot.{-$sub}'
 import { Route as PosBakeryChar123SubChar125RouteImport } from './routes/pos.bakery.{-$sub}'
 import { Route as PosBarChar123SubChar125RouteImport } from './routes/pos.bar.{-$sub}'
 import { Route as PosHostelCafeChar123SubChar125RouteImport } from './routes/pos.hostel-cafe.{-$sub}'
@@ -363,6 +365,18 @@ const GuidesGstOnRestaurantBillsChar123SubChar125Route =
     path: '/guides/gst-on-restaurant-bills/{-$sub}',
     getParentRoute: () => rootRouteImport,
   } as any)
+const GuidesRestaurantBillingSoftwarePriceIndiaChar123SubChar125Route =
+  GuidesRestaurantBillingSoftwarePriceIndiaChar123SubChar125RouteImport.update({
+    id: '/guides/restaurant-billing-software-price-india/{-$sub}',
+    path: '/guides/restaurant-billing-software-price-india/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const GuidesWhatIsAKotChar123SubChar125Route =
+  GuidesWhatIsAKotChar123SubChar125RouteImport.update({
+    id: '/guides/what-is-a-kot/{-$sub}',
+    path: '/guides/what-is-a-kot/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const PosBakeryChar123SubChar125Route =
   PosBakeryChar123SubChar125RouteImport.update({
     id: '/pos/bakery/{-$sub}',
@@ -487,6 +501,8 @@ export interface FileRoutesByFullPath {
   '/guides/before-you-renew-your-pos/{-$sub}': typeof GuidesBeforeYouRenewYourPosChar123SubChar125Route
   '/guides/best-restaurant-pos-india/{-$sub}': typeof GuidesBestRestaurantPosIndiaChar123SubChar125Route
   '/guides/gst-on-restaurant-bills/{-$sub}': typeof GuidesGstOnRestaurantBillsChar123SubChar125Route
+  '/guides/restaurant-billing-software-price-india/{-$sub}': typeof GuidesRestaurantBillingSoftwarePriceIndiaChar123SubChar125Route
+  '/guides/what-is-a-kot/{-$sub}': typeof GuidesWhatIsAKotChar123SubChar125Route
   '/pos/bakery/{-$sub}': typeof PosBakeryChar123SubChar125Route
   '/pos/bar/{-$sub}': typeof PosBarChar123SubChar125Route
   '/pos/hostel-cafe/{-$sub}': typeof PosHostelCafeChar123SubChar125Route
@@ -552,6 +568,8 @@ export interface FileRoutesByTo {
   '/guides/before-you-renew-your-pos/{-$sub}': typeof GuidesBeforeYouRenewYourPosChar123SubChar125Route
   '/guides/best-restaurant-pos-india/{-$sub}': typeof GuidesBestRestaurantPosIndiaChar123SubChar125Route
   '/guides/gst-on-restaurant-bills/{-$sub}': typeof GuidesGstOnRestaurantBillsChar123SubChar125Route
+  '/guides/restaurant-billing-software-price-india/{-$sub}': typeof GuidesRestaurantBillingSoftwarePriceIndiaChar123SubChar125Route
+  '/guides/what-is-a-kot/{-$sub}': typeof GuidesWhatIsAKotChar123SubChar125Route
   '/pos/bakery/{-$sub}': typeof PosBakeryChar123SubChar125Route
   '/pos/bar/{-$sub}': typeof PosBarChar123SubChar125Route
   '/pos/hostel-cafe/{-$sub}': typeof PosHostelCafeChar123SubChar125Route
@@ -619,6 +637,8 @@ export interface FileRoutesById {
   '/guides/before-you-renew-your-pos/{-$sub}': typeof GuidesBeforeYouRenewYourPosChar123SubChar125Route
   '/guides/best-restaurant-pos-india/{-$sub}': typeof GuidesBestRestaurantPosIndiaChar123SubChar125Route
   '/guides/gst-on-restaurant-bills/{-$sub}': typeof GuidesGstOnRestaurantBillsChar123SubChar125Route
+  '/guides/restaurant-billing-software-price-india/{-$sub}': typeof GuidesRestaurantBillingSoftwarePriceIndiaChar123SubChar125Route
+  '/guides/what-is-a-kot/{-$sub}': typeof GuidesWhatIsAKotChar123SubChar125Route
   '/pos/bakery/{-$sub}': typeof PosBakeryChar123SubChar125Route
   '/pos/bar/{-$sub}': typeof PosBarChar123SubChar125Route
   '/pos/hostel-cafe/{-$sub}': typeof PosHostelCafeChar123SubChar125Route
@@ -686,6 +706,8 @@ export interface FileRouteTypes {
     | '/guides/before-you-renew-your-pos/{-$sub}'
     | '/guides/best-restaurant-pos-india/{-$sub}'
     | '/guides/gst-on-restaurant-bills/{-$sub}'
+    | '/guides/restaurant-billing-software-price-india/{-$sub}'
+    | '/guides/what-is-a-kot/{-$sub}'
     | '/pos/bakery/{-$sub}'
     | '/pos/bar/{-$sub}'
     | '/pos/hostel-cafe/{-$sub}'
@@ -751,6 +773,8 @@ export interface FileRouteTypes {
     | '/guides/before-you-renew-your-pos/{-$sub}'
     | '/guides/best-restaurant-pos-india/{-$sub}'
     | '/guides/gst-on-restaurant-bills/{-$sub}'
+    | '/guides/restaurant-billing-software-price-india/{-$sub}'
+    | '/guides/what-is-a-kot/{-$sub}'
     | '/pos/bakery/{-$sub}'
     | '/pos/bar/{-$sub}'
     | '/pos/hostel-cafe/{-$sub}'
@@ -817,6 +841,8 @@ export interface FileRouteTypes {
     | '/guides/before-you-renew-your-pos/{-$sub}'
     | '/guides/best-restaurant-pos-india/{-$sub}'
     | '/guides/gst-on-restaurant-bills/{-$sub}'
+    | '/guides/restaurant-billing-software-price-india/{-$sub}'
+    | '/guides/what-is-a-kot/{-$sub}'
     | '/pos/bakery/{-$sub}'
     | '/pos/bar/{-$sub}'
     | '/pos/hostel-cafe/{-$sub}'
@@ -883,6 +909,8 @@ export interface RootRouteChildren {
   GuidesBeforeYouRenewYourPosChar123SubChar125Route: typeof GuidesBeforeYouRenewYourPosChar123SubChar125Route
   GuidesBestRestaurantPosIndiaChar123SubChar125Route: typeof GuidesBestRestaurantPosIndiaChar123SubChar125Route
   GuidesGstOnRestaurantBillsChar123SubChar125Route: typeof GuidesGstOnRestaurantBillsChar123SubChar125Route
+  GuidesRestaurantBillingSoftwarePriceIndiaChar123SubChar125Route: typeof GuidesRestaurantBillingSoftwarePriceIndiaChar123SubChar125Route
+  GuidesWhatIsAKotChar123SubChar125Route: typeof GuidesWhatIsAKotChar123SubChar125Route
   PosBakeryChar123SubChar125Route: typeof PosBakeryChar123SubChar125Route
   PosBarChar123SubChar125Route: typeof PosBarChar123SubChar125Route
   PosHostelCafeChar123SubChar125Route: typeof PosHostelCafeChar123SubChar125Route
@@ -1260,6 +1288,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GuidesGstOnRestaurantBillsChar123SubChar125RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/guides/restaurant-billing-software-price-india/{-$sub}': {
+      id: '/guides/restaurant-billing-software-price-india/{-$sub}'
+      path: '/guides/restaurant-billing-software-price-india/{-$sub}'
+      fullPath: '/guides/restaurant-billing-software-price-india/{-$sub}'
+      preLoaderRoute: typeof GuidesRestaurantBillingSoftwarePriceIndiaChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guides/what-is-a-kot/{-$sub}': {
+      id: '/guides/what-is-a-kot/{-$sub}'
+      path: '/guides/what-is-a-kot/{-$sub}'
+      fullPath: '/guides/what-is-a-kot/{-$sub}'
+      preLoaderRoute: typeof GuidesWhatIsAKotChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pos/bakery/{-$sub}': {
       id: '/pos/bakery/{-$sub}'
       path: '/pos/bakery/{-$sub}'
@@ -1433,6 +1475,10 @@ const rootRouteChildren: RootRouteChildren = {
     GuidesBestRestaurantPosIndiaChar123SubChar125Route,
   GuidesGstOnRestaurantBillsChar123SubChar125Route:
     GuidesGstOnRestaurantBillsChar123SubChar125Route,
+  GuidesRestaurantBillingSoftwarePriceIndiaChar123SubChar125Route:
+    GuidesRestaurantBillingSoftwarePriceIndiaChar123SubChar125Route,
+  GuidesWhatIsAKotChar123SubChar125Route:
+    GuidesWhatIsAKotChar123SubChar125Route,
   PosBakeryChar123SubChar125Route: PosBakeryChar123SubChar125Route,
   PosBarChar123SubChar125Route: PosBarChar123SubChar125Route,
   PosHostelCafeChar123SubChar125Route: PosHostelCafeChar123SubChar125Route,

@@ -29,7 +29,7 @@ function RenewGuide() {
     <GuidePage
       eyebrow="Renewal checklist"
       title="Before you renew your restaurant POS"
-      checked="11 December 2026"
+      checked="26 December 2026"
       byline="By the XTSY POS team. We make XTSY POS; the checklist works for any vendor"
       note="Vendor facts are as each company published them on the date above. This page is not legal or tax advice; check your own case with your CA."
       answer={<>Before your restaurant POS renews, get the <strong>renewal price in writing</strong> per outlet and per device, list every <strong>add-on</strong> you pay for, ask whether <strong>training, setup and integrations</strong> cost extra, and <strong>export your bills, GST reports, menu and guest list</strong>. GST law asks you to keep records for six years, so your data must leave with you.</>}
@@ -39,7 +39,7 @@ function RenewGuide() {
       <h2>1. Ask for these in writing</h2>
       <ul>
         <li><strong>The renewal price</strong> per outlet, per counter and per waiter device, before GST, and whether it is higher than last year.</li>
-        <li><strong>Add-ons.</strong> Waiter apps, kitchen screens, QR ordering, loyalty, inventory and online ordering are often priced separately. Petpooja, for example, lists its captain ordering app, kitchen display and QR ordering as add-ons on its pricing page.</li>
+        <li><strong>Add-ons.</strong> Waiter apps, kitchen screens, QR ordering, loyalty, inventory and online ordering are often priced separately. Petpooja, for example, includes its captain app, kitchen display and QR ordering from its ₹20,000 plan, not on the ₹12,000 Base plan.</li>
         <li><strong>Setup and training.</strong> GoFrugal&apos;s pricing page says its yearly subscription covers the licence alone, with training and implementation charged extra.</li>
         <li><strong>Modules and hardware.</strong> Restroworks prices by the modules you switch on, the number of stores and your hardware, through a quote.</li>
         <li><strong>Integrations.</strong> Food-app, accounting and payment integrations: which are included, which cost extra.</li>

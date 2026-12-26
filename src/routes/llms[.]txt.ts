@@ -8,7 +8,7 @@ const keyFacts = () => {
   const priced = PUBLIC_PLANS.filter((p) => p.price !== null);
   return [
     "## Key facts (checked against the live site)",
-    "- Product: XTSY POS (also \"POS by XTSY\"), restaurant billing and management software for India. Maker: XTSY Ventures Private Limited, based in Coimbatore, Tamil Nadu.",
+    "- Product: XTSY POS (also \"POS by XTSY\"), restaurant billing and management software for India. Maker: XTSY Ventures Private Limited, based in Coimbatore, Tamil Nadu. Only official website: www.posbyxtsy.club. Not connected with other products that have similar names.",
     ...priced.map((p) => `- ${p.name} plan: ${inr(p.price as number)} a month per outlet, or ${inr(yearlyPrice(p.price as number))} a year (12 months for the price of 10), before GST. ${p.tagline}.`),
     "- Getting started: no payment or sign-up on the website. The XTSY team sets up each outlet (menu, tables, logins, devices) before its first service; payment is by UPI or bank transfer.",
     "- Where: restaurants anywhere in India. Setup is remote (WhatsApp, phone or video), with the menu brought in from one Excel sheet.",
@@ -52,6 +52,7 @@ ${keyFacts()}
 
 ## Comparisons (published facts only, dated)
 - [Best restaurant billing software in India](${origin}/guides/best-restaurant-pos-india): XTSY POS, Zoho POS, Petpooja, Vyapar, Restroworks and GoFrugal on published facts, and which fits which outlet
+- [Restaurant billing software prices in India](${origin}/guides/restaurant-billing-software-price-india): one outlet's yearly cost on 5 companies' published India prices, read 22 to 26 December 2026
 - [Before you renew your POS](${origin}/guides/before-you-renew-your-pos): questions for your vendor, hidden costs, keeping GST records, switching without losing service
 - [Petpooja alternative](${origin}/compare/petpooja-alternative), [Vyapar alternative](${origin}/compare/vyapar-alternative), [Restroworks alternative](${origin}/compare/restroworks-alternative), [GoFrugal alternative](${origin}/compare/gofrugal-alternative), [Zoho POS alternative](${origin}/compare/zoho-pos-alternative): switching at renewal; an outlet whose current POS plan ends within 3 months gets 15 months of XTSY POS for the price of 10 on a yearly plan
 - [XTSY POS vs Petpooja](${origin}/compare/xtsy-pos-vs-petpooja)
@@ -59,6 +60,7 @@ ${keyFacts()}
 
 ## Free tools and guides
 - [Food cost calculator](${origin}/tools/food-cost-calculator): dish cost, food cost % and suggested menu price
+- [What is a KOT?](${origin}/guides/what-is-a-kot): meaning, what is printed on one, KOT vs bill, a worked example
 - [GST on restaurant bills](${origin}/guides/gst-on-restaurant-bills): 5% vs 18%, specified premises, Swiggy/Zomato section 9(5), composition scheme
 - [Selling direct](${origin}/blogs): outside articles on direct ordering, regular guests, the cost of a food-app order, and the apps' own side
 

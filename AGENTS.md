@@ -969,3 +969,8 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 - Demo stills are WebP (`demoStillUrl`, `-sm` for cards); the JPEGs stay only for structured data. A new demo needs `<id>.webp` (1200 wide) and `<id>-sm.webp` (640) beside the JPEG. The TAB cover is `bistro-menu-828/1536.webp` with srcset.
 - `Toaster` lives in StaffLayer and PublicAuthLayer, not the root: website pages show no toasts and don't download it. Google's tag loads after the page (`afterPageLoad`). Both fonts are preloaded.
 - Small text on cream or white needs `text-[#1F2230]/70` or darker (/60 fails contrast). When testing locally, answer `/cdn-cgi/trace` with `loc=IN`, or the cookie notice covers the page and hides faults.
+
+## Citations (owner, 26 Dec 2026)
+- Competitor prices: read them in a browser in India. Petpooja, GoFrugal and Vyapar show rupee prices there that a plain fetch does not see ("not published" was wrong until 26 Dec). Facts live in COMPETITORS and `price-survey.ts`; switch-pages.ts and ComparePage repeat them in words, so change all together.
+- Never write that "many outlets" use XTSY POS: TAB Bistro is the only one.
+- Promotion is the site plus Quora and Reddit only: no software directories, Google Business Profile, reviews or YouTube.
