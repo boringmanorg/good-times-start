@@ -7,7 +7,7 @@ describe("website GTM", () => {
     expect(GA4_MEASUREMENT_ID).toBe("G-LM9XMYZ4LH");
   });
   it("allows public website pages", () => {
-    for (const path of ["/", "/homepage", "/restaurant-pos", "/about", "/privacy", "/tab-bistro/menu", "/guides/best-restaurant-pos-india"]) {
+    for (const path of ["/", "/homepage", "/restaurant-pos", "/about", "/privacy", "/guides/best-restaurant-pos-india"]) {
       expect(gtmAllowed(path), path).toBe(true);
     }
   });

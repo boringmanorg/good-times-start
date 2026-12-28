@@ -4,7 +4,7 @@ import { cacheHeaderFor, MEDIA_CACHE, PAGE_CACHE } from "@/lib/cache-policy";
 describe("cacheHeaderFor", () => {
   it("caches public website pages at the CDN for an hour", () => {
     expect(PAGE_CACHE).toContain("s-maxage=3600");
-    for (const p of ["/", "/restaurant-pos", "/privacy", "/tab-bistro/menu"]) expect(cacheHeaderFor("GET", p, 200, false)).toBe(PAGE_CACHE);
+    for (const p of ["/", "/restaurant-pos", "/privacy"]) expect(cacheHeaderFor("GET", p, 200, false)).toBe(PAGE_CACHE);
   });
   it("caches public media", () => {
     expect(cacheHeaderFor("GET", "/videos/billing.mp4", 200, false)).toBe(MEDIA_CACHE);

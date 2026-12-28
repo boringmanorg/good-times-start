@@ -981,3 +981,5 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 - TAB Bistro titles and text never mention opening hours (owner's rule).
 
 - The POS website and xtsy.one are not linked (owner, 28 Dec 2026): no link, sameAs or @id pointing to xtsy.one on website pages (the admin@xtsy.one email stays). The website's social profile is Instagram @posbyxtsy (`INSTAGRAM_URL` in site-schema.ts).
+
+- **The website names no restaurant, property or place (owner, 28 Dec 2026; replaces every earlier note about TAB Bistro website pages):** no TAB Bistro by XTSY, XTSY Travellers Hostel, New Shillong, Coimbatore or "built inside a restaurant" text on posbyxtsy.club pages, structured data or llms.txt (`static-website.test.ts`). Exceptions: the TAB Bistro name inside demo recordings, and the Coimbatore courts clause in the terms. The /tab-bistro pages, their build snapshot and share image are deleted; old addresses redirect home (`retiredPage`). The outlet's own guest pages (/order, /book) and the staff apps still show its name.

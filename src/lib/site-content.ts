@@ -6,7 +6,7 @@ export const SITE_TITLE = "XTSY POS: Restaurant billing and management software 
 export const SITE_DESCRIPTION =
   "Restaurant POS by XTSY: billing, KOTs, GST, purchases, dish costing, accounts and your own QR ordering for restaurants and cafés. Keeps billing offline.";
 
-/** The demo videos on the website: real XTSY POS screens, recorded with TAB Bistro's menu. */
+/** The demo videos on the website: real XTSY POS screens. The TAB Bistro name may show inside the recordings (owner, 28 Dec 2026). */
 export interface Demo { id: string; title: string; text: string; app: string; device: "computer" | "phone"; sample?: boolean }
 export const DEMOS: Demo[] = [
   { id: "billing", title: "Bill a table", app: "POS Billdesk", device: "computer",
@@ -42,7 +42,7 @@ export function faqFor(plans: PublicPlan[]): { q: string; a: string }[] {
     { q: "Can I change my plan later?", a: "Yes. Ask the XTSY team to move your outlet to the other plan. The change reaches every device at once and your records stay as they are; the new plan is charged at its current price." },
     { q: "Can XTSY POS set up a restaurant anywhere in India?", a: "Yes. The XTSY team sets up outlets in every state remotely: your menu comes in from one Excel sheet, and tables, logins and devices are set up with you over WhatsApp, phone or video before your first service. Support is on WhatsApp seven days a week." },
     { q: "Does it work without internet?", a: "Yes. Restaurant POS keeps billing and printing KOTs without internet, and syncs every device once the connection returns." },
-    { q: "Who builds XTSY POS?", a: "XTSY Ventures Private Limited, based in Coimbatore, Tamil Nadu. It runs every day at TAB Bistro by XTSY." },
+    { q: "Who builds XTSY POS?", a: "XTSY Ventures Private Limited, an Indian company. Write to admin@xtsy.one." },
     { q: "When can I get support?", a: "Every day of the week, Saturday and Sunday included, except national holidays. Reach the XTSY team on WhatsApp and a person answers." },
   ];
 }

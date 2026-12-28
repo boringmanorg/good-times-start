@@ -9,7 +9,7 @@ import { ShareBar } from "./SpreadBlocks";
  * wrote it and when it was last checked, a short answer first (what answer engines lift), the body,
  * related links and sources. Plain reading page in the xtsy.one look.
  */
-export function GuidePage({ eyebrow, title, checked, answer, children, related, sources, note = "This page explains the rules in plain words; it is not tax advice. Check your own case with your CA.", byline = "By the XTSY POS team, who run billing at TAB Bistro by XTSY every day" }: {
+export function GuidePage({ eyebrow, title, checked, answer, children, related, sources, note = "This page explains the rules in plain words; it is not tax advice. Check your own case with your CA.", byline = "By the XTSY POS team" }: {
   eyebrow: string;
   title: string;
   /** "10 December 2026" */

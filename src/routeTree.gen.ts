@@ -10,7 +10,6 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as BistroRouteImport } from './routes/_bistro'
 import { Route as HomepageRouteImport } from './routes/homepage'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as RestaurantPosRouteImport } from './routes/restaurant-pos'
@@ -50,7 +49,6 @@ import { Route as TermsChar123SubChar125RouteImport } from './routes/terms.{-$su
 import { Route as TrustChar123SubChar125RouteImport } from './routes/trust.{-$sub}'
 import { Route as WaiterChar123SubChar125RouteImport } from './routes/waiter.{-$sub}'
 import { Route as XtsyPosChar123SubChar125RouteImport } from './routes/xtsy-pos.{-$sub}'
-import { Route as BistroTabBistroChar123SubChar125RouteImport } from './routes/_bistro.tab-bistro.{-$sub}'
 import { Route as CompareGofrugalAlternativeChar123SubChar125RouteImport } from './routes/compare.gofrugal-alternative.{-$sub}'
 import { Route as ComparePetpoojaAlternativeChar123SubChar125RouteImport } from './routes/compare.petpooja-alternative.{-$sub}'
 import { Route as CompareRestroworksAlternativeChar123SubChar125RouteImport } from './routes/compare.restroworks-alternative.{-$sub}'
@@ -72,17 +70,10 @@ import { Route as PosSmallRestaurantChar123SubChar125RouteImport } from './route
 import { Route as PosStreetFoodChar123SubChar125RouteImport } from './routes/pos.street-food.{-$sub}'
 import { Route as RestaurantLoginChar123SubChar125RouteImport } from './routes/restaurant.login.{-$sub}'
 import { Route as ToolsFoodCostCalculatorChar123SubChar125RouteImport } from './routes/tools.food-cost-calculator.{-$sub}'
-import { Route as BistroTabBistroGiftCardsChar123SubChar125RouteImport } from './routes/_bistro.tab-bistro.gift-cards.{-$sub}'
-import { Route as BistroTabBistroMenuChar123SubChar125RouteImport } from './routes/_bistro.tab-bistro.menu.{-$sub}'
-import { Route as BistroTabBistroVisitChar123SubChar125RouteImport } from './routes/_bistro.tab-bistro.visit.{-$sub}'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BistroRoute = BistroRouteImport.update({
-  id: '/_bistro',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HomepageRoute = HomepageRouteImport.update({
@@ -299,12 +290,6 @@ const XtsyPosChar123SubChar125Route =
     path: '/xtsy-pos/{-$sub}',
     getParentRoute: () => rootRouteImport,
   } as any)
-const BistroTabBistroChar123SubChar125Route =
-  BistroTabBistroChar123SubChar125RouteImport.update({
-    id: '/tab-bistro/{-$sub}',
-    path: '/tab-bistro/{-$sub}',
-    getParentRoute: () => BistroRoute,
-  } as any)
 const CompareGofrugalAlternativeChar123SubChar125Route =
   CompareGofrugalAlternativeChar123SubChar125RouteImport.update({
     id: '/compare/gofrugal-alternative/{-$sub}',
@@ -430,24 +415,6 @@ const ToolsFoodCostCalculatorChar123SubChar125Route =
     path: '/tools/food-cost-calculator/{-$sub}',
     getParentRoute: () => rootRouteImport,
   } as any)
-const BistroTabBistroGiftCardsChar123SubChar125Route =
-  BistroTabBistroGiftCardsChar123SubChar125RouteImport.update({
-    id: '/tab-bistro/gift-cards/{-$sub}',
-    path: '/tab-bistro/gift-cards/{-$sub}',
-    getParentRoute: () => BistroRoute,
-  } as any)
-const BistroTabBistroMenuChar123SubChar125Route =
-  BistroTabBistroMenuChar123SubChar125RouteImport.update({
-    id: '/tab-bistro/menu/{-$sub}',
-    path: '/tab-bistro/menu/{-$sub}',
-    getParentRoute: () => BistroRoute,
-  } as any)
-const BistroTabBistroVisitChar123SubChar125Route =
-  BistroTabBistroVisitChar123SubChar125RouteImport.update({
-    id: '/tab-bistro/visit/{-$sub}',
-    path: '/tab-bistro/visit/{-$sub}',
-    getParentRoute: () => BistroRoute,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -490,7 +457,6 @@ export interface FileRoutesByFullPath {
   '/trust/{-$sub}': typeof TrustChar123SubChar125Route
   '/waiter/{-$sub}': typeof WaiterChar123SubChar125Route
   '/xtsy-pos/{-$sub}': typeof XtsyPosChar123SubChar125Route
-  '/tab-bistro/{-$sub}': typeof BistroTabBistroChar123SubChar125Route
   '/compare/gofrugal-alternative/{-$sub}': typeof CompareGofrugalAlternativeChar123SubChar125Route
   '/compare/petpooja-alternative/{-$sub}': typeof ComparePetpoojaAlternativeChar123SubChar125Route
   '/compare/restroworks-alternative/{-$sub}': typeof CompareRestroworksAlternativeChar123SubChar125Route
@@ -512,9 +478,6 @@ export interface FileRoutesByFullPath {
   '/pos/street-food/{-$sub}': typeof PosStreetFoodChar123SubChar125Route
   '/restaurant/login/{-$sub}': typeof RestaurantLoginChar123SubChar125Route
   '/tools/food-cost-calculator/{-$sub}': typeof ToolsFoodCostCalculatorChar123SubChar125Route
-  '/tab-bistro/gift-cards/{-$sub}': typeof BistroTabBistroGiftCardsChar123SubChar125Route
-  '/tab-bistro/menu/{-$sub}': typeof BistroTabBistroMenuChar123SubChar125Route
-  '/tab-bistro/visit/{-$sub}': typeof BistroTabBistroVisitChar123SubChar125Route
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -557,7 +520,6 @@ export interface FileRoutesByTo {
   '/trust/{-$sub}': typeof TrustChar123SubChar125Route
   '/waiter/{-$sub}': typeof WaiterChar123SubChar125Route
   '/xtsy-pos/{-$sub}': typeof XtsyPosChar123SubChar125Route
-  '/tab-bistro/{-$sub}': typeof BistroTabBistroChar123SubChar125Route
   '/compare/gofrugal-alternative/{-$sub}': typeof CompareGofrugalAlternativeChar123SubChar125Route
   '/compare/petpooja-alternative/{-$sub}': typeof ComparePetpoojaAlternativeChar123SubChar125Route
   '/compare/restroworks-alternative/{-$sub}': typeof CompareRestroworksAlternativeChar123SubChar125Route
@@ -579,14 +541,10 @@ export interface FileRoutesByTo {
   '/pos/street-food/{-$sub}': typeof PosStreetFoodChar123SubChar125Route
   '/restaurant/login/{-$sub}': typeof RestaurantLoginChar123SubChar125Route
   '/tools/food-cost-calculator/{-$sub}': typeof ToolsFoodCostCalculatorChar123SubChar125Route
-  '/tab-bistro/gift-cards/{-$sub}': typeof BistroTabBistroGiftCardsChar123SubChar125Route
-  '/tab-bistro/menu/{-$sub}': typeof BistroTabBistroMenuChar123SubChar125Route
-  '/tab-bistro/visit/{-$sub}': typeof BistroTabBistroVisitChar123SubChar125Route
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/_bistro': typeof BistroRouteWithChildren
   '/homepage': typeof HomepageRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/restaurant-pos': typeof RestaurantPosRoute
@@ -626,7 +584,6 @@ export interface FileRoutesById {
   '/trust/{-$sub}': typeof TrustChar123SubChar125Route
   '/waiter/{-$sub}': typeof WaiterChar123SubChar125Route
   '/xtsy-pos/{-$sub}': typeof XtsyPosChar123SubChar125Route
-  '/_bistro/tab-bistro/{-$sub}': typeof BistroTabBistroChar123SubChar125Route
   '/compare/gofrugal-alternative/{-$sub}': typeof CompareGofrugalAlternativeChar123SubChar125Route
   '/compare/petpooja-alternative/{-$sub}': typeof ComparePetpoojaAlternativeChar123SubChar125Route
   '/compare/restroworks-alternative/{-$sub}': typeof CompareRestroworksAlternativeChar123SubChar125Route
@@ -648,9 +605,6 @@ export interface FileRoutesById {
   '/pos/street-food/{-$sub}': typeof PosStreetFoodChar123SubChar125Route
   '/restaurant/login/{-$sub}': typeof RestaurantLoginChar123SubChar125Route
   '/tools/food-cost-calculator/{-$sub}': typeof ToolsFoodCostCalculatorChar123SubChar125Route
-  '/_bistro/tab-bistro/gift-cards/{-$sub}': typeof BistroTabBistroGiftCardsChar123SubChar125Route
-  '/_bistro/tab-bistro/menu/{-$sub}': typeof BistroTabBistroMenuChar123SubChar125Route
-  '/_bistro/tab-bistro/visit/{-$sub}': typeof BistroTabBistroVisitChar123SubChar125Route
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -695,7 +649,6 @@ export interface FileRouteTypes {
     | '/trust/{-$sub}'
     | '/waiter/{-$sub}'
     | '/xtsy-pos/{-$sub}'
-    | '/tab-bistro/{-$sub}'
     | '/compare/gofrugal-alternative/{-$sub}'
     | '/compare/petpooja-alternative/{-$sub}'
     | '/compare/restroworks-alternative/{-$sub}'
@@ -717,9 +670,6 @@ export interface FileRouteTypes {
     | '/pos/street-food/{-$sub}'
     | '/restaurant/login/{-$sub}'
     | '/tools/food-cost-calculator/{-$sub}'
-    | '/tab-bistro/gift-cards/{-$sub}'
-    | '/tab-bistro/menu/{-$sub}'
-    | '/tab-bistro/visit/{-$sub}'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -762,7 +712,6 @@ export interface FileRouteTypes {
     | '/trust/{-$sub}'
     | '/waiter/{-$sub}'
     | '/xtsy-pos/{-$sub}'
-    | '/tab-bistro/{-$sub}'
     | '/compare/gofrugal-alternative/{-$sub}'
     | '/compare/petpooja-alternative/{-$sub}'
     | '/compare/restroworks-alternative/{-$sub}'
@@ -784,13 +733,9 @@ export interface FileRouteTypes {
     | '/pos/street-food/{-$sub}'
     | '/restaurant/login/{-$sub}'
     | '/tools/food-cost-calculator/{-$sub}'
-    | '/tab-bistro/gift-cards/{-$sub}'
-    | '/tab-bistro/menu/{-$sub}'
-    | '/tab-bistro/visit/{-$sub}'
   id:
     | '__root__'
     | '/'
-    | '/_bistro'
     | '/homepage'
     | '/llms.txt'
     | '/restaurant-pos'
@@ -830,7 +775,6 @@ export interface FileRouteTypes {
     | '/trust/{-$sub}'
     | '/waiter/{-$sub}'
     | '/xtsy-pos/{-$sub}'
-    | '/_bistro/tab-bistro/{-$sub}'
     | '/compare/gofrugal-alternative/{-$sub}'
     | '/compare/petpooja-alternative/{-$sub}'
     | '/compare/restroworks-alternative/{-$sub}'
@@ -852,14 +796,10 @@ export interface FileRouteTypes {
     | '/pos/street-food/{-$sub}'
     | '/restaurant/login/{-$sub}'
     | '/tools/food-cost-calculator/{-$sub}'
-    | '/_bistro/tab-bistro/gift-cards/{-$sub}'
-    | '/_bistro/tab-bistro/menu/{-$sub}'
-    | '/_bistro/tab-bistro/visit/{-$sub}'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  BistroRoute: typeof BistroRouteWithChildren
   HomepageRoute: typeof HomepageRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   RestaurantPosRoute: typeof RestaurantPosRoute
@@ -929,13 +869,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_bistro': {
-      id: '/_bistro'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof BistroRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/homepage': {
@@ -1211,13 +1144,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof XtsyPosChar123SubChar125RouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_bistro/tab-bistro/{-$sub}': {
-      id: '/_bistro/tab-bistro/{-$sub}'
-      path: '/tab-bistro/{-$sub}'
-      fullPath: '/tab-bistro/{-$sub}'
-      preLoaderRoute: typeof BistroTabBistroChar123SubChar125RouteImport
-      parentRoute: typeof BistroRoute
-    }
     '/compare/gofrugal-alternative/{-$sub}': {
       id: '/compare/gofrugal-alternative/{-$sub}'
       path: '/compare/gofrugal-alternative/{-$sub}'
@@ -1365,53 +1291,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToolsFoodCostCalculatorChar123SubChar125RouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_bistro/tab-bistro/gift-cards/{-$sub}': {
-      id: '/_bistro/tab-bistro/gift-cards/{-$sub}'
-      path: '/tab-bistro/gift-cards/{-$sub}'
-      fullPath: '/tab-bistro/gift-cards/{-$sub}'
-      preLoaderRoute: typeof BistroTabBistroGiftCardsChar123SubChar125RouteImport
-      parentRoute: typeof BistroRoute
-    }
-    '/_bistro/tab-bistro/menu/{-$sub}': {
-      id: '/_bistro/tab-bistro/menu/{-$sub}'
-      path: '/tab-bistro/menu/{-$sub}'
-      fullPath: '/tab-bistro/menu/{-$sub}'
-      preLoaderRoute: typeof BistroTabBistroMenuChar123SubChar125RouteImport
-      parentRoute: typeof BistroRoute
-    }
-    '/_bistro/tab-bistro/visit/{-$sub}': {
-      id: '/_bistro/tab-bistro/visit/{-$sub}'
-      path: '/tab-bistro/visit/{-$sub}'
-      fullPath: '/tab-bistro/visit/{-$sub}'
-      preLoaderRoute: typeof BistroTabBistroVisitChar123SubChar125RouteImport
-      parentRoute: typeof BistroRoute
-    }
   }
 }
 
-interface BistroRouteChildren {
-  BistroTabBistroChar123SubChar125Route: typeof BistroTabBistroChar123SubChar125Route
-  BistroTabBistroGiftCardsChar123SubChar125Route: typeof BistroTabBistroGiftCardsChar123SubChar125Route
-  BistroTabBistroMenuChar123SubChar125Route: typeof BistroTabBistroMenuChar123SubChar125Route
-  BistroTabBistroVisitChar123SubChar125Route: typeof BistroTabBistroVisitChar123SubChar125Route
-}
-
-const BistroRouteChildren: BistroRouteChildren = {
-  BistroTabBistroChar123SubChar125Route: BistroTabBistroChar123SubChar125Route,
-  BistroTabBistroGiftCardsChar123SubChar125Route:
-    BistroTabBistroGiftCardsChar123SubChar125Route,
-  BistroTabBistroMenuChar123SubChar125Route:
-    BistroTabBistroMenuChar123SubChar125Route,
-  BistroTabBistroVisitChar123SubChar125Route:
-    BistroTabBistroVisitChar123SubChar125Route,
-}
-
-const BistroRouteWithChildren =
-  BistroRoute._addFileChildren(BistroRouteChildren)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  BistroRoute: BistroRouteWithChildren,
   HomepageRoute: HomepageRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   RestaurantPosRoute: RestaurantPosRoute,

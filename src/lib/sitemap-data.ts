@@ -33,10 +33,6 @@ export const SITEMAP: { path: string; modified: string }[] = [
   { path: "/terms", modified: "2026-12-25" },
   { path: "/refunds", modified: "2026-11-26" },
   { path: "/trust", modified: "2026-12-25" },
-  { path: "/tab-bistro", modified: "2026-12-28" },
-  { path: "/tab-bistro/menu", modified: "2026-12-28" },
-  { path: "/tab-bistro/visit", modified: "2026-12-28" },
-  { path: "/tab-bistro/gift-cards", modified: "2026-12-28" },
 ];
 
 /** The day a page's content last changed (the sitemap's date), for its structured data and "Updated" line. */

@@ -15,6 +15,5 @@ export function isPublicPath(pathname: string): boolean {
     || pathname === "/privacy" || pathname === "/terms" || pathname === "/refunds" || pathname === "/trust" || pathname === "/about" || pathname === "/blogs"
     || pathname === "/restaurant-billing-software" || pathname === "/restaurant-billing-app" || pathname === "/cafe-pos" || pathname === "/restaurant-management-software" || pathname === "/integration-free-restaurant-pos"
     || /^\/(guides|tools|compare|pos)\/[a-z0-9-]+$/.test(pathname)
-    || pathname.startsWith("/order/") || pathname.startsWith("/book/")
-    || pathname === "/tab-bistro" || pathname.startsWith("/tab-bistro/");
+    || pathname.startsWith("/order/") || pathname.startsWith("/book/");
 }

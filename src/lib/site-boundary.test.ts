@@ -14,7 +14,7 @@ describe("retired model pages", () => {
 
 describe("zones", () => {
   it("puts every address in one zone", () => {
-    for (const p of ["/", "/homepage", "/restaurant-pos", "/privacy", "/terms", "/refunds", "/trust", "/tab-bistro", "/tab-bistro/menu", "/pos/bar", "/compare/petpooja-alternative"]) expect(zoneOf(p), p).toBe("website");
+    for (const p of ["/", "/homepage", "/restaurant-pos", "/privacy", "/terms", "/refunds", "/trust", "/pos/bar", "/compare/petpooja-alternative"]) expect(zoneOf(p), p).toBe("website");
     for (const p of ["/order/tab-bistro", "/book/tab-bistro", "/set-password"]) expect(zoneOf(p), p).toBe("guest");
     for (const p of ["/restaurantpos", "/login", "/restaurant/login", "/console"]) expect(zoneOf(p), p).toBe("door");
     for (const p of ["/restaurant/tables", "/restaurant/bill", "/tables", "/dashboard", "/settings", "/waiter", "/support", "/anything-else"]) expect(zoneOf(p), p).toBe("software");

@@ -16,7 +16,7 @@ const section = (t) => console.log(`\n== ${t} ==`);
 const cached = [
   ["/homepage", PAGE], ["/restaurant-pos", PAGE], ["/hostel-pos", PAGE], ["/hotel-pos", PAGE],
   ["/resort-pos", PAGE], ["/tourism-pos", PAGE], ["/privacy", PAGE], ["/terms", PAGE],
-  ["/refunds", PAGE], ["/tab-bistro", PAGE], ["/og-xtsy-pos.png", MEDIA], ["/favicon.png", MEDIA],
+  ["/refunds", PAGE], ["/og-xtsy-pos.png", MEDIA], ["/favicon.png", MEDIA],
 ];
 const uncached = [
   "/order/tab-bistro", "/book/tab-bistro", "/restaurant/tables", "/dashboard", "/settings",

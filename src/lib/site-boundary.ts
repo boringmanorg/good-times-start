@@ -1,7 +1,7 @@
 /**
  * The website and the software are two separate things that share one address (owner, 10 Dec 2026).
  * Every address belongs to exactly one zone:
- *   website  – the public pages (home, Restaurant POS, policies, the restaurant's own pages)
+ *   website  – the public pages (home, Restaurant POS, policies)
  *   guest    – pages a restaurant's guest opens from a QR code or a link staff share
  *   door     – the software's sign-in pages: the only way into the software from outside
  *   software – every staff screen behind a sign-in
@@ -14,7 +14,7 @@ import { isLovablePreview } from "./preview-host";
 
 export type Zone = "website" | "guest" | "door" | "software" | "file";
 
-const WEBSITE = /^\/(about|blogs|integration-free-restaurant-pos|restaurant-management-software|restaurant-billing-software|restaurant-billing-app|cafe-pos|compare\/[a-z0-9-]+|guides\/[a-z0-9-]+|tools\/[a-z0-9-]+|pos\/[a-z0-9-]+|homepage|restaurant-pos|privacy|terms|refunds|trust|xtsy-pos|tab-bistro(\/.*)?)?\/?$/;
+const WEBSITE = /^\/(about|blogs|integration-free-restaurant-pos|restaurant-management-software|restaurant-billing-software|restaurant-billing-app|cafe-pos|compare\/[a-z0-9-]+|guides\/[a-z0-9-]+|tools\/[a-z0-9-]+|pos\/[a-z0-9-]+|homepage|restaurant-pos|privacy|terms|refunds|trust|xtsy-pos)?\/?$/;
 const GUEST = /^\/(order|book)\/|^\/set-password\/?$/;
 const DOOR = /^\/(restaurantpos|login|auth|restaurant\/login|console)\/?$/;
 const FILE = /^\/(assets|api|_serverFn|_build|@[^/]*|node_modules|src|icons|brand|videos|site)\/|\.[a-z0-9]{2,12}$/i;
@@ -88,7 +88,8 @@ export function outsideEntryPage(): string {
  * website to website, instead of a 404.
  */
 // The public QR card maker was withdrawn the day it launched (owner, 11 Dec 2026): designer QR cards are a Pro feature.
-const RETIRED = /^\/((hostel|hotel|resort|tourism)-pos|tools\/qr-code-menu-card-maker)\/?$/;
+// The TAB Bistro pages were withdrawn on 28 Dec 2026 (owner): the website names no restaurant or property.
+const RETIRED = /^\/((hostel|hotel|resort|tourism)-pos|tools\/qr-code-menu-card-maker|tab-bistro(\/.*)?)\/?$/;
 export function retiredPage(pathname: string): string | null {
   return RETIRED.test(pathname) ? "/" : null;
 }

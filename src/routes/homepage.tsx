@@ -98,7 +98,7 @@ const STEPS = [
 ] as const;
 
 const PROOF = [
-  ["In daily service", "Restaurant POS runs every day at TAB Bistro by XTSY, from breakfast to the late-night close."],
+  ["Works without internet", "The billing counter keeps billing when the connection drops, and sends every bill to the cloud when it returns."],
   ["Proven at the counter", "Each screen is used in live service before it is offered to another restaurant."],
   ["Stated plainly", "This website describes only what works today."],
 ] as const;

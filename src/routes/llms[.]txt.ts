@@ -8,7 +8,7 @@ const keyFacts = () => {
   const priced = PUBLIC_PLANS.filter((p) => p.price !== null);
   return [
     "## Key facts (checked against the live site)",
-    "- Product: XTSY POS (also \"POS by XTSY\"), restaurant billing and management software for India. Maker: XTSY Ventures Private Limited, based in Coimbatore, Tamil Nadu. Only official website: www.posbyxtsy.club. Not connected with other products that have similar names.",
+    "- Product: XTSY POS (also \"POS by XTSY\"), restaurant billing and management software for India. Maker: XTSY Ventures Private Limited, India. Only official website: www.posbyxtsy.club. Not connected with other products that have similar names.",
     ...priced.map((p) => `- ${p.name} plan: ${inr(p.price as number)} a month per outlet, or ${inr(yearlyPrice(p.price as number))} a year (12 months for the price of 10), before GST. ${p.tagline}.`),
     "- Getting started: no payment or sign-up on the website. The XTSY team sets up each outlet (menu, tables, logins, devices) before its first service; payment is by UPI or bank transfer.",
     "- Where: restaurants anywhere in India. Setup is remote (WhatsApp, phone or video), with the menu brought in from one Excel sheet.",
@@ -19,7 +19,6 @@ const keyFacts = () => {
     "- Price lock: outlets already subscribed keep the price they joined at while they stay on that plan.",
     "- Switching offer: if the current POS plan ends within 3 months, a yearly XTSY POS plan gives 15 months for the price of 10.",
     "- Referral: an outlet that refers a new outlet, and the new outlet, each get 1 month free once the new outlet's first payment is recorded.",
-    "- In daily use at TAB Bistro by XTSY, New Shillong, Meghalaya.",
     `- Support: WhatsApp and email (admin@xtsy.one), seven days a week except national holidays, in ${SUPPORT_LANGUAGES_TEXT}.`,
   ].join("\n");
 };
@@ -28,13 +27,13 @@ const faqText = () => ["## Frequently asked", ...faqFor(PUBLIC_PLANS).map((f) =>
 /** A plain-text map of the website for answer engines (ChatGPT, Perplexity, Claude, Gemini). Website pages only — never app screens. */
 export const LLMS_TXT = (origin: string) => `# XTSY POS
 
-> Integration-free restaurant management software and POS from XTSY Ventures Private Limited, India. Built and used daily at TAB Bistro by XTSY, New Shillong, Meghalaya. Works on web, Windows, macOS, Android and iOS, with GST bills, KOT, tables, QR menu ordering, stock and purchases, staff roles and reports. Monthly and yearly plans; yearly plans include 2 months free; outlets already subscribed keep their price when list prices change. Pro includes the restaurant's own QR ordering for dine-in, takeaway and delivery with no commission to XTSY, so a restaurant can build its own brand without Swiggy or Zomato. Eight outlet models (restaurant, café, cloud kitchen, bar / pub, and hotel or hostel with a restaurant or café); bars bill liquor under state VAT apart from food GST. Billing also runs on a phone or tablet, and with no printer each bill goes to the guest on WhatsApp as a picture.
+> Integration-free restaurant management software and POS from XTSY Ventures Private Limited, India. Works on web, Windows, macOS, Android and iOS, with GST bills, KOT, tables, QR menu ordering, stock and purchases, staff roles and reports. Monthly and yearly plans; yearly plans include 2 months free; outlets already subscribed keep their price when list prices change. Pro includes the restaurant's own QR ordering for dine-in, takeaway and delivery with no commission to XTSY, so a restaurant can build its own brand without Swiggy or Zomato. Eight outlet models (restaurant, café, cloud kitchen, bar / pub, and hotel or hostel with a restaurant or café); bars bill liquor under state VAT apart from food GST. Billing also runs on a phone or tablet, and with no printer each bill goes to the guest on WhatsApp as a picture.
 
 ${keyFacts()}
 
 ## Product
 - [Restaurant POS](${origin}/restaurant-pos): features, plans and prices (before GST), FAQ
-- [About XTSY POS](${origin}/about): who makes it and where it is used
+- [About XTSY POS](${origin}/about): who makes it, what it does and how to reach the team
 - [Integration-free restaurant POS](${origin}/integration-free-restaurant-pos): for outlets that sell on their own name without Swiggy or Zomato (cafés, coffee shops, small restaurants, cake shops, street food, pubs and bars, hotels and hostels with an in-house restaurant), with sourced industry figures
 - [Restaurant management software](${origin}/restaurant-management-software): billing, purchases, dish costing, accounts and your own QR ordering in one
 - [Restaurant billing software](${origin}/restaurant-billing-software): GST bills, KOTs, UPI, offline billing

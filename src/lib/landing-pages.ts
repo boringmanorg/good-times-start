@@ -38,7 +38,7 @@ export const LANDING_PAGES: LandingPage[] = [
     h1: "Restaurant billing software for India",
     title: "Restaurant billing software for India: GST, KOT, UPI | XTSY POS",
     description: "Restaurant billing software with GST invoices, KOTs, UPI and offline billing. Plans per outlet a month, yearly with 2 months free. Set up by the XTSY team.",
-    answer: `XTSY POS is restaurant billing software made in India. It covers ${FEATURES_ANSWER}, and keeps billing when the internet drops. It runs every day at TAB Bistro by XTSY in New Shillong, and the XTSY team sets up each outlet.`,
+    answer: `XTSY POS is restaurant billing software made in India. It covers ${FEATURES_ANSWER}, and keeps billing when the internet drops. The XTSY team sets up each outlet.`,
     sections: [
       { h2: "What the billing covers", body: [
         "Dine-in, takeaway and delivery bills, with split bills, part payments and round-off at the counter.",
