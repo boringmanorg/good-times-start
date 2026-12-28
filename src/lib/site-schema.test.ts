@@ -27,6 +27,11 @@ describe("structured data for search and answer engines (12 Dec 2026)", () => {
     expect(page["about"]).toEqual({ "@id": SOFTWARE_ID });
     expect(JSON.parse(graph(org, null, page))["@graph"]).toHaveLength(2);
   });
+  it("points to the POS website and its own Instagram, never to xtsy.one (owner, 28 Dec 2026)", () => {
+    const org = organizationNode();
+    expect(org.sameAs).toEqual(["https://www.instagram.com/posbyxtsy/"]);
+    expect(JSON.stringify([org, softwareNode(PUBLIC_PLANS)])).not.toMatch(/https?:\/\/(www\.)?xtsy\.one/);
+  });
   it("every sitemap page has a real date and a readable Updated line", () => {
     for (const s of SITEMAP) {
       expect(Number.isNaN(Date.parse(s.modified)), s.path).toBe(false);

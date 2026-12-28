@@ -979,3 +979,5 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 ## Links between pages (site-wide audit, 28 Dec 2026)
 - `context-links.ts` holds one paragraph per page with links inside its sentences ("Where to go next"). A new page needs its own paragraph, and at least 3 others should link to it from theirs; the test checks sales pages.
 - TAB Bistro titles and text never mention opening hours (owner's rule).
+
+- The POS website and xtsy.one are not linked (owner, 28 Dec 2026): no link, sameAs or @id pointing to xtsy.one on website pages (the admin@xtsy.one email stays). The website's social profile is Instagram @posbyxtsy (`INSTAGRAM_URL` in site-schema.ts).

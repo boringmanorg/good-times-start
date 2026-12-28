@@ -8,7 +8,9 @@ import { SUPPORT_LANGUAGES } from "./site-content";
 import { APP_ORIGIN } from "./site-config";
 import { yearlyPrice, type PublicPlan } from "./plans";
 
-export const ORG_ID = "https://xtsy.one/#organization";
+/** The POS website stands on its own: no link to or from xtsy.one, hidden data included (owner, 28 Dec 2026). */
+export const ORG_ID = `${APP_ORIGIN}/#organization`;
+export const INSTAGRAM_URL = "https://www.instagram.com/posbyxtsy/";
 export const SITE_ID = `${APP_ORIGIN}/#website`;
 export const SOFTWARE_ID = `${APP_ORIGIN}/#software`;
 const LOGO = `${APP_ORIGIN}/brand/xtsy-logo.png`;
@@ -18,14 +20,14 @@ const SHARE_IMAGE = `${APP_ORIGIN}/og-xtsy-pos.png?v=2`;
 export function organizationNode() {
   return {
     "@type": "Organization", "@id": ORG_ID,
-    name: "XTSY Ventures Private Limited", alternateName: "XTSY", url: "https://xtsy.one",
+    name: "XTSY Ventures Private Limited", alternateName: "XTSY", url: `${APP_ORIGIN}/`,
     logo: { "@type": "ImageObject", url: LOGO },
     description: "Company based in Coimbatore, Tamil Nadu, that makes XTSY POS, restaurant billing and management software for India.",
     address: { "@type": "PostalAddress", addressLocality: "Coimbatore", addressRegion: "Tamil Nadu", addressCountry: "IN" },
     email: "admin@xtsy.one",
     areaServed: { "@type": "Country", name: "India" },
     contactPoint: [{ "@type": "ContactPoint", contactType: "sales and support", email: "admin@xtsy.one", telephone: "+91-88373-17070", areaServed: "IN", availableLanguage: SUPPORT_LANGUAGES.map((l) => ({ "@type": "Language", name: l.name, alternateName: l.code })) }],
-    sameAs: ["https://xtsy.one", "https://www.instagram.com/xtsy.one"],
+    sameAs: [INSTAGRAM_URL],
   };
 }
 

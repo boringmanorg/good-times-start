@@ -1,3 +1,4 @@
+import { INSTAGRAM_URL } from "@/lib/site-schema";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, Menu, X } from "lucide-react";
@@ -203,7 +204,7 @@ function SiteFooter() {
           <ul className="mt-3 space-y-2 text-muted-foreground">
             <li><Link to="/about/{-$sub}" className="hover:text-foreground">About XTSY POS</Link></li>
             <li><Link to="/tab-bistro/{-$sub}" className="hover:text-foreground">TAB Bistro by XTSY</Link></li>
-            <li><a href="https://xtsy.one" target="_blank" rel="noreferrer" className="hover:text-foreground">xtsy.one</a></li>
+            <li><a href={INSTAGRAM_URL} target="_blank" rel="me noreferrer" className="hover:text-foreground">Instagram @posbyxtsy</a></li>
           </ul>
         </div>
         <div>

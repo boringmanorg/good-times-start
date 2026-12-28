@@ -74,6 +74,7 @@ ${faqText()}
 
 ## Contact
 - admin@xtsy.one
+- Instagram: https://www.instagram.com/posbyxtsy/
 - WhatsApp: +91 88373 17070
 `;
 
