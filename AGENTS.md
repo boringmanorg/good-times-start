@@ -991,3 +991,4 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 - Each film needs `<id>.mp4`, `<id>.webp` (opening card, the poster), `<id>-sm.webp` and `<id>.jpg` (a real app screen, for cards and structured data) in `src/assets/media/videos/`. `DEMOS` ties a film to its outlet page (`path`); a test keeps every outlet type covered.
 - Guest pages show XTSY's strapline and place only for XTSY's own outlets (`isXtsyOutlet`); other restaurants get their own name, and popular dishes read "House favourite".
 - The bill's Tax tile includes state VAT on liquor.
+- `scripts/demos/tall.py` makes 1080 x 1920 versions for Reels and Shorts from the same recorded steps, with a music bed synthesised in the script (nothing to license). They are for social posts only, not in the website bundle. POS films go on @posbyxtsy, never on the hostel account.
