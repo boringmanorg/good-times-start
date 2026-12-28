@@ -6,22 +6,35 @@ export const SITE_TITLE = "XTSY POS: Restaurant billing and management software 
 export const SITE_DESCRIPTION =
   "Restaurant POS by XTSY: billing, KOTs, GST, purchases, dish costing, accounts and your own QR ordering for restaurants and cafés. Keeps billing offline.";
 
-/** The demo videos on the website: real XTSY POS screens. The TAB Bistro name may show inside the recordings (owner, 28 Dec 2026). */
-export interface Demo { id: string; title: string; text: string; app: string; device: "computer" | "phone"; sample?: boolean }
+/**
+ * The demo films: one for each kind of outlet, an overview and the owner's screens. Real XTSY POS screens
+ * recorded on made-up outlets with made-up figures (scripts/demos, see AGENTS.md).
+ */
+export interface Demo { id: string; title: string; text: string; /** Under the title: the plan that suits it, or what the film covers. */ app: string; /** The outlet page it belongs to (outlet-pages.ts). */ path?: string }
 export const DEMOS: Demo[] = [
-  { id: "billing", title: "Bill a table", app: "POS Billdesk", device: "computer",
-    text: "Open a table, find dishes by name, send the KOT to each kitchen station, take UPI and offer the bill on WhatsApp." },
-  { id: "waiter", title: "Take the order at the table", app: "Waiter Pro", device: "phone",
-    text: "The waiter adds dishes on an Android phone and sends them to the kitchen. The table turns busy on every device." },
-  { id: "qr-order", title: "Guests order from a QR", app: "Guest's phone", device: "phone",
-    text: "No app to install. The guest picks dishes and places the order; the restaurant confirms it before the guest pays by UPI." },
-  { id: "purchase", title: "Record a supplier bill, pay it later", app: "POS Manager", device: "computer", sample: true,
-    text: "Mark a supplier bill Pay later, then pay it off. What you owe each vendor updates as you go." },
-  { id: "accounts", title: "See your profit", app: "POS Manager", device: "computer", sample: true,
-    text: "Sales, purchases and expenses become a profit and loss, money in and out by mode, and a day book." },
-  { id: "dashboard", title: "Today at a glance", app: "POS Manager", device: "computer", sample: true,
-    text: "Sales by order type, the last 15 days and a forecast for how today will close." },
+  { id: "outlets", title: "All eight, side by side", app: "Overview",
+    text: "One POS, eight kinds of outlet, and what each one uses it for." },
+  { id: "cafe", title: "Cafés and coffee shops", app: "Suits Basic", path: "/cafe-pos",
+    text: "The counter opens first. Pick size, milk and extras, bring back a regular by name, send the ticket to the coffee bar and take UPI." },
+  { id: "restaurant", title: "Small restaurants", app: "Suits Basic", path: "/pos/small-restaurant",
+    text: "The waiter orders on a phone, each kitchen station gets its own ticket, the counter sees the table fill up, and friends split the bill." },
+  { id: "bakery", title: "Cake shops and bakeries", app: "Suits Basic", path: "/pos/bakery",
+    text: "Weight, eggless and a name on the cake, billed on a tablet. Then what you owe suppliers and what sold best today." },
+  { id: "stall", title: "Street food and stalls", app: "Suits Basic", path: "/pos/street-food",
+    text: "Your phone is the counter: tap the dishes, show the UPI QR and send the bill on WhatsApp. No printer." },
+  { id: "bar", title: "Pubs and bars", app: "Suits Pro", path: "/pos/bar",
+    text: "Running tabs, drinks to the bar and food to the kitchen, bills split by item, and GST kept apart from liquor VAT." },
+  { id: "hotel", title: "Hotels with a restaurant", app: "Suits Pro", path: "/pos/hotel-restaurant",
+    text: "A guest scans the QR in Room 204 and orders. It rings at the counter, joins the room's bill and is paid at check-out." },
+  { id: "hostel", title: "Hostels with a café", app: "Suits Pro", path: "/pos/hostel-cafe",
+    text: "Walk-ins at the counter, orders from the bunk by QR, pay now or later, and the café's sales kept apart from room rent." },
+  { id: "brand", title: "Brands with several outlets", app: "Suits Pro", path: "/pos/multi-outlet",
+    text: "Every outlet's sales side by side, stock sent from one to another, and one menu copied to all of them." },
+  { id: "owner", title: "The owner's view", app: "POS Manager",
+    text: "Today's sales, what to push next, a bill cancelled after payment, what suppliers cost and what the month really made." },
 ];
+/** The film of an outlet page, if it has one. */
+export const demoForPath = (path: string): Demo | undefined => DEMOS.find((d) => d.path === path);
 
 /** Languages the XTSY team supports outlets in, on WhatsApp, phone and video (owner, 22 Dec 2026). One list for page, FAQ, llms.txt and schema. */
 export const SUPPORT_LANGUAGES: { code: string; name: string }[] = [{ code: "en", name: "English" }];

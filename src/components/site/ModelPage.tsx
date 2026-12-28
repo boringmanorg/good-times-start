@@ -53,8 +53,8 @@ export function ModelPage({ model, plansByModel }: { model: SiteModel; plansByMo
       </SiteSection>
 
       {model.id === "restaurant_pos" ? (
-        <SiteSection id="demos" eyebrow="Recorded on the real app" title="Watch it work" intro="Real screens, recorded on the live software. The owner's screens use sample figures, marked Demo data." tone="sand">
-          <DemoTheatre start="waiter" />
+        <SiteSection id="demos" eyebrow="Recorded on the real app" title="See it in an outlet like yours" intro="Every kind of outlet works differently, so each has its own film. The screens are the real software; the outlets, guests and figures are made up." tone="sand">
+          <DemoTheatre start="restaurant" />
         </SiteSection>
       ) : null}
       {model.id === "hostel_pos" ? (
@@ -95,7 +95,7 @@ export function ModelPage({ model, plansByModel }: { model: SiteModel; plansByMo
 
 function ModelMedia({ model }: { model: SiteModel }) {
   if (model.id === "restaurant_pos") {
-    return <div className="rounded-[28px] bg-[#1F2230] p-3 sm:p-4"><DemoVideo id="billing" title="Bill a table on POS Billdesk" eager /><p className="mt-3 px-1 text-sm text-[#FAF7F2]/75">POS Billdesk, billing a table. Recorded on the real app.</p></div>;
+    return <div className="rounded-[28px] bg-[#1F2230] p-3 sm:p-4"><DemoVideo id="outlets" title="One POS, eight kinds of outlet" eager /><p className="mt-3 px-1 text-sm text-[#FAF7F2]/75">One POS, eight kinds of outlet. Real screens, sample figures.</p></div>;
   }
   if (model.id === "hostel_pos") {
     return (

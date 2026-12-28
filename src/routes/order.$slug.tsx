@@ -24,7 +24,7 @@ import menuCover from "@/assets/photography/bistro-menu-1536.webp";
 import { filterGuestMenu, guestChannel, type GuestDiet } from "@/lib/qr-ordering";
 import { Segmented } from "@/components/Segmented";
 import { Dropdown } from "@/components/Dropdown";
-import { activeOffers, brandPalette, guestTheme, cleanSource, waLink, LINK_LABELS, type BrandLinks, type Offer } from "@/lib/marketing-logic";
+import { activeOffers, brandPalette, guestTheme, isXtsyOutlet, cleanSource, waLink, LINK_LABELS, type BrandLinks, type Offer } from "@/lib/marketing-logic";
 import { recordGuestChoice } from "@/lib/marketing-actions";
 import type { CSSProperties } from "react";
 import { guestCanCancel } from "@/lib/guest-cancellation";
@@ -94,7 +94,7 @@ function GuestOrderPage() {
   // "Find my order": works whether or not ordering is open right now.
   if (search.find) return <Frame store={s}><FindOrders slug={s.slug} onBack={() => void navigate({ search: placeSearch(search) })} /></Frame>;
 
-  if (search.o && search.k) return <Frame><OrderStatus store={s} id={search.o} token={search.k} table={search.table}
+  if (search.o && search.k) return <Frame plain={s}><OrderStatus store={s} id={search.o} token={search.k} table={search.table}
     back={search.for === "stay" ? { for: "stay" } : search.mode ? { mode: search.mode } : {}} /></Frame>;
 
   const table = search.table ? s.tables.find((t) => t.id === search.table) : undefined;
@@ -128,10 +128,14 @@ function placeSearch(search: OrderSearch): OrderSearch {
   return { ...(search.table ? { table: search.table } : {}), ...(search.for ? { for: search.for } : {}), ...(search.mode ? { mode: search.mode } : {}) };
 }
 
-function Frame({ store, children }: { store?: Storefront; children: ReactNode }) {
+/** `plain`: the order page, in the outlet's look but without its cover. */
+function Frame({ store, plain, children }: { store?: Storefront; plain?: Storefront; children: ReactNode }) {
   const here = Route.useSearch();
-  const brand = store?.branding ?? {};
+  const outlet = store ?? plain;
+  const brand = outlet?.branding ?? {};
   const xtsy = guestTheme(brand) === "xtsy";
+  // XTSY's own strapline and place belong on XTSY's outlets only (28 Dec 2026).
+  const ours = xtsy && isXtsyOutlet(outlet?.name);
   // The xtsy.one palette is on <html> for every page (RootShell).
   // Classic look: the owner's brand colour becomes this page's accent; text stays readable (see brandPalette).
   const palette = xtsy ? null : brandPalette(brand.color);
@@ -163,14 +167,14 @@ function Frame({ store, children }: { store?: Storefront; children: ReactNode })
                 {brand.links?.instagram ? <a href={brand.links.instagram} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm text-sidebar-foreground/80"><Share className="size-3.5" />Instagram</a> : null}
               </div>
             </div>
-            {xtsy ? <p className="xt-eyebrow relative bg-primary px-5 py-1.5 text-center text-[0.7rem] text-primary-foreground">Travel. Sleep. Binge. Work. Explore. Repeat.</p> : null}
+            {ours ? <p className="xt-eyebrow relative bg-primary px-5 py-1.5 text-center text-[0.7rem] text-primary-foreground">Travel. Sleep. Binge. Work. Explore. Repeat.</p> : null}
           </header>
         ) : null}
         {children}
         <footer className="px-5 pt-10 text-center text-[11px] text-muted-foreground">
           {store && !here.find ? <p className="mb-3"><Link to="/order/$slug" params={{ slug: store.slug }} search={{ ...placeSearch(here), find: "1" }} className="text-xs font-bold text-primary underline">Already ordered? Find my order</Link></p> : null}
           {store?.fssai ? <p>FSSAI {store.fssai}</p> : null}
-          {xtsy ? <p className="xt-eyebrow mt-2 text-xs text-foreground">XTSY<sup>®</sup> · New Shillong</p> : null}
+          {ours ? <p className="xt-eyebrow mt-2 text-xs text-foreground">XTSY<sup>®</sup> · New Shillong</p> : null}
           {xtsy && (brand.links?.stays || brand.links?.voyage) ? (
             <p className="mt-3 flex flex-wrap justify-center gap-2">
               {brand.links?.stays ? <a href={brand.links.stays} target="_blank" rel="noreferrer" className="rounded-full bg-[#1f2230] px-4 py-2 text-xs font-extrabold text-[#f4efe8]">Stay with XTSY</a> : null}
@@ -356,7 +360,7 @@ function Menu({ store, channel, publicType, tableId, tableLabel, source, stay = 
                     <li key={i.id} id={`dish-${i.id}`} className={`flex gap-3 p-3.5 transition-colors duration-700 ${off ? "opacity-60" : ""} ${flash === i.id ? "bg-primary-tint" : ""}`}>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start gap-2"><span className="mt-1"><VegMark veg={i.veg} /></span><span className="font-semibold leading-snug">{i.name}</span></div>
-                        {i.popular ? <span className="ml-5 mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-warning"><Star className="size-3" />Bistro favourite</span> : null}
+                        {i.popular ? <span className="ml-5 mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-warning"><Star className="size-3" />{/bistro/i.test(store.name) ? "Bistro" : "House"} favourite</span> : null}
                         <p className="mt-0.5 pl-5 text-sm font-semibold text-primary">{priceLabel(i)}</p>
                         {i.description ? <p className="mt-1 line-clamp-2 pl-5 text-xs text-muted-foreground">{i.description}</p> : null}
                         {off && i.hours ? <p className="mt-1 pl-5 text-[11px] font-semibold text-muted-foreground">Served {i.hours.from}–{i.hours.to}</p> : null}

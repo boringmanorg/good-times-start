@@ -62,7 +62,7 @@ export function ScreenGlimpses({ path }: { path: string }) {
     <div>
       <h2 className="font-sans text-2xl font-extrabold normal-case">A glimpse of the screens</h2>
       <p className="mt-1 text-sm text-[#1F2230]/70">
-        Stills from recordings of the live software. Owner screens show sample figures.
+        Stills from the demo films: the real software, with made-up outlets and figures.
       </p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {shots.map((d) => (
@@ -73,11 +73,11 @@ export function ScreenGlimpses({ path }: { path: string }) {
             <img
               src={demoStillUrl(d.id, true)}
               width={640}
-              height={360}
+              height={400}
               alt={`${d.app}: ${d.title}`}
               loading="lazy"
               decoding="async"
-              className="aspect-video w-full bg-[#1F2230]/5 object-cover object-top"
+              className="aspect-[8/5] w-full bg-[#1F2230]/5 object-cover"
             />
             <figcaption className="p-3 text-sm">
               <span className="font-bold">{d.title}</span>

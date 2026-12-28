@@ -37,14 +37,14 @@ export function shareLinks(path: string, text: string): Record<ShareTarget, stri
 
 /** Recorded-demo stills (DEMOS ids) that show what each kind of page is about. */
 const GLIMPSES: Record<string, string[]> = {
-  "/cafe-pos": ["billing", "qr-order", "dashboard"],
-  "/pos/small-restaurant": ["billing", "waiter", "qr-order"],
-  "/pos/bakery": ["billing", "dashboard", "purchase"],
-  "/pos/street-food": ["billing", "dashboard", "accounts"],
-  "/pos/bar": ["billing", "waiter", "dashboard"],
-  "/pos/hotel-restaurant": ["qr-order", "billing", "waiter"],
-  "/pos/hostel-cafe": ["qr-order", "billing", "dashboard"],
-  "/pos/multi-outlet": ["dashboard", "accounts", "purchase"],
+  "/cafe-pos": ["cafe", "bakery", "owner"],
+  "/pos/small-restaurant": ["restaurant", "cafe", "owner"],
+  "/pos/bakery": ["bakery", "cafe", "owner"],
+  "/pos/street-food": ["stall", "cafe", "owner"],
+  "/pos/bar": ["bar", "restaurant", "owner"],
+  "/pos/hotel-restaurant": ["hotel", "restaurant", "owner"],
+  "/pos/hostel-cafe": ["hostel", "hotel", "owner"],
+  "/pos/multi-outlet": ["brand", "owner", "restaurant"],
 };
-const DEFAULT_GLIMPSES = ["billing", "waiter", "qr-order", "dashboard"];
+const DEFAULT_GLIMPSES = ["restaurant", "hotel", "owner"];
 export const glimpsesFor = (path: string): string[] => GLIMPSES[path] ?? DEFAULT_GLIMPSES;

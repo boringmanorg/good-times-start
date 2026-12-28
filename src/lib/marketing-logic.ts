@@ -50,6 +50,9 @@ export function guestTheme(branding: Pick<Branding, "theme"> | undefined): Guest
   return branding?.theme === "classic" ? "classic" : "xtsy";
 }
 
+/** One of XTSY's own outlets ("TAB Bistro by XTSY"): only these carry XTSY's strapline and place on guest pages. */
+export const isXtsyOutlet = (name: string | undefined): boolean => /\bxtsy\b/i.test(name ?? "");
+
 export const LINK_LABELS: Record<keyof BrandLinks, string> = {
   instagram: "Instagram",
   googleReview: "Google review",

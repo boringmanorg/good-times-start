@@ -8,6 +8,8 @@ import { PlanBuilder } from "./PlanBuilder";
 import { Faq } from "./SiteBlocks";
 import { PageExampleBlock, RelatedPages } from "./RelatedPages";
 import { SiteShell } from "./SiteChrome";
+import { demoForPath } from "@/lib/site-content";
+import { DemoVideo } from "./DemoVideo";
 import { ReferralOffer, ScreenGlimpses, ShareBar } from "./SpreadBlocks";
 
 /*
@@ -15,6 +17,7 @@ import { ReferralOffer, ScreenGlimpses, ShareBar } from "./SpreadBlocks";
  * first (what answer engines quote), the facts, the plans and the FAQ. xtsy.one look.
  */
 export function LandingPage({ page, plans }: { page: Landing & { plan?: PlanFit }; plans: PublicPlan[] }) {
+  const film = demoForPath(page.path);
   return (
     <SiteShell>
       <section className="px-4 pb-12 pt-10 md:pt-16">
@@ -45,6 +48,13 @@ export function LandingPage({ page, plans }: { page: Landing & { plan?: PlanFit 
               </div>
             ))}
           </div>
+          {film ? (
+            <div>
+              <h2 className="font-sans text-2xl font-extrabold normal-case">Watch it in action</h2>
+              <p className="mt-1 max-w-[46rem] text-sm text-[#1F2230]/70">{film.text} Real screens; the outlet and figures are made up.</p>
+              <div className="mt-4 rounded-3xl bg-[#1F2230] p-3 sm:p-5"><DemoVideo id={film.id} title={film.title} /></div>
+            </div>
+          ) : null}
           <PageExampleBlock path={page.path} />
           <ScreenGlimpses path={page.path} />
           {page.facts?.length ? (

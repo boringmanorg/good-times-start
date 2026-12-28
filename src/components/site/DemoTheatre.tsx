@@ -1,15 +1,16 @@
 import { useState } from "react";
+import { ArrowRight } from "lucide-react";
 import { DEMOS } from "@/lib/site-content";
 import { cn } from "@/lib/utils";
 import { DemoVideo } from "./DemoVideo";
 
-/** The recorded Restaurant POS demos: pick one on the left (a row of chips on phones), watch it on the right. */
+/** The demo films: pick your kind of outlet on the left (a row of chips on phones), watch it on the right. */
 export function DemoTheatre({ start = DEMOS[0]!.id }: { start?: string }) {
   const [active, setActive] = useState(start);
   const demo = DEMOS.find((d) => d.id === active) ?? DEMOS[0]!;
   return (
     <div className="grid gap-6 lg:grid-cols-[19rem_1fr] lg:gap-10">
-      <div role="group" aria-label="Choose a demo" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:block lg:space-y-1 lg:overflow-visible lg:px-0">
+      <div role="group" aria-label="Choose your kind of outlet" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:block lg:space-y-1 lg:overflow-visible lg:px-0">
         {DEMOS.map((d) => {
           const on = d.id === active;
           return (
@@ -24,10 +25,9 @@ export function DemoTheatre({ start = DEMOS[0]!.id }: { start?: string }) {
         })}
       </div>
       <div className="rounded-3xl bg-[#1F2230] p-3 sm:p-6">
-        <div className={cn(demo.device === "phone" && "mx-auto max-w-[300px]")}>
-          <DemoVideo key={demo.id} id={demo.id} title={demo.title} phone={demo.device === "phone"} />
-        </div>
+        <DemoVideo key={demo.id} id={demo.id} title={demo.title} />
         <p className="mt-4 text-sm text-[#FAF7F2]/75 lg:hidden"><span className="font-bold text-[#FAF7F2]">{demo.app}.</span> {demo.text}</p>
+        {demo.path ? <a href={demo.path} className="mt-4 inline-flex min-h-10 items-center gap-1.5 text-sm font-extrabold text-[#FAF7F2] underline underline-offset-4">More for {demo.title.charAt(0).toLowerCase() + demo.title.slice(1)}<ArrowRight className="size-4" /></a> : null}
       </div>
     </div>
   );

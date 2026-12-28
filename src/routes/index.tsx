@@ -293,7 +293,8 @@ function PosPage() {
 
   const hasDiscountOrCharge = cart.totals.discountAmt > 0 || cart.totals.serviceCharge > 0;
   const blocked = !cart.lines.length || !!guestDetailsIssue || cancelCount > 0 || (!settings.autoKotOnSettle && unsentCount > 0);
-  const tax = cart.totals.cgst + cart.totals.sgst;
+  // GST plus any state VAT on liquor, so a bar's tax adds up to its total.
+  const tax = cart.totals.cgst + cart.totals.sgst + (cart.totals.vat ?? 0);
   const currentTable = tables.find((t) => t.id === cart.tableId);
   /** A table's QR bill, opened on its own: guests' scanned orders, settled apart from the staff bill. */
   const qrBillOpen = !cart.tableId && cart.activeOrder?.source === "qr";

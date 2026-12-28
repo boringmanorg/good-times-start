@@ -4,11 +4,11 @@ import { cn } from "@/lib/utils";
 import { demoStillUrl, demoVideoUrl } from "@/lib/site-media";
 
 /**
- * One recorded demo (src/assets/media/videos/<id>.mp4, hashed by Vite, poster <id>.jpg). Muted, looping and silent, it
+ * One recorded demo (src/assets/media/videos/<id>.mp4, hashed by Vite, its opening card <id>.webp). Muted, looping and silent, it
  * plays only while on screen and loads nothing until it gets close. Visitors who ask for reduced
  * motion see the poster and start it themselves. The play/pause button is always there.
  */
-export function DemoVideo({ id, title, phone = false, className, eager = false }: { id: string; title: string; phone?: boolean; className?: string; eager?: boolean }) {
+export function DemoVideo({ id, title, className, eager = false }: { id: string; title: string; className?: string; eager?: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
@@ -36,7 +36,7 @@ export function DemoVideo({ id, title, phone = false, className, eager = false }
   };
 
   return (
-    <figure className={cn("relative overflow-hidden bg-black", phone ? "rounded-[2.2rem] border-[6px] border-[#2a2a2e] shadow-[0_30px_80px_-30px_rgba(233,185,73,0.35)]" : "rounded-xl border border-white/10 shadow-[0_40px_120px_-40px_rgba(233,185,73,0.35)]", className)}>
+    <figure className={cn("relative overflow-hidden bg-black rounded-xl border border-white/10 shadow-[0_40px_120px_-40px_rgba(233,185,73,0.35)]", className)}>
       <video
         key={id}
         ref={ref}
@@ -47,17 +47,17 @@ export function DemoVideo({ id, title, phone = false, className, eager = false }
         loop
         playsInline
         preload={eager ? "metadata" : "none"}
-        width={phone ? 720 : 1600}
-        height={phone ? 1558 : 1000}
+        width={1600}
+        height={1000}
         aria-label={`Demo video: ${title}`}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
       />
       <button type="button" onClick={toggle}
-        className={cn("absolute bottom-3 left-3 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-black/75 px-3.5 text-sm font-semibold text-white backdrop-blur hover:bg-black/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary",
+        className={cn("absolute bottom-2 left-2 inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-full bg-black/75 px-3 sm:bottom-3 sm:left-3 sm:px-3.5 text-sm font-semibold text-white backdrop-blur hover:bg-black/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary",
           still && !playing && "bottom-1/2 left-1/2 -translate-x-1/2 translate-y-1/2 bg-primary px-5 text-primary-foreground hover:bg-primary-hover")}
         aria-label={playing ? `Pause: ${title}` : `Play: ${title}`}>
-        {playing ? <Pause className="size-4" /> : <Play className="size-4 fill-current" />}{playing ? "Pause" : "Play"}
+        {playing ? <Pause className="size-4" /> : <Play className="size-4 fill-current" />}<span className={cn(playing && "sr-only sm:not-sr-only")}>{playing ? "Pause" : "Play"}</span>
       </button>
     </figure>
   );

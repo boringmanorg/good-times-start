@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   activeOffers, audienceCsv, audienceVcard, brandPalette, buildAudience, cleanSource, cleanUrl, contrastRatio, fillTemplate,
-  pickRecipients, sanitizeBranding, ordersBySourceList, sourceLabel, waLink, waNumber, withOptOut, type GuestProfile,
+  pickRecipients, sanitizeBranding, ordersBySourceList, sourceLabel, waLink, waNumber, withOptOut, isXtsyOutlet, type GuestProfile,
 } from "./marketing-logic";
 import { orderPageUrl } from "./guest-order-logic";
 import type { Customer } from "./types";
@@ -153,5 +153,12 @@ describe("QR sources", () => {
     expect(orderPageUrl("https://pos.xtsy.one/", "tab", "T 1", "t1")).toBe("https://pos.xtsy.one/order/tab?table=T%201&s=t1");
     expect(orderPageUrl("https://pos.xtsy.one", "tab", undefined, "poster")).toBe("https://pos.xtsy.one/order/tab?s=poster");
     expect(orderPageUrl("https://pos.xtsy.one", "tab")).toBe("https://pos.xtsy.one/order/tab");
+  });
+});
+
+describe("XTSY's own strapline on guest pages", () => {
+  it("shows for XTSY outlets only, never for other restaurants on the default theme", () => {
+    expect(isXtsyOutlet("TAB Bistro by XTSY")).toBe(true);
+    for (const n of ["The Saffron Table", "", undefined, "Extsyle Café"]) expect(isXtsyOutlet(n)).toBe(false);
   });
 });

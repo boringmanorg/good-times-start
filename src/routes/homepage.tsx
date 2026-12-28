@@ -4,7 +4,7 @@ import { DEMOS } from "@/lib/site-content";
 import { demoPosterUrl } from "@/lib/site-media";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowRight, Check } from "lucide-react";
-import { DemoVideo } from "@/components/site/DemoVideo";
+import { DemoTheatre } from "@/components/site/DemoTheatre";
 import { PlanBuilder } from "@/components/site/PlanBuilder";
 import { BlogCard } from "@/components/site/BlogCard";
 import { Faq } from "@/components/site/SiteBlocks";
@@ -166,17 +166,14 @@ function HomePage() {
         <div className="mt-8 flex flex-wrap gap-3"><a href="#plans" className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-extrabold text-primary-foreground hover:opacity-90">See what Pro includes</a><a href="/integration-free-restaurant-pos" className="inline-flex min-h-12 items-center gap-2 rounded-full px-6 font-extrabold ring-1 ring-[#FAF7F2]/30 hover:bg-[#FAF7F2]/10">Why integration-free<ArrowRight className="size-4" /></a></div>
       </SiteSection>
 
-      <SiteSection eyebrow="Recorded on the live software" title="See a table billed" tone="sand" intro="POS Billdesk opens a table, sends the KOT to the kitchen and takes a UPI payment. Further demos are on the Restaurant POS page.">
-        <div className="grid items-center gap-8 lg:grid-cols-[1.3fr_1fr]">
-          <div className="rounded-3xl bg-[#1F2230] p-3 sm:p-4"><DemoVideo id="billing" title="Bill a table on POS Billdesk" /></div>
-          <div>
-            <ul className="space-y-4">
+      <SiteSection eyebrow="Recorded on the live software" title="See it in an outlet like yours" tone="sand" intro="A café queue, a busy bar and a hotel room each need something different from a POS. Pick your kind of outlet and watch it work. The outlets and figures are made up; the screens are real.">
+        <DemoTheatre />
+        <div className="mt-10">
+            <ul className="grid gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
               {PROOF.map(([t, d]) => (
                 <li key={t} className="border-l-2 border-primary pl-4"><p className="font-extrabold">{t}</p><p className="mt-0.5 text-sm text-muted-foreground">{d}</p></li>
               ))}
             </ul>
-            <a href="/restaurant-pos" className="mt-6 inline-flex items-center gap-1 font-extrabold text-primary hover:underline">Watch all the demos<ArrowRight className="size-4" /></a>
-          </div>
         </div>
       </SiteSection>
 

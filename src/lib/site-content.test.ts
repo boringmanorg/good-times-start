@@ -1,7 +1,8 @@
 import { existsSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { DEMOS, faqFor } from "./site-content";
+import { DEMOS, demoForPath, faqFor } from "./site-content";
 import { PUBLIC_FEATURES, PUBLIC_PLANS } from "./plans";
+import { OUTLET_TYPES } from "./outlet-pages";
 import { homeToWebsite, marketingPath } from "./site-config";
 
 describe("website content", () => {
@@ -16,8 +17,12 @@ describe("website content", () => {
       const mp4 = `src/assets/media/videos/${d.id}.mp4`;
       expect(existsSync(mp4), mp4).toBe(true);
       expect(existsSync(`src/assets/media/videos/${d.id}.jpg`), d.id).toBe(true);
-      expect(statSync(mp4).size).toBeLessThan(2_000_000);
+      for (const still of [`${d.id}.webp`, `${d.id}-sm.webp`]) expect(existsSync(`src/assets/media/videos/${still}`), still).toBe(true);
+      expect(statSync(mp4).size).toBeLessThan(4_000_000);
     }
+  });
+  it("has a film for every kind of outlet, on that outlet's page", () => {
+    for (const t of OUTLET_TYPES) { const d = demoForPath(t.path); expect(d?.title, t.path).toBe(t.name); expect(d?.app).toBe(`Suits ${t.plan === "pro" ? "Pro" : "Basic"}`); }
   });
   it("never sells a Swiggy or Zomato integration: Restaurant POS is in-house software", () => {
     expect(PUBLIC_FEATURES).toContain("accounting");
