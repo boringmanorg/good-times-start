@@ -209,6 +209,8 @@ function SiteFooter() {
         <div>
           <p className="font-bold">Help</p>
           <ul className="mt-3 space-y-2 text-muted-foreground">
+            <li><a href="/guides/restaurant-billing-software-price-india" className="hover:text-foreground">Billing software prices in India</a></li>
+            <li><a href="/guides/what-is-a-kot" className="hover:text-foreground">What is a KOT?</a></li>
             <li><Link to="/tools/food-cost-calculator/{-$sub}" className="hover:text-foreground">Food cost calculator</Link></li>
             <li><Link to="/guides/gst-on-restaurant-bills/{-$sub}" className="hover:text-foreground">GST on restaurant bills</Link></li>
             <li><a href={RENEW_GUIDE_PATH} className="hover:text-foreground">Before you renew your POS</a></li>

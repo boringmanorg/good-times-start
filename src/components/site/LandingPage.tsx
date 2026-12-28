@@ -3,6 +3,7 @@ import { ArrowRight, Check } from "lucide-react";
 import type { PublicPlan } from "@/lib/plans";
 import type { LandingPage as Landing } from "@/lib/landing-pages";
 import { PLAN_FIT_NAME, type PlanFit } from "@/lib/outlet-pages";
+import { ContextLinks } from "./ContextLinks";
 import { PlanBuilder } from "./PlanBuilder";
 import { Faq } from "./SiteBlocks";
 import { PageExampleBlock, RelatedPages } from "./RelatedPages";
@@ -60,6 +61,7 @@ export function LandingPage({ page, plans }: { page: Landing & { plan?: PlanFit 
             <h2 className="font-sans text-2xl font-extrabold normal-case">Questions</h2>
             <div className="mt-4"><Faq items={page.faq} /></div>
           </div>
+          <ContextLinks path={page.path} />
           <ReferralOffer />
           <ShareBar path={page.path} text={page.h1} />
           <RelatedPages path={page.path} />

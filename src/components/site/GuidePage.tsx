@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { useLocation } from "@tanstack/react-router";
+import { ContextLinks } from "./ContextLinks";
 import { SiteShell } from "./SiteChrome";
 import { ShareBar } from "./SpreadBlocks";
 
@@ -20,6 +22,7 @@ export function GuidePage({ eyebrow, title, checked, answer, children, related, 
   note?: string;
   byline?: string;
 }) {
+  const path = useLocation({ select: (l) => l.pathname.replace(/\/$/, "") });
   return (
     <SiteShell>
       <article className="mx-auto max-w-3xl px-4 py-12">
@@ -30,6 +33,7 @@ export function GuidePage({ eyebrow, title, checked, answer, children, related, 
         <div className="guide mt-10 max-w-[68ch] space-y-4 leading-relaxed text-[#1F2230]/85 [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4 [&_h2]:mt-10 [&_h2]:font-sans [&_h2]:text-2xl [&_h2]:font-extrabold [&_h2]:normal-case [&_h2]:text-foreground [&_h3]:mt-6 [&_h3]:font-bold [&_h3]:text-foreground [&_li]:ml-5 [&_li]:list-disc [&_ol>li]:list-decimal [&_ul]:space-y-2 [&_table]:w-full [&_table]:text-sm [&_td]:border-b [&_td]:border-[#1F2230]/10 [&_td]:py-2 [&_td]:pr-3 [&_th]:border-b-2 [&_th]:border-[#1F2230]/20 [&_th]:py-2 [&_th]:pr-3 [&_th]:text-left">
           {children}
         </div>
+        <ContextLinks path={path} className="mt-10" />
         <div className="mt-10"><ShareBar text={title} /></div>
         {related?.length ? (
           <nav aria-label="Related" className="mt-12 rounded-2xl bg-white p-5">

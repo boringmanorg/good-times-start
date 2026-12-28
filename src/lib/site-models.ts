@@ -38,7 +38,7 @@ export const SITE_MODELS: SiteModel[] = [
   {
     id: "restaurant_pos", path: "/restaurant-pos", name: "Restaurant POS", short: "Restaurant", status: "live",
     for: "In-house restaurants, small cafés, cloud kitchens and street food stalls",
-    headline: "Bill the table. Send the KOT. See every rupee.",
+    headline: "Restaurant POS: bill the table, send the KOT, see every rupee.",
     intro: "Simple software for your own restaurant: bill at the counter, send KOTs, buy from suppliers and see every rupee. No delivery-app plumbing, nothing to learn twice. The counter keeps billing when the internet drops.",
     line: "Counter, waiters, QR orders and the owner's books, in step live.",
     ticker: ["KOTs to every station", "UPI, card and split bills", "GST-ready", "Waiter Pro app", "Guest QR ordering", "Purchases and Pay later", "Profit and loss", "Works offline"],

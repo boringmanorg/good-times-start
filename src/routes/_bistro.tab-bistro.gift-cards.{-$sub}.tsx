@@ -8,7 +8,7 @@ import { waLink } from '@/lib/marketing-logic';
 import { SILENT_PARAMS } from "@/lib/silent-route";
 
 export const Route = createFileRoute("/_bistro/tab-bistro/gift-cards/{-$sub}")({
-  params: SILENT_PARAMS, head: () => tabHead('Restaurant Gift Cards — TAB Bistro', 'Enquire about a TAB Bistro gift card for birthdays, celebrations and thoughtful thank-yous.', '/tab-bistro/gift-cards'), component: BistroGifts });
+  params: SILENT_PARAMS, head: () => tabHead('Restaurant gift cards in New Shillong | TAB Bistro', 'Give a meal at TAB Bistro, New Shillong. Choose any amount, tell us who it is for and send your enquiry on WhatsApp. Nothing is paid on this page.', '/tab-bistro/gift-cards'), component: BistroGifts });
 function BistroGifts() {
   const { data } = useSuspenseQuery(tabWebsiteQuery);
   const [amount, setAmount] = useState('1000');

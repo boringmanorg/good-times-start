@@ -7,7 +7,7 @@ import { waLink } from '@/lib/marketing-logic';
 import { SILENT_PARAMS } from "@/lib/silent-route";
 
 export const Route = createFileRoute("/_bistro/tab-bistro/visit/{-$sub}")({
-  params: SILENT_PARAMS, head: () => tabHead('Visit & Opening Hours — TAB Bistro', 'Find TAB Bistro in New Shillong, contact the restaurant and check visiting hours.', '/tab-bistro/visit'), component: BistroVisit });
+  params: SILENT_PARAMS, head: () => tabHead('Visit TAB Bistro in New Shillong: address and table booking', 'Find TAB Bistro by XTSY in Mawdiangdiang, New Shillong Township: address, map, phone and WhatsApp, and how to book a table before you come.', '/tab-bistro/visit'), component: BistroVisit });
 function BistroVisit() {
   const { data } = useSuspenseQuery(tabWebsiteQuery);
   const phone = data?.branding.whatsapp || data?.phone;

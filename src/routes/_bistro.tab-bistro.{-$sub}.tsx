@@ -9,7 +9,7 @@ import { SILENT_PARAMS } from "@/lib/silent-route";
 
 export const Route = createFileRoute("/_bistro/tab-bistro/{-$sub}")({
   params: SILENT_PARAMS,
-  head: () => tabHead('TAB Bistro by XTSY™ — New Shillong', 'Explore TAB Bistro’s menu, plan a visit to New Shillong and enquire about restaurant gift cards.', '/tab-bistro'),
+  head: () => tabHead('TAB Bistro by XTSY™: restaurant in New Shillong, Meghalaya', 'TAB Bistro by XTSY is a restaurant in Mawdiangdiang, New Shillong Township, near NEIGRIHMS and IIM Shillong. See the menu and prices, or book a table.', '/tab-bistro'),
   component: BistroHome,
 });
 function BistroHome() {
@@ -32,6 +32,10 @@ function BistroHome() {
       <div><UtensilsCrossed className="mb-4 size-6 text-primary" /><h2 className="font-brand">A table worth gathering around</h2><p className="mt-3 text-muted-foreground">From something to share to your favourite comfort food. Browse the menu and make it a meal.</p><Link to="/tab-bistro/menu/{-$sub}" className="mt-4 inline-flex min-h-11 items-center gap-2 font-bold text-primary">Our menu <ArrowRight className="size-4" /></Link></div>
       <div><MapPin className="mb-4 size-6 text-primary" /><h2 className="font-brand">Come by New Shillong</h2><p className="mt-3 text-muted-foreground">{data?.address || 'New Shillong, Meghalaya'}</p><Link to="/tab-bistro/visit/{-$sub}" className="mt-4 inline-flex min-h-11 items-center gap-2 font-bold text-primary">Plan your visit <ArrowRight className="size-4" /></Link></div>
       <div><Gift className="mb-4 size-6 text-primary" /><h2 className="font-brand">Give a little TAB</h2><p className="mt-3 text-muted-foreground">A birthday, a thank-you, or simply a reason to get together. Ask us about a gift card.</p><Link to="/tab-bistro/gift-cards/{-$sub}" className="mt-4 inline-flex min-h-11 items-center gap-2 font-bold text-primary">Gift cards <ArrowRight className="size-4" /></Link></div>
+    </section>
+    <section className="mx-auto max-w-6xl px-5 pb-14">
+      <h2 className="font-brand">A restaurant in New Shillong</h2>
+      <p className="mt-3 max-w-[70ch] leading-relaxed text-muted-foreground">TAB Bistro by XTSY is in Mawdiangdiang, New Shillong Township, near NEIGRIHMS, IIM Shillong and NIFT. Look through <a href="/tab-bistro/menu" className="text-primary underline underline-offset-4">our menu and prices</a> before you come, and check <a href="/tab-bistro/visit" className="text-primary underline underline-offset-4">how to find us and book a table</a>. For a birthday or a thank-you, you can ask about a <a href="/tab-bistro/gift-cards" className="text-primary underline underline-offset-4">TAB Bistro gift card</a>. Our counter runs on <a href="/restaurant-pos" className="text-primary underline underline-offset-4">XTSY POS</a>, the restaurant software built here.</p>
     </section>
   </main>;
 }

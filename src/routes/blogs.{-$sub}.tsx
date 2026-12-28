@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { BlogCard } from "@/components/site/BlogCard";
+import { ContextLinks } from "@/components/site/ContextLinks";
 import { ShareBar } from "@/components/site/SpreadBlocks";
 import { ClosingCta, SiteShell } from "@/components/site/SiteChrome";
 import { BLOG_LINKS, BLOG_TOPICS, DIRECT_STEPS } from "@/lib/blog-links";
@@ -58,6 +59,7 @@ function Blogs() {
             </div>
           </div>
         </section>
+        <ContextLinks path="/blogs" className="mt-8 ring-1 ring-[#1F2230]/10" />
         <div className="mt-8"><ShareBar path="/blogs" text={TITLE} /></div>
       </div>
       <ClosingCta title="Take orders on your own name." text="Pro includes your own QR ordering for dine-in, takeaway and delivery, paid straight to you, with no commission to XTSY." href="/integration-free-restaurant-pos" label="See how it works" />

@@ -975,3 +975,7 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 - Never write that "many outlets" use XTSY POS: TAB Bistro is the only one.
 - Promotion is the site plus Quora and Reddit only: no software directories, Google Business Profile, reviews or YouTube.
 - No popularity labels ("Most chosen", "Most popular") on plans until several outlets really subscribe; the Pro ticket says "EVERY FEATURE" (owner, 26 Dec 2026).
+
+## Links between pages (site-wide audit, 28 Dec 2026)
+- `context-links.ts` holds one paragraph per page with links inside its sentences ("Where to go next"). A new page needs its own paragraph, and at least 3 others should link to it from theirs; the test checks sales pages.
+- TAB Bistro titles and text never mention opening hours (owner's rule).

@@ -7,7 +7,7 @@ import { tabHead, tabWebsiteQuery } from '@/lib/tab-website';
 import { SILENT_PARAMS } from "@/lib/silent-route";
 
 export const Route = createFileRoute("/_bistro/tab-bistro/menu/{-$sub}")({
-  params: SILENT_PARAMS, head: () => tabHead('Menu — TAB Bistro by XTSY™', 'Browse TAB Bistro’s current dishes, portions and prices in New Shillong.', '/tab-bistro/menu'), component: BistroMenu });
+  params: SILENT_PARAMS, head: () => tabHead('TAB Bistro menu and prices, New Shillong', 'The full TAB Bistro menu with portions and prices. Vegetarian and non-vegetarian dishes at our restaurant in Mawdiangdiang, New Shillong Township.', '/tab-bistro/menu'), component: BistroMenu });
 function BistroMenu() {
   const { data } = useSuspenseQuery(tabWebsiteQuery);
   const [search, setSearch] = useState('');
