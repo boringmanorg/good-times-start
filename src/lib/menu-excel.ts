@@ -48,13 +48,13 @@ export function menuWorkbook(menu: MenuItem[], materials: Material[], restaurant
     columns: [
       { header: "Dish ID" }, { header: "Dish", width: 34 }, { header: "Category", width: 24 }, { header: "Veg" },
       { header: "Price", format: "inr" }, { header: "Portions", width: 40 }, { header: "Add-ons", width: 46 },
-      { header: "Kitchen station" }, { header: "GST %", format: "int" }, { header: "Available" }, { header: "Popular" }, { header: "POS only" },
+      { header: "Kitchen station" }, { header: "GST %", format: "int" }, { header: "Available" }, { header: "Popular" }, { header: "Show on menu and QR" },
       ...PRICE_TYPES.map((p) => ({ header: p.header, format: "inr" as const })),
       { header: "Serves from" }, { header: "Serves until" }, { header: "Description", width: 50 },
     ],
     rows: sorted.map((m) => [
       m.id, m.name, m.category, yesNo(m.veg), m.price, optionText(m.variants, true), optionText(m.addons, false),
-      m.station, m.gstRate, yesNo(m.available), yesNo(m.popular), yesNo(m.posOnly),
+      m.station, m.gstRate, yesNo(m.available), yesNo(m.popular), yesNo(!m.posOnly),
       ...PRICE_TYPES.map((p) => m.prices?.[p.v] ?? null),
       m.hours?.from ?? null, m.hours?.to ?? null, m.description ?? null,
     ]),
@@ -265,7 +265,7 @@ export function parseMenuWorkbook(sheets: ReadSheet[], existingMenu: MenuItem[],
       available: truthy(cell(menuTable, row, "Available"), prior?.available ?? true),
       popular: truthy(cell(menuTable, row, "Popular"), prior?.popular ?? false),
     };
-    if (truthy(cell(menuTable, row, "POS only"), prior?.posOnly ?? false)) item.posOnly = true; else delete item.posOnly;
+    if (truthy(cell(menuTable, row, "Show on menu and QR"), !prior?.posOnly)) delete item.posOnly; else item.posOnly = true;
     if (variants.length) item.variants = variants; else delete item.variants;
     if (addons.length) item.addons = addons; else delete item.addons;
     if (Object.keys(prices).length && !variants.length) item.prices = prices; else delete item.prices;

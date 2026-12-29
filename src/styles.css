@@ -308,7 +308,7 @@
   button:not(.inline-control),
   select,
   [role="tab"],
-  [role="switch"],
+  [role="switch"]:not(.inline-control),
   summary,
   /* Links drawn as buttons or banners: a block-level link with its own padding is a target,
      unlike a link inside a sentence, which must keep the line height of its paragraph. */
@@ -333,6 +333,7 @@
 
   /* A checkbox is drawn small by the browser; the label around it carries the target. */
   label:has(> input[type="checkbox"]),
+  label:has(> [role="checkbox"]),
   label:has(> input[type="radio"]) {
     min-height: 44px;
   }

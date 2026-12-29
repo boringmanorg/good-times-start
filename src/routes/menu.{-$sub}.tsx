@@ -225,11 +225,11 @@ function ItemEditor({ item, stock, categories, stations, materials, recipesOn, o
           <Switch checked={draft.available} onCheckedChange={(v) => set("available", v)} />Available
         </label>
         <label className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-semibold">
-          <Switch checked={draft.posOnly} onCheckedChange={(v) => set("posOnly", v)} />Only on the POS
+          <Checkbox checked={!draft.posOnly} onCheckedChange={(v) => set("posOnly", v !== true)} />Show on menu and QR
         </label>
       </div>
 
-      {draft.posOnly ? <p className="text-xs text-muted-foreground">Staff can bill this dish. Guests never see it: not on the QR menu, not in online ordering.</p> : null}
+      {draft.posOnly ? <p className="text-xs text-muted-foreground">Only Billdesk and admin can pick this dish. It stays off the QR menu, online ordering and Waiter Pro.</p> : null}
 
       <OptionRows label="Portions" hint="Like Half and Full. The cashier picks one; each has its own price." rows={draft.variants} onChange={(rows) => set("variants", rows)} pricePlaceholder="₹" />
       <OptionRows label="Add-ons" hint="Extras the cashier can tick, like Extra cheese. Price can be 0." rows={draft.addons} onChange={(rows) => set("addons", rows)} pricePlaceholder="₹ extra" />
@@ -302,6 +302,10 @@ function MenuPage() {
   const shown = q.trim() ? menu.filter((m) => m.name.toLowerCase().includes(q.trim().toLowerCase())) : menu;
   const stockFor = (id: string) => inventory.find((i) => i.menuItemId === id);
 
+  const showToGuests = async (id: string, show: boolean) => {
+    await getDb().menu.update(id, (m) => { if (show) delete m.posOnly; else m.posOnly = true; });
+    await markDirty(["menu", id]);
+  };
   const toggle = async (id: string, available: boolean) => {
     await getDb().menu.update(id, { available });
     await markDirty(["menu", id]);
@@ -365,7 +369,7 @@ function MenuPage() {
                       {selecting ? <Checkbox aria-label={`Select ${m.name}`} checked={picked.has(m.id)} onCheckedChange={(v) => pickToggle([m.id], v === true)} /> : null}
                       <VegMark veg={m.veg} />
                       <div className="min-w-0 flex-1">
-                        <div className={`line-clamp-2 break-words text-sm font-semibold ${m.available ? "" : "text-muted-foreground line-through"}`}>{m.name}{m.posOnly ? <span className="ml-2 inline-block whitespace-nowrap rounded bg-secondary px-1.5 py-0.5 text-xs font-semibold text-muted-foreground">POS only</span> : null}</div>
+                        <div className={`line-clamp-2 break-words text-sm font-semibold ${m.available ? "" : "text-muted-foreground line-through"}`}>{m.name}{m.posOnly && (!canEdit || selecting) ? <span className="ml-2 inline-block whitespace-nowrap rounded bg-secondary px-1.5 py-0.5 text-xs font-semibold text-muted-foreground">POS only</span> : null}</div>
                         <div className="truncate text-xs text-muted-foreground">
                           {m.station}, {typeof m.vatRate === "number" ? `VAT ${m.vatRate}%` : `GST ${m.gstRate}%`}
                           {m.variants?.length ? `, ${m.variants.map((v) => v.name).join(" / ")}` : ""}
@@ -379,6 +383,12 @@ function MenuPage() {
                             return <span className={share > 0.35 ? "font-semibold text-warning" : ""}>, food cost {Math.round(share * 100)}%</span>;
                           })()}
                         </div>
+                        {canEdit && !selecting ? (
+                          <label className={`mt-1 inline-flex cursor-pointer items-center gap-2 py-1 text-xs ${m.posOnly ? "font-semibold" : "text-muted-foreground"}`}>
+                            <Checkbox checked={!m.posOnly} onCheckedChange={(v) => void showToGuests(m.id, v === true)} />
+                            {m.posOnly ? "POS only" : "Show on menu and QR"}
+                          </label>
+                        ) : null}
                       </div>
                       {stock?.tracked ? (
                         <span className={`hidden rounded-md px-2 py-0.5 text-xs font-semibold sm:inline ${low ? "bg-gold/25 text-warning" : "bg-secondary text-muted-foreground"}`}>

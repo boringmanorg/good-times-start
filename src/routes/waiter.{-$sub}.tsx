@@ -25,7 +25,7 @@ import { safeToSignOut } from "@/lib/unsent";
 import { placeName } from "@/lib/table-logic";
 import { SyncChip } from "@/components/AppShell";
 import { formatINR } from "@/lib/billing";
-import { needsOptions, orderCategories, outsideHours, priceFor, stockLeft } from "@/lib/menu-logic";
+import { guestVisible, needsOptions, orderCategories, outsideHours, priceFor, stockLeft } from "@/lib/menu-logic";
 import { useRestaurantSettings } from "@/lib/use-settings";
 import type { MenuItem, RestaurantTable } from "@/lib/types";
 import { ConfirmButton } from "@/components/ConfirmButton";
@@ -173,10 +173,11 @@ function OrderPad({ tableId, onBack }: { tableId: string; onBack: () => void }) 
   // Phones show one pane at a time; tablets show both side by side.
   const [pane, setPane] = useState<"menu" | "order">("menu");
 
-  const categories = useMemo(() => orderCategories(menu.filter((m) => m.available).map((m) => m.category), settings.categoryOrder), [menu, settings.categoryOrder]);
+  const categories = useMemo(() => orderCategories(menu.filter(guestVisible).map((m) => m.category), settings.categoryOrder), [menu, settings.categoryOrder]);
   const activeCat = cat || categories[0] || "";
   const term = q.trim().toLowerCase();
-  const items = menu.filter((m) => m.available && (term ? m.name.toLowerCase().includes(term) : m.category === activeCat));
+  // Dishes unticked from "Show on menu and QR" are for Billdesk and admin only (owner, 29 Dec 2026).
+  const items = menu.filter((m) => guestVisible(m) && (term ? m.name.toLowerCase().includes(term) : m.category === activeCat));
   // Use persisted KOT rows as the source of truth; the order snapshot can lag after printing.
   const pendingById = new Map(cart.pendingKitchenLines.map((line) => [line.itemId, line.qty]));
   const unsent = cart.pendingKitchenLines.reduce((s, l) => s + l.qty, 0);

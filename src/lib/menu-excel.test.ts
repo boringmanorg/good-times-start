@@ -17,6 +17,14 @@ describe("Excel menu", () => {
     for (const item of TAB_MENU) expect(strip(back.get(item.id)!), item.name).toEqual(strip(item));
   });
 
+  it("keeps the menu-and-QR tick through a round trip, and when the column is missing", async () => {
+    const menu = TAB_MENU.map((m, i) => (i === 0 ? { ...m, posOnly: true } : m));
+    const back = parseMenuWorkbook(await roundTrip(menu), menu, TAB_MATERIALS);
+    expect(back.items.filter((m) => m.posOnly).map((m) => m.id)).toEqual([menu[0]!.id]);
+    const old = parseMenuWorkbook([{ name: "Menu", rows: [["Dish", "Price"], [menu[0]!.name, 99], [menu[1]!.name, 99]] }], menu, []);
+    expect(old.items.map((m) => Boolean(m.posOnly))).toEqual([true, false]);
+  });
+
   it("builds a whole menu, ingredients and recipes from an empty restaurant", async () => {
     const result = parseMenuWorkbook(await roundTrip(TAB_MENU), [], []);
     expect(result.errors).toEqual([]);

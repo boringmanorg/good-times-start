@@ -29,7 +29,7 @@ export interface MenuItem {
   /** Kitchen station that receives this dish's KOT. */
   station: string;
   available: boolean;
-  /** Internal dish: staff see it on the POS, guests never do (QR menu, online ordering). Refused by the cloud too. */
+  /** Internal dish ("Show on menu and QR" unticked): only Billdesk and admin can pick it. Off the QR menu, online ordering and Waiter Pro; the cloud refuses guest orders for it. */
   posOnly?: boolean;
   popular?: boolean;
   stockTracked?: boolean;

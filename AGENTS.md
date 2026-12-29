@@ -1007,5 +1007,5 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 - Combos are ordinary dishes and carry the 10% / 15% dine-in discount like everything else; their prices are set so they still make money after 15%. There is no "skip discount" flag.
 
 ## Dishes only on the POS (owner, 29 Dec 2026)
-- `posOnly` on a menu item (Menu → add or edit a dish → "Only on the POS", also a column in the Excel file) keeps it for staff: Billdesk, Waiter Pro and POS Manager show it; guests never see it. `public_storefront` leaves it out and both `place_guest_order` functions refuse it. Any new guest-facing list must use `guestVisible`.
+- "Show on menu and QR" (Menu page tick on each dish, the dish form, and a column in the Excel file) is ticked by default. Unticked saves `posOnly: true`: only Billdesk and admin can pick the dish. It is off the QR menu, online ordering and Waiter Pro. `public_storefront` leaves it out and both `place_guest_order` functions refuse it. Any new list outside Billdesk and admin must use `guestVisible`.
 - TAB Bistro's thalis (Veg, Paneer, Chicken) are POS only; never name them on a public page or menu.
