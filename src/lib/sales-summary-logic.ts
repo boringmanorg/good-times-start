@@ -58,21 +58,25 @@ export function summaryTotals(bills: Order[]): SummaryTotals {
   };
 }
 
-export interface SummaryOptions { items: boolean; tax: boolean; split: boolean }
+export interface SummaryOptions { items: boolean; tax: boolean }
+
+/** How a split bill was paid, part by part ("Cash ₹300 + UPI ₹200"); empty for any other bill. */
+export function splitText(o: Order): string {
+  const paid = o.payments.filter((p) => p.amount > 0);
+  return paid.length > 1 ? paid.map((p) => `${paymentLabel(p.mode)} ₹${p.amount.toLocaleString("en-IN")}`).join(" + ") : "";
+}
 
 /** Amount still owed on the bill (paid as Due / pay later). */
 export const balanceOf = (o: Order) => o.payments.filter((p) => p.mode === "credit").reduce((s, p) => s + p.amount, 0);
 export const itemsOf = (o: Order) => o.lines.map((l) => `${l.qty} × ${l.name}`).join(", ");
 
 export function summarySheet(bills: Order[], opts: SummaryOptions, restaurant: string, rangeLabel: string): SheetSpec {
-  const modes = opts.split ? [...new Set(bills.flatMap((o) => o.payments.map((p) => p.mode)))] : [];
   const columns: Column[] = [
     { header: "Bill", format: "text" }, { header: "Date", format: "datetime" }, { header: "Type" }, { header: "Customer" }, { header: "Mobile", format: "text" },
     { header: "Table" }, { header: "Status" }, { header: "Payment mode" },
     { header: "Subtotal", format: "inr", total: true }, { header: "Charges", format: "inr", total: true }, { header: "Discount", format: "inr", total: true }, { header: "Discount %", format: "pct" },
     ...(opts.tax ? [{ header: "CGST", format: "inr", total: true }, { header: "SGST", format: "inr", total: true }] as Column[] : []),
     { header: "Total tax", format: "inr", total: true }, { header: "Total", format: "inr", total: true }, { header: "Balance", format: "inr", total: true }, { header: "Settled by" },
-    ...modes.map((m): Column => ({ header: paymentLabel(m), format: "inr", total: true })),
     ...(opts.items ? [{ header: "Items", width: 60 }] as Column[] : []),
   ];
   const rows: CellValue[][] = bills.map((o) => {
@@ -80,11 +84,10 @@ export function summarySheet(bills: Order[], opts: SummaryOptions, restaurant: s
     const money = (n: number) => (counts ? n : 0);
     return [
       o.billNo, new Date(summaryAt(o)), ORDER_TYPE_LABELS[o.orderType], o.customer?.name ?? "", o.customer?.phone ?? "",
-      o.tableLabel ?? "", STATUS_LABELS[o.status], paymentOf(o),
+      o.tableLabel ?? "", STATUS_LABELS[o.status], splitText(o) || paymentOf(o),
       money(o.subtotal), money(o.serviceCharge ?? 0), money(o.discountAmt), o.discountPct / 100,
       ...(opts.tax ? [money(o.cgst), money(o.sgst)] : []),
       money(o.cgst + o.sgst), money(o.total), money(balanceOf(o)), o.closedBy ?? "",
-      ...modes.map((m) => money(o.payments.filter((p) => p.mode === m).reduce((s, p) => s + p.amount, 0))),
       ...(opts.items ? [itemsOf(o)] : []),
     ];
   });

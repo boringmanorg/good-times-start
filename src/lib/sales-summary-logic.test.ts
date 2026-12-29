@@ -22,7 +22,7 @@ describe("sales summary", () => {
     const earlier = bill(1, { settledAt: 4000 });
     const later = bill(2, { settledAt: 3000 });
     expect(filterBills([later, earlier], NO_FILTERS)[0]?.uid).toBe("o1");
-    expect(summarySheet([earlier], { items: false, tax: false, split: false }, "TAB", "Today").rows[0]?.[1]).toEqual(new Date(4000));
+    expect(summarySheet([earlier], { items: false, tax: false }, "TAB", "Today").rows[0]?.[1]).toEqual(new Date(4000));
   });
   it("totals completed bills only and counts cancellations apart", () => {
     expect(summaryTotals(bills)).toEqual({ sales: 627, orders: 3, discount: 20, charges: 18, tax: 29, foodSale: 580, cancelled: 1, cancelledValue: 210 });
@@ -45,12 +45,14 @@ describe("sales summary", () => {
     expect(paymentOf(bills[4]!)).toBe("Unpaid");
   });
 
-  it("builds the Excel sheet with optional tax, split-payment and item columns", () => {
-    const plain = summarySheet(bills, { items: false, tax: false, split: false }, "TAB", "Today");
+  it("builds the Excel sheet with optional tax and item columns, and no column per payment mode", () => {
+    const plain = summarySheet(bills, { items: false, tax: false }, "TAB", "Today");
     expect(plain.columns.map((c) => c.header)).not.toContain("CGST");
-    const full = summarySheet(bills, { items: true, tax: true, split: true }, "TAB", "Today");
+    const full = summarySheet(bills, { items: true, tax: true }, "TAB", "Today");
     const h = full.columns.map((c) => c.header);
     expect(h).toEqual(expect.arrayContaining(["CGST", "SGST", "Items"]));
+    for (const mode of ["Cash", "UPI", "Card"]) expect(h).not.toContain(mode);
+    expect(full.rows[1]![h.indexOf("Payment mode")]).toMatch(/₹.+ \+ .+₹/);
     const row3 = full.rows[2]!;
     expect(row3[h.indexOf("Balance")]).toBe(207);
     expect(row3[h.indexOf("Items")]).toBe("2 × Momo");

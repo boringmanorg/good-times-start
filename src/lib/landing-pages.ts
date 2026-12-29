@@ -52,7 +52,7 @@ export const LANDING_PAGES: LandingPage[] = [
         "58 mm and 80 mm thermal printers over USB or Bluetooth.",
       ] },
       { h2: "What owners get", body: [
-        "Sales live on the owner's phone, then by day, item and payment mode, with cancellations and discounts shown plainly.",
+        "Sales live on the owner's phone, then by day, item and order type, with cancellations and discounts shown plainly.",
         "Staff roles and a 30-second admin code for discounts, item cancellations and reprints.",
         "Supplier purchases entered at the counter and approved by the owner.",
       ] },

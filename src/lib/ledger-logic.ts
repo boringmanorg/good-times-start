@@ -1,7 +1,7 @@
 /**
  * Money that isn't a bill or a purchase: paying a vendor what was bought on "Pay later",
  * expenses (rent, salaries, gas…) and other income. Plus the books built from everything the
- * POS already knows: profit & loss, money in and out by mode (cash book / bank book), and a
+ * POS already knows: profit & loss, money in and out as one total, and a
  * day book. Pure, tested in ledger-logic.test.ts.
  *
  * Ledger entries are append-only. A mistake is voided with a reason (kept, crossed out), never
@@ -182,36 +182,29 @@ export function profitAndLoss(orders: Order[], entries: StockEntry[], ledger: Le
   };
 }
 
-export interface ModeFlow { mode: string; moneyIn: number; moneyOut: number; net: number }
+export interface MoneyTotals { moneyIn: number; moneyOut: number; net: number }
 
 /**
- * Money in and out by how it moved, for [from, to): the cash book and the bank book in one
- * table. In: bill payments, other income, owner's capital. Out: purchases paid on the spot,
- * vendor payments, expenses. "Pay later" moves no money until it's paid; loyalty points and
- * gift cards aren't money either.
+ * Money in and out for [from, to), as one overall amount (owner, 29 Dec 2026: cash and UPI are too hard
+ * to reconcile separately; each bill still says how it was paid). In: bill payments, other income, owner's
+ * capital. Out: purchases paid on the spot, vendor payments, expenses. "Pay later" moves no money until
+ * it's paid; loyalty points and gift cards aren't money either.
  */
-export function moneyFlow(orders: Order[], entries: StockEntry[], ledger: LedgerEntry[], from: number, to: number): ModeFlow[] {
-  const flow = new Map<string, { moneyIn: number; moneyOut: number }>();
-  const add = (mode: string, field: "moneyIn" | "moneyOut", amount: number) => {
-    const cur = flow.get(mode) ?? { moneyIn: 0, moneyOut: 0 };
-    cur[field] = r2(cur[field] + amount);
-    flow.set(mode, cur);
-  };
+export function moneyTotals(orders: Order[], entries: StockEntry[], ledger: LedgerEntry[], from: number, to: number): MoneyTotals {
+  let moneyIn = 0, moneyOut = 0;
   for (const o of orders) {
     if (o.status !== "settled" || !inRange(soldAt(o), from, to)) continue;
-    for (const p of o.payments) if (p.mode !== "points" && p.mode !== "gift_card" && p.mode !== "credit") add(p.mode, "moneyIn", p.amount);
+    for (const p of o.payments) if (p.mode !== "points" && p.mode !== "gift_card" && p.mode !== "credit") moneyIn += p.amount;
   }
   for (const e of entries) {
     if (e.type !== "purchase" || approvalStatus(e) !== "approved" || !inRange(entryDayAt(e.at), from, to)) continue;
-    for (const p of e.payments ?? []) if (p.mode !== "credit") add(p.mode, "moneyOut", p.amount);
+    for (const p of e.payments ?? []) if (p.mode !== "credit") moneyOut += p.amount;
   }
   for (const l of ledger) {
     if (!isLive(l) || !inRange(l.at, from, to)) continue;
-    add(l.mode, l.type === "income" ? "moneyIn" : "moneyOut", l.amount);
+    if (l.type === "income") moneyIn += l.amount; else moneyOut += l.amount;
   }
-  const order = ["cash", "upi", "card", "bank", "wallet"];
-  return [...flow].map(([mode, v]) => ({ mode, ...v, net: r2(v.moneyIn - v.moneyOut) }))
-    .sort((a, b) => (order.indexOf(a.mode) + 99 * Number(!order.includes(a.mode))) - (order.indexOf(b.mode) + 99 * Number(!order.includes(b.mode))));
+  return { moneyIn: r2(moneyIn), moneyOut: r2(moneyOut), net: r2(moneyIn - moneyOut) };
 }
 
 export interface DayBookLine { at: number; kind: "sale" | "purchase" | "return" | "vendor_payment" | "expense" | "income"; title: string; mode: string; moneyIn: number; moneyOut: number; voided?: boolean; id: string; /** The time of day isn't known (a past-dated entry): show the date only. */ dateOnly?: boolean }

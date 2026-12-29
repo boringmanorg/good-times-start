@@ -1,7 +1,7 @@
 /** Owner dashboard: business overview and live status, computed from this device's bills. Pure functions. */
-import type { Kot, Order, OrderType, PaymentMode, StockEntry } from "./types";
+import type { Kot, Order, OrderType, StockEntry } from "./types";
 import { counts } from "./purchase-logic";
-import { paymentLabel, salesSummary, type Range } from "./report-logic";
+import { salesSummary, type Range } from "./report-logic";
 import { businessDayStart as dayStart, businessMonthStart, entryDayAt, nextBusinessDay, DAY_OPENS_HOUR } from "./business-day";
 
 const DAY = 86_400_000;
@@ -52,7 +52,6 @@ export interface Overview {
   discounts: { total: number; pos: number; guest: number };
   taxes: { cgst: number; sgst: number; total: number };
   breakup: { pos: number; guest: number };
-  payments: { mode: string; label: string; amount: number; share: number }[];
 }
 
 export function businessOverview(orders: Order[], kots: Kot[], stock: StockEntry[], range: Range): Overview {
@@ -68,10 +67,6 @@ export function businessOverview(orders: Order[], kots: Kot[], stock: StockEntry
     return { key: c.key, label: c.label, net, bills: rows.length, share: s.net ? net / s.net : 0 };
   }).filter((c) => c.key !== "aggregator" || c.bills > 0); // no Swiggy & Zomato tile without such bills (owner, 10 Dec 2026)
   const dues = settled.filter((o) => o.payments.some((p) => p.mode === "credit"));
-  const payments = (Object.entries(s.byPayment) as [PaymentMode, number][])
-    .filter(([, amount]) => amount > 0)
-    .sort((a, b) => b[1] - a[1])
-    .map(([mode, amount]) => ({ mode, label: paymentLabel(mode), amount, share: s.net ? amount / s.net : 0 }));
   const purchases = r2(stock.filter((e) => e.type === "purchase" && counts(e) && entryDayAt(e.at) >= range.from && entryDayAt(e.at) < range.to)
     .reduce((t, e) => t + e.items.reduce((u, i) => u + i.qty * (i.unitCost ?? 0), 0), 0));
   return {
@@ -92,7 +87,6 @@ export function businessOverview(orders: Order[], kots: Kot[], stock: StockEntry
     discounts: { total: s.discounts, pos: r2(s.discounts - sum(guest, (o) => o.discountAmt)), guest: sum(guest, (o) => o.discountAmt) },
     taxes: { cgst: s.cgst, sgst: s.sgst, total: r2(s.cgst + s.sgst) },
     breakup: { pos: r2(s.net - sum(guest, (o) => o.total)), guest: sum(guest, (o) => o.total) },
-    payments,
   };
 }
 

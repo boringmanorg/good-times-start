@@ -63,15 +63,3 @@ export function paymentText(entry: Pick<StockEntry, "payments">): string {
   if (!entry.payments?.length) return "Payment not recorded";
   return entry.payments.map((p) => `${PURCHASE_PAY_MODES.find((m) => m.v === p.mode)?.short ?? p.mode} ₹${p.amount.toLocaleString("en-IN")}`).join(" + ");
 }
-
-/** Spend split by how it was paid. Purchases recorded before payment methods existed count as "unrecorded". */
-export function spendByMode(entries: StockEntry[]): { mode: PurchasePayMode | "unrecorded"; amount: number }[] {
-  const totals = new Map<PurchasePayMode | "unrecorded", number>();
-  for (const e of entries) {
-    if (e.type !== "purchase") continue;
-    if (e.payments?.length) for (const p of e.payments) totals.set(p.mode, r2((totals.get(p.mode) ?? 0) + p.amount));
-    else totals.set("unrecorded", r2((totals.get("unrecorded") ?? 0) + purchasePayable(e)));
-  }
-  const order: (PurchasePayMode | "unrecorded")[] = [...PURCHASE_PAY_MODES.map((m) => m.v), "unrecorded"];
-  return order.filter((m) => (totals.get(m) ?? 0) !== 0).map((mode) => ({ mode, amount: totals.get(mode) ?? 0 }));
-}

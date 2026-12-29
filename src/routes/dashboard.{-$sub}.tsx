@@ -28,7 +28,7 @@ import { SILENT_PARAMS } from "@/lib/silent-route";
 export const Route = createFileRoute("/dashboard/{-$sub}")({
   params: SILENT_PARAMS,
   validateSearch: (search: Record<string, unknown>): { tab?: "overview" | "live" } => (search["tab"] === "live" ? { tab: "live" } : {}),
-  head: () => ({ meta: [{ title: "Dashboard — XTSY POS" }, { name: "description", content: "Sales, leakage, payments and live tables at a glance." }, { property: "og:title", content: "Dashboard — XTSY POS" }, { property: "og:description", content: "Sales, leakage, payments and live tables at a glance." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },] }),
+  head: () => ({ meta: [{ title: "Dashboard — XTSY POS" }, { name: "description", content: "Sales, leakage and live tables at a glance." }, { property: "og:title", content: "Dashboard — XTSY POS" }, { property: "og:description", content: "Sales, leakage and live tables at a glance." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },] }),
   component: DashboardPage,
 });
 
@@ -200,18 +200,6 @@ function Overview() {
               <Line icon={Store} label="Billing counter" value={money(o?.breakup.pos ?? 0)} />
               <Line icon={Smartphone} label="Guest orders (QR + online)" value={money(o?.breakup.guest ?? 0)} />
             </dl>
-          </Card>
-          <Card title="Payment breakup">
-            {o && o.payments.length ? (
-              <ul className="space-y-3">
-                {o.payments.map((p) => (
-                  <li key={p.mode}>
-                    <div className="flex items-baseline justify-between gap-3 text-sm"><span className="font-medium">{p.label}</span><span className="font-semibold tabular-nums">{money(p.amount)}</span></div>
-                    <div className="mt-1 h-1.5 rounded-full bg-secondary" aria-hidden="true"><div className="h-1.5 rounded-full bg-primary/80" style={{ width: `${Math.max(2, Math.round(p.share * 100))}%` }} /></div>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="text-sm text-muted-foreground">No payments in this period.</p>}
           </Card>
         </aside>
       </div>

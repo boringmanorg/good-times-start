@@ -231,14 +231,6 @@ export function seqOf(billNo: string): number {
   return Number(/(\d+)$/.exec(billNo)?.[1] ?? 0);
 }
 
-/** Cash that should be in one counter's drawer: opening float plus cash kept on that counter's bills. */
-export function expectedCash(orders: Order[], series: string, openingCash: number, duesCollectedInCash = 0): number {
-  const cash = orders
-    .filter((o) => o.status === "settled" && seriesOf(o.billNo) === series)
-    .reduce((s, o) => s + o.payments.filter((p) => p.mode === "cash").reduce((t, p) => t + p.amount, 0), 0);
-  return r2(openingCash + cash + duesCollectedInCash);
-}
-
 const csvCell = (value: unknown) => {
   const raw = value === undefined || value === null ? "" : String(value);
   const text = typeof value === "string" && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;

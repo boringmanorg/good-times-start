@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allocateOldestFirst, creditInWindow, creditState, dayBook, ledgerProblem, moneyFlow, owedBills, profitAndLoss, vendorPayables } from "./ledger-logic";
+import { allocateOldestFirst, creditInWindow, creditState, dayBook, ledgerProblem, moneyTotals, owedBills, profitAndLoss, vendorPayables } from "./ledger-logic";
 import type { LedgerEntry, Order, StockEntry } from "./types";
 
 const D = (d: number) => Date.parse(`2026-11-${String(d).padStart(2, "0")}T12:00:00+05:30`);
@@ -71,12 +71,8 @@ describe("the books", () => {
     const pl = profitAndLoss(orders, entries, ledger, from, to);
     expect(pl).toMatchObject({ sales: 3300, gst: 150, bills: 3, ncBills: 1, purchases: 1600, returns: 200, netPurchases: 1400, expenses: 400, otherIncome: 100, grossProfit: 1900, operatingProfit: 1600 });
   });
-  it("money by mode: pay later moves nothing, points aren't money", () => {
-    expect(moneyFlow(orders, entries, ledger, from, to)).toEqual([
-      { mode: "cash", moneyIn: 1150, moneyOut: 1000, net: 150 },
-      { mode: "upi", moneyIn: 2000, moneyOut: 300, net: 1700 },
-      { mode: "bank", moneyIn: 5000, moneyOut: 0, net: 5000 },
-    ]);
+  it("money in and out is one overall total: pay later moves nothing, points aren't money", () => {
+    expect(moneyTotals(orders, entries, ledger, from, to)).toEqual({ moneyIn: 8150, moneyOut: 1300, net: 6850 });
   });
   it("day book lists every movement newest first, voided entries marked", () => {
     const lines = dayBook(orders, entries, ledger, from, to, () => "Fresh Farms");

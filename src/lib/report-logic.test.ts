@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categorySales, dailySales, expectedCash, gstByRate, hourlySales, inRange, itemSales, presetRange, salesSummary, seriesOf, staffSales, toCsv } from "./report-logic";
+import { categorySales, dailySales, gstByRate, hourlySales, inRange, itemSales, presetRange, salesSummary, seriesOf, staffSales, toCsv } from "./report-logic";
 import type { CartLine, Order } from "./types";
 
 const line = (name: string, price: number, qty: number, gstRate = 5, itemId = name): CartLine => ({ itemId, name, price, qty, veg: true, gstRate, station: "x" });
@@ -61,11 +61,6 @@ describe("reports", () => {
     expect(dailySales([a, late], { from: new Date(2026, 9, 16, 6).getTime(), to: new Date(2026, 9, 17, 6).getTime() - 1 })).toEqual([{ day: "2026-10-16", net: 580 }]);
   });
 
-  it("works out each counter's expected cash from its bill series", () => {
-    expect(seriesOf("INV/26-27/C2/0001")).toBe("C2");
-    expect(expectedCash([a, b], "C1", 2000)).toBe(2480);
-    expect(expectedCash([a, b], "C2", 1000, 200)).toBe(1200);
-  });
 
   it("writes CSV that spreadsheets read correctly", () => {
     expect(toCsv([["Bill", "Note"], ["B1", 'Said "great", thanks']])).toBe('Bill,Note\nB1,"Said ""great"", thanks"');

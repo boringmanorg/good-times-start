@@ -70,11 +70,6 @@ export function reportsWorkbook(orders: Order[], menu: MenuItem[], range: Range,
       rows: categorySales(items).map((c) => [c.category, c.qty, c.amount]),
     },
     {
-      name: "Payments", title: "Payments and order types", subtitle: when, totals: true,
-      columns: [{ header: "Payment mode", width: 22 }, { header: "Amount", format: "inr", total: true }, { header: "Share", format: "pct" }],
-      rows: Object.entries(s.byPayment).sort((a, b) => b[1] - a[1]).map(([m, v]) => [paymentLabel(m), v, s.net ? v / s.net : 0]),
-    },
-    {
       name: "Order types", title: "Sales by order type", subtitle: when, totals: true,
       columns: [{ header: "Order type", width: 22 }, { header: "Bills", format: "int", total: true }, { header: "Sales", format: "inr", total: true }],
       rows: Object.entries(s.byOrderType).sort((a, b) => b[1].net - a[1].net).map(([t, v]) => [ORDER_TYPE[t] ?? t, v.bills, v.net]),

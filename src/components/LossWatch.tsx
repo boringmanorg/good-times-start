@@ -135,8 +135,8 @@ export function LossWatch({ orders, range, file }: { orders: Order[]; range: Ran
   const exportIt = () => downloadXlsx(`loss-watch-${file}`, [
     { name: "Bills to check", title: `${settings.name} — Loss watch`, columns: [{ header: "Level" }, { header: "What" }, { header: "Bill" }, { header: "Table" }, { header: "When" }, { header: "Login" }, { header: "Amount", format: "inr" }, { header: "Detail" }, { header: "What to do" }, { header: "Checked" }],
       rows: everything.alerts.flatMap((a) => a.bills.map((b) => [TONE[a.severity].label, a.title, b.billNo, b.where, when(b.at), b.who, b.amount, b.note, a.todo, checked.has(checkKey(a.rule, b.key)) ? "Yes" : ""])) },
-    { name: "By login", title: "Each login in this period", columns: [{ header: "Login" }, { header: "Bills" }, { header: "Sales", format: "inr" }, { header: "Cancelled" }, { header: "Cancelled value", format: "inr" }, { header: "Discounted" }, { header: "Discount given", format: "inr" }, { header: "No payment (NC)" }, { header: "Corrections" }, { header: "Cash share %" }, { header: "Stands out" }],
-      rows: w.staff.map((s) => [s.name, s.bills, s.net, s.voids, s.voidValue, s.discounted, s.discountValue, s.complimentary, s.corrections, s.cashShare === null ? "" : Math.round(s.cashShare * 100), s.flags.join("; ")]) },
+    { name: "By login", title: "Each login in this period", columns: [{ header: "Login" }, { header: "Bills" }, { header: "Sales", format: "inr" }, { header: "Cancelled" }, { header: "Cancelled value", format: "inr" }, { header: "Discounted" }, { header: "Discount given", format: "inr" }, { header: "No payment (NC)" }, { header: "Corrections" }, { header: "Stands out" }],
+      rows: w.staff.map((s) => [s.name, s.bills, s.net, s.voids, s.voidValue, s.discounted, s.discountValue, s.complimentary, s.corrections, s.flags.join("; ")]) },
   ], { title: `${settings.name} loss watch` });
 
   return (
@@ -172,7 +172,7 @@ export function LossWatch({ orders, range, file }: { orders: Order[]; range: Ran
       {w.staff.length ? (
         <section className="card-elevated p-4">
           <h2 className="text-sm font-semibold">Each login in this period</h2>
-          <p className="mb-3 text-xs text-muted-foreground">Who closed the bills. A high cash share by itself means nothing; read it beside cancellations and discounts.</p>
+          <p className="mb-3 text-xs text-muted-foreground">Who closed the bills. Read the sales beside cancellations and discounts.</p>
           <ul className="divide-y divide-border">
             {w.staff.map((s) => (
               <li key={s.name} className="py-3">
@@ -181,7 +181,7 @@ export function LossWatch({ orders, range, file }: { orders: Order[]; range: Ran
                   <span className="text-sm font-semibold tabular-nums">{formatINR(s.net, 0)}<span className="ml-1.5 text-xs font-normal text-muted-foreground">{s.bills} {s.bills === 1 ? "bill" : "bills"}</span></span>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Cancelled {s.voids}{s.voidValue ? ` (${formatINR(s.voidValue, 0)})` : ""} · Discounted {s.discounted}{s.discountValue ? ` (${formatINR(s.discountValue, 0)})` : ""} · No payment {s.complimentary} · Corrections {s.corrections}{s.cashShare !== null ? ` · Cash ${Math.round(s.cashShare * 100)}%` : ""}
+                  Cancelled {s.voids}{s.voidValue ? ` (${formatINR(s.voidValue, 0)})` : ""} · Discounted {s.discounted}{s.discountValue ? ` (${formatINR(s.discountValue, 0)})` : ""} · No payment {s.complimentary} · Corrections {s.corrections}
                 </p>
                 {s.flags.map((f) => <p key={f} className="mt-1 flex items-start gap-1.5 text-xs font-semibold text-warning"><AlertTriangle className="mt-0.5 size-3.5 shrink-0" />{f}</p>)}
               </li>

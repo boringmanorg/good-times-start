@@ -36,7 +36,7 @@ export const RULE_TODO: Record<LossRule, string> = {
   missing_numbers: "Press Sync now on every terminal and look again; a number still missing after that was used for a bill no one can see.",
   kitchen_more_than_billed: "Ask the counter why these dishes were left off; add them to the next bill if they were really served.",
   items_cancelled: "Ask the kitchen whether each dish was made; a cooked dish taken off a bill is food given away.",
-  payment_corrected: "Read each reason; a correction that moves money out of cash needs the cash drawer counted.",
+  payment_corrected: "Read each reason and check it with the person who made the change.",
   large_discount: "Confirm each discount was agreed by you or a manager; lower the staff limit in Settings → Roles if needed.",
   complimentary: "Mark the ones you approved (owner's guests, staff meals) as checked; ask about the rest.",
   round_off: "Small hand round-offs are normal; ask only about ones of ₹10 or more.",
@@ -73,8 +73,6 @@ export const checkKey = (rule: LossRule, billKey: string) => `${rule}|${billKey}
 export interface StaffWatch {
   name: string; bills: number; net: number; voids: number; voidValue: number;
   discounted: number; discountValue: number; complimentary: number; corrections: number;
-  /** Share of this person's sales taken in cash, 0–1; null with no sales. */
-  cashShare: number | null;
   flags: string[];
 }
 export interface LossWatch {
@@ -301,9 +299,9 @@ export function lossWatch(input: LossInput): LossWatch {
       .map((o) => ({ ...row(o, o.total, `Open for ${Math.floor((now - o.createdAt) / HOUR)} hours`), at: o.createdAt })));
 
   // Per person, and who stands out from the rest.
-  const people = new Map<string, StaffWatch & { cash: number }>();
+  const people = new Map<string, StaffWatch>();
   const person = (name: string) => {
-    const p = people.get(name) ?? { name, bills: 0, net: 0, voids: 0, voidValue: 0, discounted: 0, discountValue: 0, complimentary: 0, corrections: 0, cashShare: null, flags: [], cash: 0 };
+    const p = people.get(name) ?? { name, bills: 0, net: 0, voids: 0, voidValue: 0, discounted: 0, discountValue: 0, complimentary: 0, corrections: 0, flags: [] };
     people.set(name, p);
     return p;
   };
@@ -311,7 +309,6 @@ export function lossWatch(input: LossInput): LossWatch {
     const p = person(whoOf(o));
     p.bills += 1;
     p.net = r2(p.net + o.total);
-    p.cash = r2(p.cash + o.payments.filter((x) => x.mode === "cash").reduce((t, x) => t + x.amount, 0));
     if (isComplimentary(o)) p.complimentary += 1;
     else if (o.discountAmt > 0) { p.discounted += 1; p.discountValue = r2(p.discountValue + o.discountAmt); }
   }
@@ -321,7 +318,6 @@ export function lossWatch(input: LossInput): LossWatch {
   const total = all.reduce((t, p) => ({ closed: t.closed + p.bills + p.voids, voids: t.voids + p.voids, bills: t.bills + p.bills, discounted: t.discounted + p.discounted }), { closed: 0, voids: 0, bills: 0, discounted: 0 });
   const pattern: LossBill[] = [];
   for (const p of all) {
-    p.cashShare = p.net > 0 ? r2(p.cash / p.net) : null;
     const others = { closed: total.closed - p.bills - p.voids, voids: total.voids - p.voids, bills: total.bills - p.bills, discounted: total.discounted - p.discounted };
     const voidRate = p.bills + p.voids ? p.voids / (p.bills + p.voids) : 0;
     const otherVoidRate = others.closed ? others.voids / others.closed : 0;
@@ -344,7 +340,7 @@ export function lossWatch(input: LossInput): LossWatch {
   const medium = alerts.filter((a) => a.severity === "medium").length;
   return {
     alerts,
-    staff: all.map(({ cash: _cash, ...p }) => p).sort((a, b) => b.flags.length - a.flags.length || b.voidValue + b.discountValue - (a.voidValue + a.discountValue) || b.net - a.net),
+    staff: [...all].sort((a, b) => b.flags.length - a.flags.length || b.voidValue + b.discountValue - (a.voidValue + a.discountValue) || b.net - a.net),
     toCheck: r2(alerts.filter((a) => a.severity !== "low").reduce((t, a) => t + a.amount, 0)),
     high, medium,
     level: high ? "act" : medium ? "watch" : "clear",

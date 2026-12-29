@@ -19,7 +19,7 @@ describe("reports workbook", () => {
   });
   it("totals only settled bills and opens as a real workbook", async () => {
     const sheets = reportsWorkbook([bill(1), bill(2), bill(3, { status: "void", voidReason: "Guest left" })], [], { from: 0, to: Date.now() }, "TAB Bistro");
-    expect(sheets.map((s) => s.name)).toEqual(["Summary", "Bills", "Bill items", "Dishes", "Categories", "Payments", "Order types", "GST by rate", "Staff"]);
+    expect(sheets.map((s) => s.name)).toEqual(["Summary", "Bills", "Bill items", "Dishes", "Categories", "Order types", "GST by rate", "Staff"]);
     const back = await readXlsx(buildXlsx(sheets));
     const bills = back.find((s) => s.name === "Bills")!.rows;
     const header = bills.findIndex((r) => r[0] === "Bill");

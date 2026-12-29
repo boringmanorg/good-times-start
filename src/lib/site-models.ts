@@ -47,7 +47,7 @@ export const SITE_MODELS: SiteModel[] = [
       { title: "Waiter Pro", text: "Waiters take the order at the table on an Android phone; the KOT reaches the kitchen and the table turns busy on every device." },
       { title: "Guest QR ordering", text: "Guests order from their phone with no app to install. Dine-in, takeaway and delivery, confirmed by your staff." },
       { title: "Purchases and vendors", text: "Supplier bills with approval, returns, Pay later and what you owe each vendor, with spend by item and vendor." },
-      { title: "Accounts", text: "Profit and loss, expenses, money in and out by mode and a day book, exported to Excel for your accountant." },
+      { title: "Accounts", text: "Profit and loss, expenses, total money in and out and a day book, exported to Excel for your accountant." },
       { title: "Several outlets", text: "Sales together across outlets, push one menu to all, move stock between them." },
     ],
     faq: [

@@ -115,7 +115,7 @@ export const OUTLET_PAGES: (LandingPage & { plan: PlanFit })[] = [
         OFFLINE,
       ] },
       { h2: "For the owner", body: [
-        "Today's sales by cash and UPI, then by day and item.",
+        "Today's sales as one total, then by day and item.",
         "Purchases from your suppliers, with what you owe each one.",
         "Add a second phone for a helper when the queue grows (Basic includes 2 counters).",
       ] },
@@ -194,7 +194,7 @@ export const OUTLET_PAGES: (LandingPage & { plan: PlanFit })[] = [
         "Walk-in guests order and pay at the counter as in any café.",
       ] },
       { h2: "The café's own numbers", body: [
-        "Sales by day, item and payment mode, separate from the stay.",
+        "Sales by day, item and order type, separate from the stay.",
         "Purchases with the owner's approval, Pay later and recipe costing (Pro).",
         OFFLINE,
       ] },

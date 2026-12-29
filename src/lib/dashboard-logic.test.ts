@@ -35,11 +35,10 @@ describe("business overview", () => {
   const stock = [{ id: "p", type: "purchase", at: base, items: [{ materialId: "m", qty: 2, unitCost: 450 }] }] as StockEntry[];
   const o = businessOverview(orders, kots, stock, dashboardRange("today", base));
 
-  it("adds up sales, channels and payment modes for the period only", () => {
+  it("adds up sales and channels for the period only", () => {
     expect([o.net, o.bills]).toEqual([709.5, 5]);
     expect(o.channels.find((c) => c.key === "aggregator")).toMatchObject({ net: 300, bills: 1 });
     expect(o.channels.find((c) => c.key === "pickup")?.net).toBe(210);
-    expect(o.payments.map((p) => p.mode)).toEqual(["wallet", "upi", "cash", "credit"]);
     expect(o.breakup).toEqual({ pos: 499.5, guest: 210 });
     expect(o.purchases).toBe(900);
   });

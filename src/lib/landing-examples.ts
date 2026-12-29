@@ -27,7 +27,7 @@ export const LANDING_EXAMPLES: Record<string, PageExample> = {
       { step: "Send the KOT", text: "The kitchen gets a numbered ticket at its own station. Anything added later goes on a new KOT." },
       { step: "Print or show the bill", text: "The GST bill prints at the counter, or goes to the guest on WhatsApp as a picture." },
       { step: "Take the payment", text: "UPI, card, cash or a mix. The table clears for the next guests." },
-      { step: "Close the day", text: "See the day's sales by payment mode, and check the cash figure against your drawer." },
+      { step: "Close the day", text: "See the day's total sales, the busy hours and what sold best." },
     ],
   },
   "/restaurant-billing-app": {
@@ -56,7 +56,7 @@ export const LANDING_EXAMPLES: Record<string, PageExample> = {
       { step: "The rush", text: "Tap the drink, pick size and milk, take UPI. The next guest is already ordering." },
       { step: "A regular walks in", text: "Find them by mobile number: their points and standing discount come up on the bill." },
       { step: "A supplier arrives", text: "Enter the milk bill at the counter; the owner approves it from their phone." },
-      { step: "Closing", text: "See which drinks sold, by day and by item, and count the drawer against the cash sales." },
+      { step: "Closing", text: "See which drinks sold, by day and by item, and the total for the night." },
     ],
   },
   "/pos/small-restaurant": {
@@ -90,9 +90,9 @@ export const LANDING_EXAMPLES: Record<string, PageExample> = {
     ],
   },
   "/pos/street-food": {
-    h2: "A stall's day in four lines",
+    h2: "A stall's day in three lines",
     intro: "This is what an owner can see at closing time without a notebook.",
-    rows: [["UPI sales", "₹3,100"], ["Cash sales", "₹2,400"], ["Total sales", "₹5,500"], ["Supplies bought", "₹1,900"]],
+    rows: [["Total sales", "₹5,500"], ["Supplies bought", "₹1,900"]],
     total: ["Left before rent and wages", "₹3,600"],
     note: "Example figures, not a promise of earnings.",
     dayTitle: "A day at the stall",
@@ -101,7 +101,7 @@ export const LANDING_EXAMPLES: Record<string, PageExample> = {
       { step: "Serve", text: "Tap the plates ordered and take UPI or cash." },
       { step: "Send the bill", text: "If a customer wants one, it goes to them on WhatsApp as a picture." },
       { step: "Signal drops", text: "Keep billing. The sales sync when the network is back." },
-      { step: "Pack up", text: "Check the cash in hand against the cash sales on the phone." },
+      { step: "Pack up", text: "See the day's total sales on the phone." },
     ],
   },
   "/pos/bar": {

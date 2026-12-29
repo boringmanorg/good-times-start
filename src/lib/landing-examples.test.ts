@@ -21,7 +21,8 @@ describe("worked examples", () => {
     for (const p of ["/cafe-pos", "/pos/bar", "/pos/hotel-restaurant"]) expect(v(p).reduce((x, y) => x + y, 0), p).toBe(n(e(p).total[1]));
     const sm = v("/pos/small-restaurant"); expect(sm).toEqual([480, 380, 400].map((x) => Math.round(x * 1.05))); expect(sm.reduce((x, y) => x + y, 0)).toBe(1323);
     const bk = v("/pos/bakery"); expect(bk[0]! + bk[1]! + bk[2]! + bk[3]!).toBe(bk[4]); expect(bk[5]! - bk[4]!).toBe(480); expect(bk[4]! / bk[5]!).toBe(0.36);
-    for (const p of ["/pos/street-food", "/pos/hostel-cafe"]) { const x = v(p); expect(x[0]! + x[1]!).toBe(x[2]); expect(x[2]! - x[3]!).toBe(n(e(p).total[1])); }
+    { const p = "/pos/hostel-cafe", x = v(p); expect(x[0]! + x[1]!).toBe(x[2]); expect(x[2]! - x[3]!).toBe(n(e(p).total[1])); }
+    { const p = "/pos/street-food", x = v(p); expect(x[0]! - x[1]!).toBe(n(e(p).total[1])); }
     const m = v("/pos/multi-outlet"); expect(m[0]! - m[1]!).toBe(m[2]); expect(m[3]! - m[4]!).toBe(m[5]); expect(m[2]! + m[5]!).toBe(459000);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { itemsTotal, paymentText, purchasePayable, purchasePayProblem, purchaseRoundOffOffer, spendByMode } from "./purchase-pay-logic";
+import { itemsTotal, paymentText, purchasePayable, purchasePayProblem, purchaseRoundOffOffer } from "./purchase-pay-logic";
 import { entryAmount } from "./purchase-logic";
 import type { StockEntry } from "./types";
 
@@ -47,17 +47,5 @@ describe("paying for a purchase", () => {
   it("reads for the history list", () => {
     expect(paymentText(entry())).toBe("Payment not recorded");
     expect(paymentText(entry({ payments: [{ mode: "upi", amount: 500 }, { mode: "credit", amount: 746.75 }] }))).toBe("UPI ₹500 + Pay later ₹746.75");
-  });
-
-  it("spend by method, with older purchases as unrecorded", () => {
-    const list = [
-      entry({ id: "a", payments: [{ mode: "upi", amount: 500 }, { mode: "credit", amount: 747 }], roundOff: 0.25 }),
-      entry({ id: "b", payments: [{ mode: "cash", amount: 1246.75 }] }),
-      entry({ id: "c" }),
-      { id: "r", type: "return", at: 2, items: [{ materialId: "milk", qty: -1, unitCost: 93.5 }], purchaseId: "b" } as StockEntry,
-    ];
-    expect(spendByMode(list)).toEqual([
-      { mode: "cash", amount: 1246.75 }, { mode: "upi", amount: 500 }, { mode: "credit", amount: 747 }, { mode: "unrecorded", amount: 1246.75 },
-    ]);
   });
 });

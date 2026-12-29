@@ -9,13 +9,11 @@ import { formatQty } from "@/lib/stock-logic";
 import { entriesBetween, itemInsight, itemPurchaseLines, localDay, spendBySupplier, spendInRange, spendSummary, topItems, type SpendPeriod } from "@/lib/purchase-logic";
 import { dayRange, monthPeriod, previousPeriod, weekPeriod, type Period } from "@/lib/periods";
 
-import { PURCHASE_PAY_MODES, spendByMode } from "@/lib/purchase-pay-logic";
 import { creditInWindow, owedBills } from "@/lib/ledger-logic";
 import type { LedgerEntry, Material, StockEntry, StockUnit } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const COLORS = ["var(--primary)", "var(--gold)", "var(--accent-foreground)", "var(--destructive)", "var(--muted-foreground)", "var(--ring)"];
-const MODE_COLOR: Record<string, string> = { cash: "bg-success", upi: "bg-primary", card: "bg-gold", bank: "bg-accent-foreground", credit: "bg-destructive", unrecorded: "bg-muted-foreground/40" };
 const TOP = 5;
 const RANGE: Record<SpendPeriod, string> = { day: "Last 14 days", week: "Last 12 weeks", month: "Last 12 months" };
 const BEFORE: Record<SpendPeriod, string> = { day: "the 14 days before", week: "the 12 weeks before", month: "the 12 months before" };
@@ -54,8 +52,6 @@ export function PurchaseSpendDashboard({ entries, suppliers, materials, ledger =
   const label = trend ? RANGE[trend] : range === "custom" && fixed ? `${shortDate(fixed.from)} – ${shortDate(fixed.to - 1)}` : FIXED_NAME[range]?.now ?? "";
   const beforeLabel = trend ? BEFORE[trend] : FIXED_NAME[range]?.before ?? "the period before";
   const change = previous.spend > 0 ? Math.round(((summary.spend - previous.spend) / previous.spend) * 100) : null;
-  const modes = spendByMode(inWindow);
-  const modeTotal = modes.reduce((n, m) => n + m.amount, 0);
   const items = topItems(inWindow, materials).slice(0, 8);
   const credit = creditInWindow(owedBills(entries, ledger), from, to);
   // Settled bills of this window and the one before, for purchases as a share of sales.
@@ -101,21 +97,6 @@ export function PurchaseSpendDashboard({ entries, suppliers, materials, ledger =
     </div>
 
     <Insights list={insights} />
-
-    <section aria-label="How purchases were paid" className="rounded-2xl border border-border bg-card p-4">
-      <h2 className="mb-3 text-sm font-semibold">How it was paid</h2>
-      {modeTotal > 0 ? <>
-        <div className="flex h-3 overflow-hidden rounded-full bg-secondary">
-          {modes.map((m) => <div key={m.mode} className={MODE_COLOR[m.mode]} style={{ width: `${(m.amount / modeTotal) * 100}%` }} />)}
-        </div>
-        <ul className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2 lg:grid-cols-3">
-          {modes.map((m) => <li key={m.mode} className="flex items-center justify-between gap-3">
-            <span className="flex min-w-0 items-center gap-2"><span className={cn("size-2.5 shrink-0 rounded-full", MODE_COLOR[m.mode])} /><span className="truncate">{m.mode === "unrecorded" ? "Not recorded (older bills)" : PURCHASE_PAY_MODES.find((x) => x.v === m.mode)?.l}</span></span>
-            <span className="shrink-0 tabular-nums"><strong>{formatINR(m.amount, 0)}</strong><span className="ml-1.5 text-xs text-muted-foreground">{Math.round((m.amount / modeTotal) * 100)}%</span></span>
-          </li>)}
-        </ul>
-      </> : <p className="py-4 text-center text-sm text-muted-foreground">No purchases in this period</p>}
-    </section>
 
     <section className="rounded-2xl border border-border bg-card p-4">
       <h2 className="mb-3 text-sm font-semibold">Spend per vendor · {label}</h2>

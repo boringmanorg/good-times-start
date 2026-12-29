@@ -5,7 +5,7 @@ import type { Order, RestaurantSettings } from "./types";
 const inr = (n: number) => `Rs ${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const cell = (v: unknown) => (v == null ? "" : typeof v === "number" ? v.toLocaleString("en-IN", { maximumFractionDigits: 2 }) : String(v));
 
-/** Builds a GSTR-1 PDF: Dashboard revenue + payment totals, then every GSTR-1 section. */
+/** Builds a GSTR-1 PDF: Dashboard totals, then every GSTR-1 section. */
 export async function gstr1Pdf(orders: Order[], settings: RestaurantSettings, period: string): Promise<Blob> {
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
   const settled = orders.filter((o) => o.status === "settled");
@@ -22,7 +22,7 @@ export async function gstr1Pdf(orders: Order[], settings: RestaurantSettings, pe
   autoTable(doc, {
     startY: 72,
     head: [["Dashboard", "Value"]],
-    body: [["Net revenue", inr(ov.net)], ["Bills", String(ov.bills)], ["CGST + SGST", inr(ov.taxes.total)], ...ov.payments.map((p) => [`Paid by ${p.label}`, inr(p.amount)])],
+    body: [["Net revenue", inr(ov.net)], ["Bills", String(ov.bills)], ["CGST + SGST", inr(ov.taxes.total)]],
     theme: "grid",
     headStyles: { fillColor: [30, 30, 30] },
   });

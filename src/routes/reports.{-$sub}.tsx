@@ -5,7 +5,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { toast } from "sonner";
 import { Download, Search } from "lucide-react";
 import { LiveTotals } from "@/components/LiveTotals";
-import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import { AppShell } from "@/components/AppShell";
 import { AdminCodeGate } from "@/components/AdminCodeGate";
 import { useRestaurantSettings } from "@/lib/use-settings";
@@ -26,7 +26,7 @@ import { formatINR } from "@/lib/billing";
 import { useStaff } from "@/lib/staff";
 import { voidSettledBill } from "@/lib/bill-actions";
 import {
-  categorySales, dailySales, untaxedSales, liquorVatTotals, orderRateBuckets, expectedCash, gstByRate, hourlySales, inRange, itemSales, paymentLabel,
+  categorySales, dailySales, untaxedSales, liquorVatTotals, orderRateBuckets, gstByRate, hourlySales, inRange, itemSales, paymentLabel,
   presetRange, salesSummary, summaryAt, seriesOf, staffSales, toCsv, type Range,
 } from "@/lib/report-logic";
 import { businessDayBounds, businessDayKey } from "@/lib/business-day";
@@ -54,7 +54,6 @@ export const Route = createFileRoute("/reports/{-$sub}")({
   component: ReportsPage,
 });
 
-const PIE = ["var(--color-primary)", "var(--color-gold)", "var(--color-success)", "var(--color-destructive)", "var(--color-muted-foreground)", "var(--color-ring)"];
 type Preset = "today" | "yesterday" | "7d" | "month" | "lastMonth" | "custom";
 type Tab = "overview" | "insights" | "loss" | "summary" | "items" | "gst" | "staff" | "bills";
 const ORDER_TYPE_LABEL: Record<string, string> = { "dine-in": "Dine-in", takeaway: "Takeaway", delivery: "Delivery", swiggy: "Swiggy", zomato: "Zomato" };
@@ -95,7 +94,6 @@ function Overview({ orders, range }: { orders: Order[]; range: Range }) {
   const chart = singleDay
     ? hourlySales(orders).slice(6, 24).map((h) => ({ label: `${h.hour}`, net: h.net }))
     : dailySales(orders, range).map((d) => ({ label: d.day.slice(5).split("-").reverse().join("/"), net: d.net }));
-  const pays = Object.entries(s.byPayment).map(([mode, value]) => ({ name: paymentLabel(mode), value }));
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -118,31 +116,15 @@ function Overview({ orders, range }: { orders: Order[]; range: Range }) {
           </div>
         </div>
         <div className="card-elevated p-4">
-          <h2 className="mb-3 text-sm font-semibold">Payments</h2>
-          {pays.length ? <>
-            <div className="h-40">
-              <ResponsiveContainer>
-                <PieChart>
-                  <Pie data={pays} dataKey="value" nameKey="name" innerRadius={40} outerRadius={70}>
-                    {pays.map((_, i) => <Cell key={i} fill={PIE[i % PIE.length]} />)}
-                  </Pie>
-                  <Tooltip formatter={(v: number) => formatINR(v, 0)} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <ul className="mt-2 space-y-1 text-sm">{pays.map((p, i) => <li key={p.name} className="flex justify-between"><span className="flex items-center gap-2"><span className="size-2.5 rounded-full" style={{ background: PIE[i % PIE.length] }} />{p.name}</span><span className="font-semibold">{formatINR(p.value, 0)}</span></li>)}</ul>
-          </> : <p className="py-16 text-center text-sm text-muted-foreground">No bills in this period</p>}
+          <h2 className="mb-2 text-sm font-semibold">Order types</h2>
+          {Object.keys(s.byOrderType).length ? (
+            <ul className="divide-y divide-border text-sm">
+              {Object.entries(s.byOrderType).sort((a, b) => b[1].net - a[1].net).map(([type, v]) => (
+                <li key={type} className="flex justify-between py-2"><span>{ORDER_TYPE_LABEL[type] ?? type}</span><span><span className="mr-4 text-muted-foreground">{v.bills} bills</span><span className="font-semibold">{formatINR(v.net, 0)}</span></span></li>
+              ))}
+            </ul>
+          ) : <p className="text-sm text-muted-foreground">No bills in this period.</p>}
         </div>
-      </div>
-      <div className="card-elevated p-4">
-        <h2 className="mb-2 text-sm font-semibold">Order types</h2>
-        {Object.keys(s.byOrderType).length ? (
-          <ul className="divide-y divide-border text-sm">
-            {Object.entries(s.byOrderType).sort((a, b) => b[1].net - a[1].net).map(([type, v]) => (
-              <li key={type} className="flex justify-between py-2"><span>{ORDER_TYPE_LABEL[type] ?? type}</span><span><span className="mr-4 text-muted-foreground">{v.bills} bills</span><span className="font-semibold">{formatINR(v.net, 0)}</span></span></li>
-            ))}
-          </ul>
-        ) : <p className="text-sm text-muted-foreground">No bills in this period.</p>}
       </div>
     </div>
   );

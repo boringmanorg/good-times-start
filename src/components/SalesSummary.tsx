@@ -13,7 +13,7 @@ import { paymentLabel, seriesOf, summaryAt, type Range } from "@/lib/report-logi
 import { rangeLabel } from "@/lib/report-excel";
 import { downloadXlsx } from "@/lib/xlsx";
 import {
-  NO_FILTERS, ORDER_TYPE_LABELS, STATUS_LABELS, balanceOf, filterBills, itemsOf, paymentOf, salesBills, summarySheet, summaryTotals, type SummaryFilters,
+  NO_FILTERS, ORDER_TYPE_LABELS, STATUS_LABELS, balanceOf, filterBills, itemsOf, paymentOf, salesBills, splitText, summarySheet, summaryTotals, type SummaryFilters,
 } from "@/lib/sales-summary-logic";
 import type { Order, PaymentMode } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -34,7 +34,6 @@ export function SalesSummary({ orders, range, restaurant, canExport }: { orders:
   const [f, setF] = useState<SummaryFilters>(NO_FILTERS);
   const [showItems, setShowItems] = useState(false);
   const [showTax, setShowTax] = useState(false);
-  const [showSplit, setShowSplit] = useState(false);
   const [open, setOpen] = useState<Order | null>(null);
   const set = (patch: Partial<SummaryFilters>) => setF((x) => ({ ...x, ...patch }));
   // Sales only: settled bills (including NC) and cancelled bills. Running bills live in "Today · live".
@@ -42,11 +41,10 @@ export function SalesSummary({ orders, range, restaurant, canExport }: { orders:
   const bills = closed;
   const t = summaryTotals(closed);
   const series = useMemo(() => [...new Set(orders.map((o) => seriesOf(o.billNo)).filter(Boolean))].sort(), [orders]);
-  const modes = useMemo(() => (showSplit ? [...new Set(closed.flatMap((o) => o.payments.map((p) => p.mode)))] : []), [closed, showSplit]);
   const filtered = JSON.stringify(f) !== JSON.stringify(NO_FILTERS);
 
   const exportXlsx = () => downloadXlsx(`sales-summary-${new Date(range.from).toISOString().slice(0, 10)}`, [
-    summarySheet(closed, { items: showItems, tax: showTax, split: showSplit }, restaurant, rangeLabel(range)),
+    summarySheet(closed, { items: showItems, tax: showTax }, restaurant, rangeLabel(range)),
   ], { title: `${restaurant} Sales Summary` });
 
   const tiles: [string, string][] = [
@@ -83,10 +81,9 @@ export function SalesSummary({ orders, range, restaurant, canExport }: { orders:
               options={[{ value: "", label: "All terminals" }, ...series.map((s) => ({ value: s, label: `Series ${s}` }))]} />
           </div>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <Toggle label="Show items" checked={showItems} onChange={setShowItems} />
           <Toggle label="Tax breakup" checked={showTax} onChange={setShowTax} />
-          <Toggle label="Show split payment amount" checked={showSplit} onChange={setShowSplit} />
           <div className="flex items-center gap-2">
             {filtered ? <Button variant="ghost" onClick={() => setF(NO_FILTERS)}><X />Clear filters</Button> : null}
             {canExport ? <Button className="ml-auto" disabled={!bills.length} onClick={exportXlsx}><Download />Download Excel</Button> : null}
@@ -106,7 +103,6 @@ export function SalesSummary({ orders, range, restaurant, canExport }: { orders:
                 {["Bill", "Date", "Type", "Customer", "Mobile no.", "Table", "Status", "Payment mode", "Subtotal", "Charges", "Discount", "Disc. %"].map((h) => <th key={h} className={th}>{h}</th>)}
                 {showTax ? <><th className={th}>CGST</th><th className={th}>SGST</th></> : null}
                 {["Total tax", "Total", "Balance", "Settled by"].map((h) => <th key={h} className={th}>{h}</th>)}
-                {modes.map((m) => <th key={m} className={th}>{paymentLabel(m)}</th>)}
                 {showItems ? <th className={th}>Items</th> : null}
               </tr>
             </thead>
@@ -122,7 +118,7 @@ export function SalesSummary({ orders, range, restaurant, canExport }: { orders:
                     <td className={td}>{o.customer?.phone ?? "—"}</td>
                     <td className={td}>{o.tableLabel ?? "—"}</td>
                     <td className={td}><span className={cn("rounded px-1.5 py-0.5 text-xs font-semibold", o.status === "void" ? "bg-destructive/10 text-destructive" : o.status === "held" ? "bg-gold/25 text-warning" : "bg-success/10 text-success")}>{STATUS_LABELS[o.status]}</span></td>
-                    <td className={td}>{paymentOf(o)}</td>
+                    <td className={td}>{paymentOf(o)}{splitText(o) ? <span className="block text-xs text-muted-foreground">{splitText(o)}</span> : null}</td>
                     <td className={td}>{money(o.subtotal)}</td>
                     <td className={td}>{money(o.serviceCharge ?? 0)}</td>
                     <td className={td}>{money(o.discountAmt)}</td>
@@ -132,7 +128,6 @@ export function SalesSummary({ orders, range, restaurant, canExport }: { orders:
                     <td className={cn(td, "font-semibold", o.status === "void" && "line-through")}>{money(o.total)}</td>
                     <td className={td}>{money(balanceOf(o))}</td>
                     <td className={td}>{o.closedBy ?? "—"}</td>
-                    {modes.map((m) => <td key={m} className={td}>{money(o.payments.filter((p) => p.mode === m).reduce((s, p) => s + p.amount, 0))}</td>)}
                     {showItems ? <td className="min-w-[18rem] px-3 py-2.5 text-xs">{itemsOf(o)}</td> : null}
                   </tr>
                 );

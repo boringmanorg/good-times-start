@@ -996,3 +996,8 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 ## Purchase date can be corrected (29 Dec 2026)
 - Owners and managers can change the date of a saved purchase (Purchase → open the bill → Edit → Date of purchase), today or earlier. `correctedPurchaseAt` (purchase-logic.ts, tested) picks the stored time; `updatePurchase` takes `at`. `recordedAt`, `approval` and `approvedAt` never change, so the 48-hour return window doesn't move. The cloud guard already lets only administrators edit bills, and the audit log says "Purchase date: 20 Dec 2026 → 24 Dec 2026".
 - Bills with supplier returns, rejected bills and returns stay locked. The bill desk still cannot edit purchases.
+
+## Money is accounted as one overall amount (owner, 29 Dec 2026)
+- No total, chart, tile, sheet or website claim splits money into cash, UPI, card or bank: it was too hard to reconcile. `moneyTotals` (ledger-logic.ts) gives Money in, Money out and Left over; Today live, Dashboard, Summary, Purchase Spend, Loss watch and the Excel/PDF downloads show overall amounts only. Don't bring back drawer counting (`expectedCash`) or per-mode tables.
+- How a single bill, purchase, expense or vendor payment was paid is still recorded and shown on that entry (Sales Summary "Payment mode", with the parts of a split bill; Orders filter; Day book "Paid by"). Cashiers still pick Cash, UPI and so on when settling.
+- Pay later is not a payment mode total: what is owed (customers and vendors) stays separate everywhere.

@@ -76,10 +76,10 @@ const RESTAURANT_FEATURES = [
   ["GST invoices and payments", "Your GSTIN on every invoice, UPI QR, cash and card, and a GSTR-1 export for your accountant."],
   ["Tables and floor", "Sections, table status and running bills at a glance, with table changes and waiter orders from the floor."],
   ["Purchases with approval", "Supplier bills entered at the counter, verified and approved by the owner, with Pay later and supplier returns."],
-  ["Sales reports", "Today's sales live, then by day, item and payment mode, with cancellations and discounts shown plainly."],
+  ["Sales reports", "Today's sales live, then by day, item and order type, with cancellations and discounts shown plainly."],
   ["Owner controls", "Staff roles, approved devices and a 30-second admin code for sensitive actions. Pro adds an audit log of every change."],
   ["Dish costing (Pro)", "Recipes priced from your own purchase bills: food cost, margin and menu engineering for every dish, with a \u201ctry a price\u201d check."],
-  ["Accounts (Pro)", "Profit and loss, expenses, money in and out by mode, vendor dues and a day book, with an Excel export for your accountant."],
+  ["Accounts (Pro)", "Profit and loss, expenses, total money in and out, vendor dues and a day book, with an Excel export for your accountant."],
   ["Several outlets (Pro)", "Sales together, menus pushed from one outlet to the others, and stock moved between outlets."],
 ] as const;
 

@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { formatINR } from "@/lib/billing";
 import { getDb } from "@/lib/db";
 import { recordLedgerEntry, voidLedgerEntry } from "@/lib/ledger-actions";
-import { categoryLabel, dayBook, EXPENSE_CATEGORIES, INCOME_CATEGORIES, LEDGER_MODES, modeLabel, moneyFlow, profitAndLoss, vendorPayables, type LedgerEntry, type LedgerMode } from "@/lib/ledger-logic";
+import { categoryLabel, dayBook, EXPENSE_CATEGORIES, INCOME_CATEGORIES, LEDGER_MODES, modeLabel, moneyTotals, profitAndLoss, vendorPayables, type LedgerEntry, type LedgerMode } from "@/lib/ledger-logic";
 import { isAdmin, useStaff } from "@/lib/staff";
 import { cn } from "@/lib/utils";
 import { downloadXlsx } from "@/lib/xlsx";
@@ -19,7 +19,7 @@ import { SILENT_PARAMS } from "@/lib/silent-route";
 
 /**
  * Accounts (Enterprise / Brand): the restaurant's books from what the POS already records —
- * profit & loss, money in and out by mode, every movement in a day book — plus the two things
+ * profit & loss, money in and out as one total, every movement in a day book — plus the two things
  * only a person knows: expenses, and paying vendors for Pay later bills. Owner/manager only.
  */
 export const Route = createFileRoute("/accounts/{-$sub}")({
@@ -63,7 +63,7 @@ function AccountsData({ displayName }: { displayName: string }) {
   const ledger = useLiveQuery(() => getDb().ledger.toArray(), [], [] as LedgerEntry[]);
   const suppliers = useLiveQuery(() => getDb().suppliers.toArray(), [], []);
   const pl = useMemo(() => profitAndLoss(orders, entries, ledger, range.from, range.to), [orders, entries, ledger, range.from, range.to]);
-  const flow = useMemo(() => moneyFlow(orders, entries, ledger, range.from, range.to), [orders, entries, ledger, range.from, range.to]);
+  const money = useMemo(() => moneyTotals(orders, entries, ledger, range.from, range.to), [orders, entries, ledger, range.from, range.to]);
   const supplierName = (id?: string) => suppliers.find((s) => s.id === id)?.name ?? "";
   const book = useMemo(() => dayBook(orders, entries, ledger, range.from, range.to, supplierName), [orders, entries, ledger, range.from, range.to, suppliers]); // eslint-disable-line react-hooks/exhaustive-deps
   const owed = vendorPayables(entries, ledger, suppliers).reduce((n, v) => n + v.owed, 0);
@@ -73,13 +73,13 @@ function AccountsData({ displayName }: { displayName: string }) {
     { name: "Profit & loss", title: `Profit & loss · ${range.label}`, columns: [{ header: "Line", width: 34 }, { header: "Amount", format: "inr" }], rows: [
       ["Sales before GST", pl.sales], ["GST collected (paid to government)", pl.gst], ["Purchases", pl.purchases], ["Less supplier returns", -pl.returns], ["Net purchases", pl.netPurchases],
       ["Gross profit", pl.grossProfit], ...pl.expensesByCategory.map((e): [string, number] => [`Expense: ${categoryLabel(e.category)}`, e.amount]), ["Other income", pl.otherIncome], ["Operating profit", pl.operatingProfit]] },
-    { name: "Money by mode", title: `Money in and out · ${range.label}`, columns: [{ header: "Mode" }, { header: "In", format: "inr" }, { header: "Out", format: "inr" }, { header: "Net", format: "inr" }], rows: flow.map((f) => [modeLabel(f.mode), f.moneyIn, f.moneyOut, f.net]) },
-    { name: "Day book", title: `Day book · ${range.label}`, columns: [{ header: "When", format: "datetime" }, { header: "What", width: 44 }, { header: "Mode" }, { header: "In", format: "inr" }, { header: "Out", format: "inr" }, { header: "Voided" }], rows: book.map((l) => [l.at, l.title, l.mode, l.moneyIn || null, l.moneyOut || null, l.voided ? "Yes" : ""]) },
+    { name: "Money in and out", title: `Money in and out · ${range.label}`, columns: [{ header: "Line", width: 34 }, { header: "Amount", format: "inr" }], rows: [["Money in", money.moneyIn], ["Money out", -money.moneyOut], ["Left over", money.net]] },
+    { name: "Day book", title: `Day book · ${range.label}`, columns: [{ header: "When", format: "datetime" }, { header: "What", width: 44 }, { header: "Paid by" }, { header: "In", format: "inr" }, { header: "Out", format: "inr" }, { header: "Voided" }], rows: book.map((l) => [l.at, l.title, l.mode, l.moneyIn || null, l.moneyOut || null, l.voided ? "Yes" : ""]) },
   ], { title: "Accounts" });
 
   return <AppShell><div className="mx-auto max-w-6xl p-4 lg:p-6">
     <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div><h1 className="text-2xl font-bold">Accounts</h1><p className="text-sm text-muted-foreground">Profit, money by mode, expenses and what you owe vendors, from your bills and purchases.</p></div>
+      <div><h1 className="text-2xl font-bold">Accounts</h1><p className="text-sm text-muted-foreground">Profit, money in and out, expenses and what you owe vendors, from your bills and purchases.</p></div>
       <Button variant="outline" onClick={exportBooks}><Download />Excel</Button>
     </header>
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -108,13 +108,13 @@ function AccountsData({ displayName }: { displayName: string }) {
         <p className="mt-3 text-xs text-muted-foreground">GST of {formatINR(pl.gst, 0)} collected on bills belongs to the government and isn't counted as sales. Purchases count at what was paid, including Pay later.</p>
       </section>
       <section className="rounded-2xl border border-border bg-card p-4">
-        <h2 className="font-bold">Money in and out, by mode</h2>
-        <table className="mt-3 w-full text-sm">
-          <thead className="text-xs text-muted-foreground"><tr><th className="py-1 text-left font-medium">Mode</th><th className="text-right font-medium">In</th><th className="text-right font-medium">Out</th><th className="text-right font-medium">Net</th></tr></thead>
-          <tbody className="divide-y divide-border">{flow.map((f) => <tr key={f.mode}><td className="py-2 font-medium">{modeLabel(f.mode)}</td><td className="text-right tabular-nums">{formatINR(f.moneyIn, 0)}</td><td className="text-right tabular-nums">{formatINR(f.moneyOut, 0)}</td><td className={cn("text-right font-semibold tabular-nums", f.net < 0 && "text-destructive")}>{signed(f.net)}</td></tr>)}
-            {!flow.length ? <tr><td colSpan={4} className="py-4 text-center text-muted-foreground">No money moved in this period.</td></tr> : null}</tbody>
-        </table>
-        <p className="mt-3 text-xs text-muted-foreground">Cash net is what the drawer should have gained. Pay later moves no money until it's paid; loyalty points and gift cards aren't money.</p>
+        <h2 className="font-bold">Money in and out</h2>
+        <dl className="mt-3 divide-y divide-border text-sm">
+          <Row l="Money in" v={money.moneyIn} />
+          <Row l="Money out" v={-money.moneyOut} />
+          <Row l="Left over" v={money.net} strong />
+        </dl>
+        <p className="mt-3 text-xs text-muted-foreground">Cash, UPI and card together, as one amount. How each bill was paid is in the Day book. Pay later moves no money until it's paid; loyalty points and gift cards aren't money.</p>
       </section>
     </div> : null}
     {view === "expenses" ? <Expenses ledger={ledger.filter((l) => l.type !== "vendor_payment" && l.at >= range.from && l.at < range.to)} by={by} /> : null}
