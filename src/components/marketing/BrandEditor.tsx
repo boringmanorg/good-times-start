@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Dropdown } from "@/components/Dropdown";
+import { guestVisible } from "@/lib/menu-logic";
 import { getDb } from "@/lib/db";
 import { compressImage, saveBranding } from "@/lib/marketing-actions";
 import { BRAND_SWATCHES, LINK_LABELS, activeOffers, brandPalette, sanitizeBranding, type BrandLinks, type Branding, type Offer } from "@/lib/marketing-logic";
@@ -102,7 +103,7 @@ export function BrandEditor({ restaurantId, restaurantName, saved }: { restauran
   const [busy, setBusy] = useState(false);
   useEffect(() => { setForm(saved); }, [saved]);
   const menu = useLiveQuery(() => getDb().menu.toArray(), [], []);
-  const dishOptions = useMemo(() => [{ value: "", label: "No dish" }, ...[...menu].sort((a, b) => a.name.localeCompare(b.name)).map((m) => ({ value: m.id, label: m.name, group: m.category }))], [menu]);
+  const dishOptions = useMemo(() => [{ value: "", label: "No dish" }, ...menu.filter(guestVisible).sort((a, b) => a.name.localeCompare(b.name)).map((m) => ({ value: m.id, label: m.name, group: m.category }))], [menu]);
   const set = (patch: Patch<Branding>) => setForm((f) => dropUndefined({ ...f, ...patch }) as Branding);
   const setLink = (k: keyof BrandLinks, v: string) => setForm((f) => ({ ...f, links: { ...f.links, [k]: v } }));
   const setOffer = (i: number, patch: Patch<Offer>) => setForm((f) => ({ ...f, offers: (f.offers ?? []).map((o, n) => (n === i ? dropUndefined({ ...o, ...patch }) as Offer : o)) }));

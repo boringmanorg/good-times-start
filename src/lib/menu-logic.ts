@@ -102,6 +102,7 @@ export interface MenuDraft {
   veg: boolean;
   popular: boolean;
   available: boolean;
+  posOnly: boolean;
   variants: OptionDraft[];
   addons: OptionDraft[];
   prices: Partial<Record<OrderType, string>>;
@@ -128,6 +129,7 @@ export function draftFromItem(item?: MenuItem): MenuDraft {
     veg: item?.veg ?? true,
     popular: item?.popular ?? false,
     available: item?.available ?? true,
+    posOnly: item?.posOnly ?? false,
     variants: (item?.variants ?? []).map((v) => ({ id: v.id, name: v.name, price: String(v.price), ...(v.veg !== undefined ? { veg: v.veg } : {}), ...(v.recipe ? { recipe: v.recipe } : {}) })),
     addons: (item?.addons ?? []).map((a) => ({ id: a.id, name: a.name, price: String(a.price), ...(a.recipe ? { recipe: a.recipe } : {}) })),
     ...(item?.description ? { description: item.description } : {}),
@@ -203,6 +205,7 @@ export function itemFromDraft(id: string, draft: MenuDraft): { item: MenuItem } 
     veg: draft.veg,
     popular: draft.popular,
     available: draft.available,
+    ...(draft.posOnly ? { posOnly: true } : {}),
     ...(variants.length ? { variants } : {}),
     ...(addons.length ? { addons } : {}),
     ...(Object.keys(prices).length && !variants.length ? { prices } : {}),
@@ -212,6 +215,9 @@ export function itemFromDraft(id: string, draft: MenuDraft): { item: MenuItem } 
   };
   return { item };
 }
+
+/** Dishes a guest may see: switched on and not kept for the POS. */
+export const guestVisible = (item: Pick<MenuItem, "available" | "posOnly">): boolean => item.available && !item.posOnly;
 
 /** Sort menu sections: the restaurant's own order first, then any fallback order, then A–Z. */
 export function orderCategories(used: Iterable<string>, preferred: string[] = [], fallback: string[] = []): string[] {

@@ -224,7 +224,12 @@ function ItemEditor({ item, stock, categories, stations, materials, recipesOn, o
         <label className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-semibold">
           <Switch checked={draft.available} onCheckedChange={(v) => set("available", v)} />Available
         </label>
+        <label className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-semibold">
+          <Switch checked={draft.posOnly} onCheckedChange={(v) => set("posOnly", v)} />Only on the POS
+        </label>
       </div>
+
+      {draft.posOnly ? <p className="text-xs text-muted-foreground">Staff can bill this dish. Guests never see it: not on the QR menu, not in online ordering.</p> : null}
 
       <OptionRows label="Portions" hint="Like Half and Full. The cashier picks one; each has its own price." rows={draft.variants} onChange={(rows) => set("variants", rows)} pricePlaceholder="₹" />
       <OptionRows label="Add-ons" hint="Extras the cashier can tick, like Extra cheese. Price can be 0." rows={draft.addons} onChange={(rows) => set("addons", rows)} pricePlaceholder="₹ extra" />
@@ -360,7 +365,7 @@ function MenuPage() {
                       {selecting ? <Checkbox aria-label={`Select ${m.name}`} checked={picked.has(m.id)} onCheckedChange={(v) => pickToggle([m.id], v === true)} /> : null}
                       <VegMark veg={m.veg} />
                       <div className="min-w-0 flex-1">
-                        <div className={`line-clamp-2 break-words text-sm font-semibold ${m.available ? "" : "text-muted-foreground line-through"}`}>{m.name}</div>
+                        <div className={`line-clamp-2 break-words text-sm font-semibold ${m.available ? "" : "text-muted-foreground line-through"}`}>{m.name}{m.posOnly ? <span className="ml-2 inline-block whitespace-nowrap rounded bg-secondary px-1.5 py-0.5 text-xs font-semibold text-muted-foreground">POS only</span> : null}</div>
                         <div className="truncate text-xs text-muted-foreground">
                           {m.station}, {typeof m.vatRate === "number" ? `VAT ${m.vatRate}%` : `GST ${m.gstRate}%`}
                           {m.variants?.length ? `, ${m.variants.map((v) => v.name).join(" / ")}` : ""}

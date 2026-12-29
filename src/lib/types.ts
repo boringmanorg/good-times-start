@@ -29,6 +29,8 @@ export interface MenuItem {
   /** Kitchen station that receives this dish's KOT. */
   station: string;
   available: boolean;
+  /** Internal dish: staff see it on the POS, guests never do (QR menu, online ordering). Refused by the cloud too. */
+  posOnly?: boolean;
   popular?: boolean;
   stockTracked?: boolean;
   /** Portions; when present the cashier must pick one. */
