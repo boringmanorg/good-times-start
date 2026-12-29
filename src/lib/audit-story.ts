@@ -147,6 +147,8 @@ function purchaseStory(e: AuditEntry): Story {
   };
 }
 
+const dateText = (v: unknown) => (Number.isFinite(Number(v)) ? new Date(Number(v)).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—");
+
 function generic(e: AuditEntry): Story {
   const what = kindLabel(e.kind);
   if (e.kind === "stock_entry" && e.action === "created" && ["purchase", "return"].includes(s(created(e)["type"]))) return purchaseStory(e);
@@ -163,7 +165,9 @@ function generic(e: AuditEntry): Story {
     if (s(a["status"]) === "approved") return { title: `Purchase approved${name}`, details: [], tone: "money", routine: false };
     if (s(a["status"]) === "rejected") return { title: `Purchase rejected${name}`, details: [s(a["reason"]) ? `Reason: ${s(a["reason"])}` : ""].filter(Boolean), tone: "remove", routine: false };
   }
-  const lines = fieldLines(e, new Set());
+  // An admin corrected the bill's date: say the days, not the stored time.
+  const date = e.kind === "stock_entry" ? changed(e).get("at") : undefined;
+  const lines = [...(date ? [`Purchase date: ${dateText(date.from)} → ${dateText(date.to)}`] : []), ...fieldLines(e, new Set(date ? ["at"] : []))];
   return { title: `${what} changed${name}`, details: lines, tone: "change", routine: !lines.length };
 }
 

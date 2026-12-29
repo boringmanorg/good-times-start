@@ -992,3 +992,7 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 - Guest pages show XTSY's strapline and place only for XTSY's own outlets (`isXtsyOutlet`); other restaurants get their own name, and popular dishes read "House favourite".
 - The bill's Tax tile includes state VAT on liquor.
 - `scripts/demos/tall.py` makes 1080 x 1920 versions for Reels and Shorts from the same recorded steps, with a music bed synthesised in the script (nothing to license). They are for social posts only, not in the website bundle. POS films go on @posbyxtsy, never on the hostel account.
+
+## Purchase date can be corrected (29 Dec 2026)
+- Owners and managers can change the date of a saved purchase (Purchase → open the bill → Edit → Date of purchase), today or earlier. `correctedPurchaseAt` (purchase-logic.ts, tested) picks the stored time; `updatePurchase` takes `at`. `recordedAt`, `approval` and `approvedAt` never change, so the 48-hour return window doesn't move. The cloud guard already lets only administrators edit bills, and the audit log says "Purchase date: 20 Dec 2026 → 24 Dec 2026".
+- Bills with supplier returns, rejected bills and returns stay locked. The bill desk still cannot edit purchases.

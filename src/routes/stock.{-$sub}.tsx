@@ -17,7 +17,7 @@ import { formatINR } from "@/lib/billing";
 import { newUid } from "@/lib/sync-core";
 import { STOCK_UNITS, formatQty, purchaseTotal } from "@/lib/stock-logic";
 import { decidePurchase, deleteMaterial, deletePurchase, deleteSupplier, recordStockEntry, updatePurchase, saveMaterial, saveSupplier, updateMaterial } from "@/lib/stock-actions";
-import { approvalStatus, billMatches, billsByDay, canRequestReturn, canReturnPurchase, entriesBetween, itemPurchaseLines, itemTotals, purchaseReturnDeadline, purchaseTime, remainingPurchaseQty, spendSummary, supplierHistories } from "@/lib/purchase-logic";
+import { approvalStatus, billMatches, billsByDay, canRequestReturn, canReturnPurchase, correctedPurchaseAt, entriesBetween, itemPurchaseLines, itemTotals, purchaseReturnDeadline, purchaseTime, remainingPurchaseQty, spendSummary, supplierHistories } from "@/lib/purchase-logic";
 import { gstinError } from "@/lib/validation";
 import { downloadXlsx } from "@/lib/xlsx";
 import { dayKey } from "@/lib/report-logic";
@@ -183,8 +183,8 @@ function PurchaseForm({ materials, suppliers, purchase, onDone }: { materials: M
       newMaterials.push({ id: row.materialId, name: row.newItem.name.trim(), unit: row.newItem.unit, costPerUnit: price, lowStockLevel: 0 });
     }
     // Today's bill keeps the real time; a past date keeps just the date (its time isn't known).
-    const at = purchase?.at ?? (purchaseDate === dayKey(Date.now()) ? Date.now() : new Date(`${purchaseDate}T00:00:00`).getTime());
-    if (!Number.isFinite(at) || at > Date.now()) { setError("Enter a valid purchase date, no later than today."); return; }
+    const at = purchase ? correctedPurchaseAt(purchase, purchaseDate) ?? NaN : (purchaseDate === dayKey(Date.now()) ? Date.now() : new Date(`${purchaseDate}T00:00:00`).getTime());
+    if (!Number.isFinite(at) || (at !== purchase?.at && at > Date.now())) { setError("Enter a valid purchase date, no later than today."); return; }
     if (needsApproval && !reference.trim()) { setError("Enter the supplier's invoice number, so the admin can check the bill."); return; }
     const payProblem = purchasePayProblem(total, payments, roundOff);
     if (payProblem) { setError(payProblem); return; }
@@ -193,7 +193,7 @@ function PurchaseForm({ materials, suppliers, purchase, onDone }: { materials: M
     const items = valid.map((p) => ({ materialId: p.materialId, qty: p.qty ?? 0, ...(p.unitCost !== undefined && p.unitCost !== null ? { unitCost: p.unitCost } : {}) }));
     try {
       if (purchase) {
-        await updatePurchase(purchase.id, { items, ...paid, ...(supplierId ? { supplierId, supplierName: suppliers.find((s) => s.id === supplierId)?.name ?? "" } : {}), ...(reference.trim() ? { reference: reference.trim() } : {}) });
+        await updatePurchase(purchase.id, { at, items, ...paid, ...(supplierId ? { supplierId, supplierName: suppliers.find((s) => s.id === supplierId)?.name ?? "" } : {}), ...(reference.trim() ? { reference: reference.trim() } : {}) });
         toast.success("Purchase bill updated"); onDone(); return;
       }
       await recordStockEntry({ type: "purchase", at, recordedAt: Date.now(), items, ...paid, ...(supplierId ? { supplierId, supplierName: suppliers.find((s) => s.id === supplierId)?.name ?? "" } : {}), ...(reference.trim() ? { reference: reference.trim() } : {}), ...(user ? { by: user.displayName } : {}) },
@@ -212,7 +212,8 @@ function PurchaseForm({ materials, suppliers, purchase, onDone }: { materials: M
         </label>
         <label className="block text-sm font-medium">Invoice number<input maxLength={40} value={reference} onChange={(e) => setReference(e.target.value)} className={inputClass} /></label>
       </div>
-      <label className="block text-sm font-medium">Date of purchase<input type="date" required disabled={!!purchase} max={dayKey(Date.now())} value={purchaseDate} onChange={(e) => setPurchaseDate(e.target.value)} className={inputClass} /></label>
+      <label className="block text-sm font-medium">Date of purchase<input type="date" required max={dayKey(Date.now())} value={purchaseDate} onChange={(e) => setPurchaseDate(e.target.value)} className={inputClass} />
+        {purchase && purchaseDate !== dayKey(purchase.at) ? <span className="mt-1 block text-xs font-normal text-muted-foreground">Was {new Date(purchase.at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}. Spend, Accounts and what you owe the vendor move to the new date.</span> : null}</label>
       <div className="space-y-2">
         {rows.map((row, index) => {
           const unit = row.newItem?.unit ?? materials.find((m) => m.id === row.materialId)?.unit ?? "";

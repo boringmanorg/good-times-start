@@ -116,14 +116,16 @@ async function assertEditablePurchase(id: string): Promise<StockEntry> {
   return prior;
 }
 
-/** Owners/managers correct a saved purchase bill (supplier, invoice, lines). Bills with returns stay locked. */
-export async function updatePurchase(id: string, change: Pick<StockEntry, "items"> & { supplierId?: string; supplierName?: string; reference?: string; payments?: PurchasePayment[]; roundOff?: number }): Promise<StockEntry> {
+/** Owners/managers correct a saved purchase bill (date, supplier, invoice, lines). Bills with returns stay locked. */
+export async function updatePurchase(id: string, change: Pick<StockEntry, "items"> & { at?: number; supplierId?: string; supplierName?: string; reference?: string; payments?: PurchasePayment[]; roundOff?: number }): Promise<StockEntry> {
   const db = getDb();
   let saved!: StockEntry;
   await db.transaction("rw", db.stockEntries, db.materialLevels, db.materials, async () => {
     const prior = await assertEditablePurchase(id);
     const items = change.items.filter((i) => i.qty !== 0);
     if (!items.length || items.some((i) => !Number.isFinite(i.qty) || i.qty <= 0 || !Number.isFinite(i.unitCost) || (i.unitCost ?? -1) < 0)) throw new Error("Each purchase item needs a positive quantity and a valid unit price.");
+    const at = change.at ?? prior.at;
+    if (!Number.isFinite(at) || (at !== prior.at && at > Date.now())) throw new Error("Enter a valid purchase date, no later than today.");
     const reference = change.reference ?? prior.reference;
     if (duplicateInvoice(await db.stockEntries.toArray(), { id, supplierId: change.supplierId ?? prior.supplierId, supplierName: change.supplierName ?? prior.supplierName, reference })) throw new Error(`Invoice ${reference} from this supplier is already recorded.`);
     const materials = new Map((await db.materials.toArray()).map((m) => [m.id, m]));
@@ -135,7 +137,7 @@ export async function updatePurchase(id: string, change: Pick<StockEntry, "items
       if (problem) throw new Error(problem);
     }
     const { supplierId: _s, supplierName: _n, reference: _r, payments: _p, roundOff: _ro, ...base } = prior;
-    saved = { ...base, ...(change.supplierId ? { supplierId: change.supplierId } : {}), ...(change.supplierName ? { supplierName: change.supplierName } : {}), ...(change.reference ? { reference: change.reference } : {}),
+    saved = { ...base, at, ...(change.supplierId ? { supplierId: change.supplierId } : {}), ...(change.supplierName ? { supplierName: change.supplierName } : {}), ...(change.reference ? { reference: change.reference } : {}),
       ...(payments ? { payments, ...(roundOff ? { roundOff } : {}) } : {}),
       items: items.map((i) => { const m = materials.get(i.materialId); const old = prior.items.find((p) => p.materialId === i.materialId);
         return { ...i, ...(m ? { name: m.name, unit: m.unit } : old?.name ? { name: old.name, unit: old.unit } : {}) } as StockEntry["items"][number]; }) };

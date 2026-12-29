@@ -83,3 +83,28 @@ describe("bill desk purchases wait for the admin", () => {
     expect(no.approval).toMatchObject({ status: "rejected", note: "Price doesn't match the bill" });
   });
 });
+describe("an admin corrects a saved purchase's date", () => {
+  const items = [{ materialId: "rice", qty: 2, unitCost: 80 }];
+  const payments = [{ mode: "credit" as const, amount: 160 }];
+  it("moves only the date; items, payment, approval and entry time stay, and the change syncs", async () => {
+    const p = await actions.recordStockEntry({ type: "purchase", recordedAt: Date.now(), reference: "D-1", items, payments });
+    const at = Date.now() - 5 * 86400000;
+    await db.getDb().outbox.clear();
+    const saved = await actions.updatePurchase(p.id, { at, items, reference: "D-1", payments });
+    expect(saved).toEqual({ ...p, at });
+    expect(await db.getDb().stockEntries.get(p.id)).toEqual(saved);
+    expect(await db.getDb().outbox.count()).toBe(1);
+  });
+  it("keeps the date when it isn't given, and refuses a future or broken one", async () => {
+    const p = await actions.recordStockEntry({ type: "purchase", at: Date.now() - 86400000, items });
+    expect((await actions.updatePurchase(p.id, { items })).at).toBe(p.at);
+    await expect(actions.updatePurchase(p.id, { at: Date.now() + 86400000, items })).rejects.toThrow(/no later than today/);
+    await expect(actions.updatePurchase(p.id, { at: NaN, items })).rejects.toThrow(/valid purchase date/);
+    expect((await db.getDb().stockEntries.get(p.id))?.at).toBe(p.at);
+  });
+  it("stays locked once goods were returned against the bill", async () => {
+    const p = await actions.recordStockEntry({ type: "purchase", items });
+    await actions.recordStockEntry({ type: "return", purchaseId: p.id, items: [{ materialId: "rice", qty: -1 }] });
+    await expect(actions.updatePurchase(p.id, { at: p.at - 86400000, items })).rejects.toThrow(/supplier returns/);
+  });
+});

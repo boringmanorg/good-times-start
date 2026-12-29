@@ -1,3 +1,4 @@
+import { dayKey } from "./report-logic";
 import type { Material, StockEntry } from "./types";
 
 export const PURCHASE_RETURN_WINDOW_MS = 48 * 60 * 60 * 1000;
@@ -302,6 +303,19 @@ export function purchaseTime(e: Pick<StockEntry, "at" | "recordedAt" | "approval
   if (sameDay(e.approval?.requestedAt)) return e.approval!.requestedAt!;
   if (sameDay(e.approvedAt)) return e.approvedAt!;
   return null;
+}
+
+/**
+ * The time to store when an admin corrects a purchase's date (`day` is yyyy-mm-dd). The same day keeps
+ * the bill exactly as it was; the day it was entered on takes that real time; any other day has no known time.
+ * Null when the date isn't valid or is still to come.
+ */
+export function correctedPurchaseAt(entry: Pick<StockEntry, "at" | "recordedAt">, day: string, now = Date.now()): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  if (day === dayKey(entry.at)) return entry.at;
+  if (entry.recordedAt !== undefined && entry.recordedAt <= now && day === dayKey(entry.recordedAt)) return entry.recordedAt;
+  const at = new Date(`${day}T00:00:00`).getTime();
+  return Number.isFinite(at) && at <= now && dayKey(at) === day ? at : null;
 }
 
 export function billDayLabel(at: number, now = Date.now()): string {

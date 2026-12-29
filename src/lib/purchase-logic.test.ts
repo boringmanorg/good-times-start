@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canReturnPurchase, purchaseItemSummary, validatePurchaseReturn } from "./purchase-logic";
+import { correctedPurchaseAt, canReturnPurchase, purchaseItemSummary, validatePurchaseReturn } from "./purchase-logic";
 import type { StockEntry } from "./types";
 
 const purchase: StockEntry = { id: "p1", type: "purchase", at: 1000000, items: [{ materialId: "rice", qty: 10, unitCost: 80 }] };
@@ -123,5 +123,18 @@ describe("duplicate supplier invoices", () => {
     expect(duplicateInvoice([e({ reference: "" })], { supplierId: "s1", reference: "" })).toBe(false);
     expect(duplicateInvoice([e({})], { id: "a", supplierId: "s1", reference: "INV-12" })).toBe(false);
     expect(duplicateInvoice([e({ approval: { status: "rejected" } })], { supplierId: "s1", reference: "INV-12" })).toBe(false);
+  });
+});
+describe("correcting a purchase's date", () => {
+  const t = (d: number, h = 0, m = 0) => new Date(2026, 11, d, h, m).getTime();
+  const now = t(29, 13), entry = { at: t(20), recordedAt: t(27, 11, 15) };
+  it("keeps the bill's own time on the same day, uses the entry time on the day it was entered, else just the date", () => {
+    expect(correctedPurchaseAt({ at: t(27, 11, 15) }, "2026-12-27", now)).toBe(t(27, 11, 15));
+    expect(correctedPurchaseAt(entry, "2026-12-27", now)).toBe(t(27, 11, 15));
+    expect(correctedPurchaseAt(entry, "2026-12-24", now)).toBe(t(24));
+    expect(correctedPurchaseAt(entry, "2026-12-29", now)).toBe(t(29));
+  });
+  it("refuses tomorrow, an empty date and a day that doesn't exist", () => {
+    for (const d of ["2026-12-30", "", "2026-02-31"]) expect(correctedPurchaseAt(entry, d, now), d).toBeNull();
   });
 });

@@ -40,6 +40,7 @@ describe("audit log in plain words", () => {
   });
   it("reads menu, guests and purchases", () => {
     expect(storyOf(e({ kind: "menu", label: "Paneer Tikka", changes: [{ field: "price", from: 280, to: 320 }] })).details).toEqual(["Price: ₹280 → ₹320"]);
+    expect(storyOf(e({ kind: "stock_entry", label: "#INV9", changes: [{ field: "at", from: new Date(2026, 11, 20).getTime(), to: new Date(2026, 11, 24).getTime() }] })).details).toEqual(["Purchase date: 20 Dec 2026 → 24 Dec 2026"]);
     expect(storyOf(e({ kind: "stock_entry", label: "#INV9", changes: [{ field: "approval", from: { status: "pending" }, to: { status: "approved" } }] })).title).toBe("Purchase approved: #INV9");
   });
 });
