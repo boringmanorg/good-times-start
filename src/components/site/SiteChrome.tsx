@@ -182,7 +182,7 @@ function SiteFooter() {
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 text-sm sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <p className="font-brand text-3xl leading-none">XTSY POS</p>
-          <p className="mt-2 font-bold text-primary">Bill. Serve. Repeat.</p>
+          <p className="mt-2 font-bold text-primary">Bill. Serve. Binge.</p>
           <p className="mt-4 text-muted-foreground">XTSY Ventures Private Limited</p>
           <p className="mt-1"><a href="mailto:admin@xtsy.one" className="font-semibold text-primary hover:underline">admin@xtsy.one</a></p>
         </div>
