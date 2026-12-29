@@ -1,6 +1,6 @@
 /** Each listed page and the day its content last changed. Add a page here when it is published. */
 export const SITEMAP: { path: string; modified: string }[] = [
-  { path: "/", modified: "2026-12-25" },
+  { path: "/", modified: "2026-12-28" },
   { path: "/restaurant-pos", modified: "2026-12-28" },
   { path: "/integration-free-restaurant-pos", modified: "2026-12-28" },
   { path: "/restaurant-management-software", modified: "2026-12-28" },
