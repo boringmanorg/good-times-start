@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { guestVisible, orderCategories, buildLine, draftFromItem, itemFromDraft, needsOptions, outsideHours, parseLineId, priceFor, stockItemId, stockLeft } from "./menu-logic";
+import { guestVisible, inBook, orderCategories, buildLine, draftFromItem, itemFromDraft, needsOptions, outsideHours, parseLineId, priceFor, stockItemId, stockLeft } from "./menu-logic";
 import type { MenuItem } from "./types";
 
 const tikka: MenuItem = {
@@ -85,6 +85,14 @@ describe("menu logic", () => {
     const shown = itemFromDraft("t", { ...draftFromItem(saved.item), posOnly: false });
     expect("item" in shown && "posOnly" in shown.item).toBe(false);
     expect([guestVisible(lassi), guestVisible({ ...lassi, available: false })]).toEqual([true, false]);
+  });
+
+  it("marks a combo's bill line so discounts skip it, and lists combos apart", () => {
+    const saved = itemFromDraft("c", { ...draftFromItem({ ...lassi, id: "c" }), combo: true });
+    if (!("item" in saved)) throw new Error("not saved");
+    expect(buildLine(saved.item, "dine-in").noDiscount).toBe(true);
+    expect("noDiscount" in buildLine(lassi, "dine-in")).toBe(false);
+    expect([inBook(saved.item, "combos"), inBook(saved.item, "menu"), inBook(lassi, "menu")]).toEqual([true, false, true]);
   });
 
   it("uses a portion's own veg mark", () => {

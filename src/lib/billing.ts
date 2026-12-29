@@ -31,6 +31,19 @@ export interface BillTotals {
 /** A line taxed under state VAT (liquor), not GST. */
 export const isVatLine = (l: Pick<CartLine, "vatRate">): boolean => typeof l.vatRate === "number" && Number.isFinite(l.vatRate) && l.vatRate >= 0;
 
+/**
+ * What is left of a line after the bill's discount, as a fraction. Combos and group prices are final,
+ * so a discount skips them; 100% is NC (complimentary), which covers the whole bill.
+ */
+export function discountFactor(line: Pick<CartLine, "noDiscount">, discountPct = 0): number {
+  const pct = Math.min(Math.max(discountPct, 0), 100);
+  return line.noDiscount && pct < 100 ? 1 : 1 - pct / 100;
+}
+
+/** True when a discounted bill has items the discount skipped, so the bill can say so. */
+export const discountSkipsSome = (o: { lines: Pick<CartLine, "noDiscount">[]; discountPct?: number }): boolean =>
+  (o.discountPct ?? 0) > 0 && (o.discountPct ?? 0) < 100 && o.lines.some((l) => l.noDiscount);
+
 export interface TaxOptions {
   /** Menu prices already include GST; tax is worked out backwards from them. */
   inclusive?: boolean;
@@ -41,7 +54,7 @@ export interface TaxOptions {
 }
 
 /**
- * Bill maths. Discount applies pro-rata to every line; an optional service
+ * Bill maths. Discount applies pro-rata to every line except combos (`noDiscount`); an optional service
  * charge applies to the discounted value before GST and is taxed at the
  * bill's own effective rate (it follows the food it's charged on). Tax splits
  * equally into CGST + SGST (intra-state restaurant supply).
@@ -49,8 +62,9 @@ export interface TaxOptions {
 export function computeTotals(lines: CartLine[], discountPct = 0, serviceChargePct = 0, options: TaxOptions = {}): BillTotals {
   const { inclusive = false, exempt = false, roundToRupee = true } = options;
   const subtotal = r2(lines.reduce((s, l) => s + l.price * l.qty, 0));
-  const factor = 1 - Math.min(Math.max(discountPct, 0), 100) / 100;
-  const discountAmt = r2(subtotal - subtotal * factor);
+  // The cloud checks this the same way (guard_staff_bill_changes): percentage of the items a discount covers.
+  const covered = r2(lines.reduce((s, l) => s + (discountFactor(l, discountPct) === 1 ? 0 : l.price * l.qty), 0));
+  const discountAmt = r2(covered - covered * (1 - Math.min(Math.max(discountPct, 0), 100) / 100));
 
   let taxableExact = 0;
   let tax = 0;
@@ -59,7 +73,7 @@ export function computeTotals(lines: CartLine[], discountPct = 0, serviceChargeP
   let vatTax = 0;
   let hasVat = false;
   for (const l of lines) {
-    const gross = l.price * l.qty * factor;
+    const gross = l.price * l.qty * discountFactor(l, discountPct);
     if (isVatLine(l)) {
       hasVat = true;
       const v = (l.vatRate as number) / 100;

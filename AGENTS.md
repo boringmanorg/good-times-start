@@ -1004,8 +1004,13 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 
 ## Menu sections and combos (owner, 29 Dec 2026)
 - The counter and Waiter Pro list only sections that have a dish switched on; the Menu page still lists all, so a switched-off dish can be brought back.
-- Combos are ordinary dishes and carry the 10% / 15% dine-in discount like everything else; their prices are set so they still make money after 15%. There is no "skip discount" flag.
+- Combos have their own menu and take no other discount: see "Combos are a menu of their own" below.
 
 ## Dishes only on the POS (owner, 29 Dec 2026)
 - "Show on menu and QR" (Menu page tick on each dish, the dish form, and a column in the Excel file) is ticked by default. Unticked saves `posOnly: true`: only Billdesk and admin can pick the dish. It is off the QR menu, online ordering and Waiter Pro. `public_storefront` leaves it out and both `place_guest_order` functions refuse it. Any new list outside Billdesk and admin must use `guestVisible`.
 - TAB Bistro's thalis (Veg, Paneer, Chicken) are POS only; never name them on a public page or menu.
+
+## Combos are a menu of their own and take no other discount (owner, 29 Dec 2026; replaces "combos carry the dine-in discount")
+- `combo` on a menu item (Menu → dish → "Combo", and a column in the Excel file) puts it in the separate Combos menu on Billdesk, Waiter Pro, the Menu page and the guest QR page (`inBook`). A search looks through both menus.
+- A combo is a discount already: its bill line carries `noDiscount`, and every sum uses `discountFactor` (billing.ts), so no bill, guest or ID discount touches it. NC (100%) still covers it. `guard_staff_bill_changes` checks the discount the same way in the cloud: change both together.
+- TAB Bistro's combo price = the items' menu prices added up, less 6.5%, to the nearest rupee. If a dish's price changes, change its combos.

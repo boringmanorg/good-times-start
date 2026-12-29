@@ -8,6 +8,7 @@
  * margin above the average margin. Pure; tested.
  */
 import { approvalStatus } from "./purchase-logic";
+import { discountFactor } from "./billing";
 import { parseLineId } from "./menu-logic";
 import type { Material, MenuItem, Order, StockEntry } from "./types";
 
@@ -181,7 +182,6 @@ export function withSales(rows: DishCost[], orders: Order[], menu: MenuItem[]): 
   const menuById = new Map(menu.map((m) => [m.id, m]));
   for (const o of orders) {
     if (o.status !== "settled") continue;
-    const factor = 1 - Math.min(Math.max(o.discountPct ?? 0, 0), 100) / 100;
     for (const l of o.lines) {
       const parsed = parseLineId(l.itemId);
       const itemId = l.menuItemId ?? parsed.menuItemId;
@@ -190,7 +190,7 @@ export function withSales(rows: DishCost[], orders: Order[], menu: MenuItem[]): 
       const key = item?.variants?.length ? `${itemId}:${variantId ?? item.variants[0]!.id}` : itemId;
       const row = byKey.get(key);
       if (!row) continue;
-      const gross = l.price * l.qty * factor;
+      const gross = l.price * l.qty * discountFactor(l, o.discountPct ?? 0);
       const net = o.tax?.inclusive && !o.tax?.exempt && l.gstRate > 0 ? gross / (1 + l.gstRate / 100) : gross;
       row.sold += l.qty;
       row.revenue = r2(row.revenue + net);

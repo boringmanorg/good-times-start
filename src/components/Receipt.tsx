@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { placeName } from "@/lib/table-logic";
 import QRCode from "qrcode";
 import type { Kot, Order } from "@/lib/types";
-import { formatINR, upiLink } from "@/lib/billing";
+import { discountSkipsSome, formatINR, upiLink } from "@/lib/billing";
 import { paymentLine } from "@/lib/payment-logic";
 import { exemptionNote, gstModeOf } from "@/lib/billing-config";
 import { useRestaurantSettings } from "@/lib/use-settings";
@@ -75,7 +75,7 @@ export function Receipt({ order }: { order: Order }) {
       <Rule />
       <div className="space-y-0.5">
         <div className="flex justify-between"><span>{order.tax?.inclusive && !exempt ? "Total (GST included)" : "Subtotal"}</span><span>{formatINR(order.subtotal)}</span></div>
-        {order.discountAmt > 0 ? <div className="flex justify-between"><span>Discount ({order.discountPct}%)</span><span>-{formatINR(order.discountAmt)}</span></div> : null}
+        {order.discountAmt > 0 ? <div className="flex justify-between"><span>Discount ({order.discountPct}%{discountSkipsSome(order) ? ", not on combos" : ""})</span><span>-{formatINR(order.discountAmt)}</span></div> : null}
         {order.tax?.inclusive && !exempt ? <div className="flex justify-between"><span>Taxable value</span><span>{formatINR(taxable)}</span></div> : null}
         {(order.serviceCharge ?? 0) > 0 ? <div className="flex justify-between"><span>Service charge ({order.serviceChargePct}%)</span><span>{formatINR(order.serviceCharge ?? 0)}</span></div> : null}
         {!exempt ? <>

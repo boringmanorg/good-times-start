@@ -47,6 +47,8 @@ export function buildLine(item: MenuItem, orderType: OrderType, variantId?: stri
     veg: variant?.veg ?? item.veg,
     // Liquor under state VAT (Bar / Pub) carries its VAT rate and no GST.
     ...(isVatRate(item.vatRate) ? { gstRate: 0, vatRate: item.vatRate } : { gstRate: item.gstRate }),
+    // A combo is a discount already, so no other discount touches its line.
+    ...(item.combo ? { noDiscount: true } : {}),
     station: item.station,
   };
 }
@@ -109,6 +111,8 @@ export interface MenuDraft {
   recipe: { materialId: string; qty: string }[];
   /** State VAT % for liquor (Bar / Pub); empty means the dish is under GST. */
   vatRate: string;
+  /** In the Combos menu; discounts skip it. */
+  combo: boolean;
   /** Fields the editor doesn't show, kept as they were. */
   description?: string;
   hours?: { from: string; to: string };
@@ -126,6 +130,7 @@ export function draftFromItem(item?: MenuItem): MenuDraft {
     price: item ? String(item.price) : "",
     gstRate: item?.gstRate ?? 0,
     vatRate: isVatRate(item?.vatRate) ? String(item?.vatRate) : "",
+    combo: item?.combo ?? false,
     veg: item?.veg ?? true,
     popular: item?.popular ?? false,
     available: item?.available ?? true,
@@ -202,6 +207,7 @@ export function itemFromDraft(id: string, draft: MenuDraft): { item: MenuItem } 
     // A liquor item under state VAT carries no GST.
     gstRate: vatRate !== null && isVatRate(vatRate) ? 0 : draft.gstRate,
     ...(vatRate !== null && isVatRate(vatRate) ? { vatRate } : {}),
+    ...(draft.combo ? { combo: true } : {}),
     veg: draft.veg,
     popular: draft.popular,
     available: draft.available,
@@ -218,6 +224,10 @@ export function itemFromDraft(id: string, draft: MenuDraft): { item: MenuItem } 
 
 /** Dishes a guest may see: switched on and not kept for the POS. */
 export const guestVisible = (item: Pick<MenuItem, "available" | "posOnly">): boolean => item.available && !item.posOnly;
+
+/** Combos are a menu of their own (owner, 29 Dec 2026): every place that lists dishes shows the two apart. */
+export type MenuBook = "menu" | "combos";
+export const inBook = (item: Pick<MenuItem, "combo">, book: MenuBook): boolean => Boolean(item.combo) === (book === "combos");
 
 /** Sort menu sections: the restaurant's own order first, then any fallback order, then A–Z. */
 export function orderCategories(used: Iterable<string>, preferred: string[] = [], fallback: string[] = []): string[] {

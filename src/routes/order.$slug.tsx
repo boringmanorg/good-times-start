@@ -15,7 +15,7 @@ import { computeTotals, formatINR, upiLink } from "@/lib/billing";
 import { GuestPayment } from "@/components/guest/GuestPayment";
 import { canPayOnRoomBill } from "@/lib/guest-payment-logic";
 import { useOrderingHours } from "@/lib/use-ordering-hours";
-import { needsOptions, orderCategories, outsideHours } from "@/lib/menu-logic";
+import { inBook, needsOptions, orderCategories, outsideHours, type MenuBook } from "@/lib/menu-logic";
 import {
   GUEST_STATUS_LABEL, PUBLIC_ORDER_TYPES, guestMenuItems, addToGuestCart, guestEntry, guestRequired, cleanMapLink, mapPinUrl, pinCoords, publicTypeFrom, withMapPin, orderTypeFor, type PublicOrderType, asMenuItem, guestLineFor, guestOrderPayload, guestSubtotal, pickupChoices, setGuestQty,
   type GuestCartLine, type GuestChannel, type GuestLine, type GuestStatus, type Storefront, guestWaitMessage } from "@/lib/guest-order-logic";
@@ -207,9 +207,14 @@ function Menu({ store, channel, publicType, tableId, tableLabel, source, stay = 
   const stopped = store.paused || !orderingHours.open;
   const navigate = Route.useNavigate();
   const items = useMemo(() => guestMenuItems(store.menu), [store.menu]);
-  const categories = useMemo(() => orderCategories(items.map((i) => i.category), store.categoryOrder), [items, store.categoryOrder]);
-  const [cart, setCart] = useState<GuestCartLine[]>([]);
+  const hasCombos = items.some((i) => i.combo);
+  const [bookPick, setBook] = useState<MenuBook>("menu");
+  const book: MenuBook = hasCombos ? bookPick : "menu";
   const [q, setQ] = useState("");
+  // Combos are their own menu; a search looks through both.
+  const searching = q.trim().length > 0;
+  const categories = useMemo(() => orderCategories(items.filter((i) => searching || inBook(i, book)).map((i) => i.category), store.categoryOrder), [items, store.categoryOrder, book, searching]);
+  const [cart, setCart] = useState<GuestCartLine[]>([]);
   const [diet, setDiet] = useState<GuestDiet>("all");
   const [browse, setBrowse] = useState(false);
   const [restored, setRestored] = useState(false);
@@ -240,6 +245,7 @@ function Menu({ store, channel, publicType, tableId, tableLabel, source, stay = 
   };
   const count = cart.reduce((n, l) => n + l.qty, 0);
   const subtotal = guestSubtotal(cart);
+  const shownActive = categories.includes(active) ? active : categories[0];
   const s = q.trim().toLowerCase();
   const filteredItems = useMemo(() => filterGuestMenu(items, q, diet), [items, q, diet]);
   const visibleIds = new Set(filteredItems.map((i) => i.id));
@@ -256,6 +262,7 @@ function Menu({ store, channel, publicType, tableId, tableLabel, source, stay = 
     const dish = offer.itemId ? items.find((i) => i.id === offer.itemId) : undefined;
     if (!dish) return;
     setQ("");
+    setBook(dish.combo ? "combos" : "menu");
     setActive(dish.category);
     setFlash(dish.id);
     window.setTimeout(() => document.getElementById(`dish-${dish.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
@@ -326,10 +333,16 @@ function Menu({ store, channel, publicType, tableId, tableLabel, source, stay = 
           <Segmented ariaLabel="Dietary preference" value={diet} onChange={setDiet} options={[{ value: "all", label: "All" }, { value: "veg", label: "Veg" }, { value: "nonveg", label: "Non-veg" }]} />
           <Button variant="outline" size="sm" onClick={() => setBrowse(true)}><UtensilsCrossed />Sections</Button>
         </div>
+        {hasCombos ? (
+          <div className="mt-3">
+            <Segmented ariaLabel="Menu or combos" stretch value={book} onChange={(v) => { setBook(v); setQ(""); setActive(""); window.scrollTo({ top: 0 }); }} options={[{ value: "menu", label: "Menu" }, { value: "combos", label: "Combos" }]} />
+            {book === "combos" && !searching ? <p className="mt-2 text-xs text-muted-foreground">Combo prices are final. Other discounts don't apply to combos.</p> : null}
+          </div>
+        ) : null}
         <nav className="no-scrollbar mt-3 flex gap-1 overflow-x-auto border-b border-border" aria-label="Menu sections">
           {categories.map((c) => (
-            <Button key={c} variant="ghost" size="sm" onClick={() => jump(c)} aria-current={active === c && !s ? "true" : undefined}
-              className={`h-10 shrink-0 rounded-none border-b-2 ${active === c && !s ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}>{c}</Button>
+            <Button key={c} variant="ghost" size="sm" onClick={() => jump(c)} aria-current={shownActive === c && !s ? "true" : undefined}
+              className={`h-10 shrink-0 rounded-none border-b-2 ${shownActive === c && !s ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}>{c}</Button>
           ))}
         </nav>
       </div>
@@ -347,7 +360,7 @@ function Menu({ store, channel, publicType, tableId, tableLabel, source, stay = 
 
       <div className="px-4">
         {categories.map((c) => {
-          const dishes = items.filter((i) => i.category === c && visible(i));
+          const dishes = items.filter((i) => i.category === c && visible(i) && (searching || inBook(i, book)));
           if (!dishes.length) return null;
           return (
             <section key={c} ref={(el) => { sections.current[c] = el; }} className="scroll-mt-44 pt-5">

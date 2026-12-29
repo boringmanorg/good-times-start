@@ -16,9 +16,10 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { getDb, markDirty } from "@/lib/db";
 import { isAdmin, useModelProfile, useStaff } from "@/lib/staff";
 import { CATEGORIES } from "@/lib/seed";
+import { Segmented } from "@/components/Segmented";
 import { formatINR } from "@/lib/billing";
 import { newUid } from "@/lib/sync-core";
-import { DEFAULT_STATIONS, GST_RATES, PRICED_ORDER_TYPES, draftFromItem, itemFromDraft, orderCategories, type MenuDraft } from "@/lib/menu-logic";
+import { DEFAULT_STATIONS, GST_RATES, PRICED_ORDER_TYPES, draftFromItem, itemFromDraft, inBook, orderCategories, type MenuBook, type MenuDraft } from "@/lib/menu-logic";
 import { foodCostShare, recipeCost } from "@/lib/stock-logic";
 import { featureOn } from "@/lib/plans";
 import { useEntitlements } from "@/lib/use-entitlements";
@@ -227,9 +228,14 @@ function ItemEditor({ item, stock, categories, stations, materials, recipesOn, o
         <label className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-semibold">
           <Checkbox checked={!draft.posOnly} onCheckedChange={(v) => set("posOnly", v !== true)} />Show on menu and QR
         </label>
+        <label className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-semibold">
+          <Checkbox checked={draft.combo} onCheckedChange={(v) => set("combo", v === true)} />Combo
+        </label>
       </div>
 
       {draft.posOnly ? <p className="text-xs text-muted-foreground">Only Billdesk and admin can pick this dish. It stays off the QR menu, online ordering and Waiter Pro.</p> : null}
+
+      {draft.combo ? <p className="text-xs text-muted-foreground">Listed in the separate Combos menu. Its price is final: no other discount applies to it.</p> : null}
 
       <OptionRows label="Portions" hint="Like Half and Full. The cashier picks one; each has its own price." rows={draft.variants} onChange={(rows) => set("variants", rows)} pricePlaceholder="₹" />
       <OptionRows label="Add-ons" hint="Extras the cashier can tick, like Extra cheese. Price can be 0." rows={draft.addons} onChange={(rows) => set("addons", rows)} pricePlaceholder="₹ extra" />
@@ -297,9 +303,12 @@ function MenuPage() {
   const endSelect = () => { setSelecting(false); setPicked(new Set()); setBulkOpen(false); };
 
   const settings = useRestaurantSettings();
+  const hasCombos = menu.some((m) => m.combo);
+  const [bookPick, setBook] = useState<MenuBook>("menu");
+  const book: MenuBook = hasCombos ? bookPick : "menu";
   const categories = useMemo(() => orderCategories(menu.map((m) => m.category), settings.categoryOrder, CATEGORIES), [menu, settings.categoryOrder]);
   const stations = useMemo(() => [...new Set([...DEFAULT_STATIONS, ...menu.map((m) => m.station)])], [menu]);
-  const shown = q.trim() ? menu.filter((m) => m.name.toLowerCase().includes(q.trim().toLowerCase())) : menu;
+  const shown = q.trim() ? menu.filter((m) => m.name.toLowerCase().includes(q.trim().toLowerCase())) : menu.filter((m) => inBook(m, book));
   const stockFor = (id: string) => inventory.find((i) => i.menuItemId === id);
 
   const showToGuests = async (id: string, show: boolean) => {
@@ -334,6 +343,7 @@ function MenuPage() {
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a dish" className="w-full rounded-lg border border-input bg-card py-2.5 pl-9 pr-3 text-sm" />
         </div>
+        {hasCombos ? <Segmented className="mb-5" ariaLabel="Menu or combos" value={book} onChange={(v) => { setBook(v); setQ(""); }} options={[{ value: "menu", label: "Menu" }, { value: "combos", label: "Combos" }]} /> : null}
 
         {selecting ? (
           <div className="sticky top-0 z-10 mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-primary/40 bg-card p-3 shadow-sm">
@@ -372,6 +382,7 @@ function MenuPage() {
                         <div className={`line-clamp-2 break-words text-sm font-semibold ${m.available ? "" : "text-muted-foreground line-through"}`}>{m.name}{m.posOnly && (!canEdit || selecting) ? <span className="ml-2 inline-block whitespace-nowrap rounded bg-secondary px-1.5 py-0.5 text-xs font-semibold text-muted-foreground">POS only</span> : null}</div>
                         <div className="truncate text-xs text-muted-foreground">
                           {m.station}, {typeof m.vatRate === "number" ? `VAT ${m.vatRate}%` : `GST ${m.gstRate}%`}
+                          {m.combo ? ", no other discounts" : ""}
                           {m.variants?.length ? `, ${m.variants.map((v) => v.name).join(" / ")}` : ""}
                           {m.addons?.length ? `, ${m.addons.length} add-on${m.addons.length === 1 ? "" : "s"}` : ""}
                           {(() => {

@@ -46,6 +46,8 @@ export interface MenuItem {
   hours?: { from: string; to: string };
   /** Liquor priced under state VAT (Bar / Pub model): this rate replaces GST on the dish. */
   vatRate?: number;
+  /** A combo: listed in the separate Combos menu, and its price is final, so bill and guest discounts skip it (100% NC still covers it). */
+  combo?: boolean;
 }
 
 export interface CartLine {
@@ -62,6 +64,8 @@ export interface CartLine {
   gstRate: number;
   /** Set on liquor billed under state VAT; the line then carries no GST. */
   vatRate?: number;
+  /** Bill discounts skip this line (a combo or group price). */
+  noDiscount?: boolean;
   station: string;
   note?: string;
 }

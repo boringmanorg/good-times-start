@@ -20,10 +20,11 @@ import { VegMark } from "@/components/VegMark";
 import { BillSlipPreview } from "@/components/Slip";
 import { getDb, markDirty } from "@/lib/db";
 import { CATEGORIES } from "@/lib/seed";
-import { formatINR } from "@/lib/billing";
+import { Segmented } from "@/components/Segmented";
+import { discountSkipsSome, formatINR } from "@/lib/billing";
 import { kotsForOrder, useCart } from "@/lib/cart-store";
 import type { Kot, MenuItem, Order, OrderType, PaymentMode } from "@/lib/types";
-import { buildLine, needsOptions, orderCategories, outsideHours, priceFor, stockLeft } from "@/lib/menu-logic";
+import { buildLine, inBook, needsOptions, orderCategories, outsideHours, priceFor, stockLeft, type MenuBook } from "@/lib/menu-logic";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -119,8 +120,11 @@ function PosPage() {
 
   // Sample categories keep their usual order; any others follow alphabetically.
   const categoryOrder = useRestaurantSettings().categoryOrder;
-  const categories = useMemo(() => orderCategories(menu.filter((i) => i.available).map((i) => i.category), categoryOrder, CATEGORIES), [menu, categoryOrder]);
-  const hasPopular = menu.some((i) => i.popular && i.available);
+  const hasCombos = menu.some((i) => i.combo && i.available);
+  const [bookPick, setBook] = useState<MenuBook>("menu");
+  const book: MenuBook = hasCombos ? bookPick : "menu";
+  const categories = useMemo(() => orderCategories(menu.filter((i) => i.available && inBook(i, book)).map((i) => i.category), categoryOrder, CATEGORIES), [menu, categoryOrder, book]);
+  const hasPopular = menu.some((i) => i.popular && i.available && inBook(i, book));
   const rail = useMemo(() => (hasPopular ? ["Popular", ...categories] : categories), [hasPopular, categories]);
   useEffect(() => {
     if (rail.length && !rail.includes(cat)) setCat(rail[0] ?? "Popular");
@@ -131,9 +135,9 @@ function PosPage() {
     return menu.filter((i) => {
       if (!i.available) return false;
       if (s) return i.name.toLowerCase().includes(s) || shortCode(i.name).toLowerCase() === s;
-      return cat === "Popular" ? i.popular : i.category === cat;
+      return inBook(i, book) && (cat === "Popular" ? i.popular : i.category === cat);
     });
-  }, [menu, q, cat]);
+  }, [menu, q, cat, book]);
 
   const inventory = useLiveQuery(() => getDb().inventory.toArray(), [], []);
   const [choosing, setChoosing] = useState<MenuItem | null>(null);
@@ -368,7 +372,7 @@ function PosPage() {
                       <div className="flex items-center gap-2">
                         <button type="button" aria-label={`Remove one ${l.name}`} onClick={() => cart.setQty(l.itemId, l.qty - 1)} className="grid size-6 shrink-0 place-items-center rounded-md bg-destructive/10 text-destructive">{pending === 1 && l.qty === 1 ? <Trash2 className="size-3" /> : <Minus className="size-3" />}</button>
                         <VegMark veg={l.veg} />
-                        <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{l.name}</span>
+                        <span className="min-w-0 flex-1 line-clamp-2 break-words text-[13px] leading-snug font-medium">{l.name}</span>
                         <span className="w-6 text-center text-sm font-semibold tabular-nums">{pending}</span>
                         <button type="button" aria-label={`Add one ${l.name}`} onClick={() => cart.setQty(l.itemId, l.qty + 1)} className="grid size-6 shrink-0 place-items-center rounded-md bg-secondary"><Plus className="size-3" /></button>
                         <span className="w-14 text-right text-[13px] font-semibold tabular-nums">{formatINR(l.price * pending, 0)}</span>
@@ -425,7 +429,7 @@ function PosPage() {
         </dl>
         {hasDiscountOrCharge ? (
           <p className="mt-1.5 text-center text-[11px] text-muted-foreground">
-            {cart.totals.discountAmt > 0 ? `Discount ${cart.discountPct}% −${formatINR(cart.totals.discountAmt)}` : ""}
+            {cart.totals.discountAmt > 0 ? `Discount ${cart.discountPct}% −${formatINR(cart.totals.discountAmt)}${discountSkipsSome(cart) ? " (not on combos)" : ""}` : cart.discountPct > 0 && discountSkipsSome(cart) ? "Discounts don't apply to combos" : ""}
             {cart.totals.discountAmt > 0 && cart.totals.serviceCharge > 0 ? " · " : ""}
             {cart.totals.serviceCharge > 0 ? `Service charge ${formatINR(cart.totals.serviceCharge)}` : ""}
           </p>
@@ -524,6 +528,7 @@ function PosPage() {
                   onKeyDown={(e) => { if (e.key === "Enter" && items.length === 1 && items[0]) { pick(items[0]); setQ(""); } if (e.key === "Escape") setQ(""); }}
                   className="w-full rounded-[10px] border-0 bg-secondary py-2.5 pl-9 pr-3 text-sm outline-none placeholder:text-muted-foreground" />
               </div>
+              {hasCombos ? <Segmented ariaLabel="Menu or combos" value={book} onChange={(v) => { setBook(v); setQ(""); }} options={[{ value: "menu", label: "Menu" }, { value: "combos", label: "Combos" }]} /> : null}
               <div className="no-scrollbar flex gap-1.5 overflow-x-auto lg:hidden">
                 {rail.map((c) => (
                   <button key={c} onClick={() => { setCat(c); setQ(""); }}

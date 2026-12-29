@@ -24,8 +24,9 @@ import { getDb, markDirty } from "@/lib/db";
 import { safeToSignOut } from "@/lib/unsent";
 import { placeName } from "@/lib/table-logic";
 import { SyncChip } from "@/components/AppShell";
+import { Segmented } from "@/components/Segmented";
 import { formatINR } from "@/lib/billing";
-import { guestVisible, needsOptions, orderCategories, outsideHours, priceFor, stockLeft } from "@/lib/menu-logic";
+import { guestVisible, inBook, needsOptions, orderCategories, outsideHours, priceFor, stockLeft, type MenuBook } from "@/lib/menu-logic";
 import { useRestaurantSettings } from "@/lib/use-settings";
 import type { MenuItem, RestaurantTable } from "@/lib/types";
 import { ConfirmButton } from "@/components/ConfirmButton";
@@ -173,11 +174,14 @@ function OrderPad({ tableId, onBack }: { tableId: string; onBack: () => void }) 
   // Phones show one pane at a time; tablets show both side by side.
   const [pane, setPane] = useState<"menu" | "order">("menu");
 
-  const categories = useMemo(() => orderCategories(menu.filter(guestVisible).map((m) => m.category), settings.categoryOrder), [menu, settings.categoryOrder]);
+  const hasCombos = menu.some((m) => m.combo && guestVisible(m));
+  const [bookPick, setBook] = useState<MenuBook>("menu");
+  const book: MenuBook = hasCombos ? bookPick : "menu";
+  const categories = useMemo(() => orderCategories(menu.filter((m) => guestVisible(m) && inBook(m, book)).map((m) => m.category), settings.categoryOrder), [menu, settings.categoryOrder, book]);
   const activeCat = cat || categories[0] || "";
   const term = q.trim().toLowerCase();
   // Dishes unticked from "Show on menu and QR" are for Billdesk and admin only (owner, 29 Dec 2026).
-  const items = menu.filter((m) => guestVisible(m) && (term ? m.name.toLowerCase().includes(term) : m.category === activeCat));
+  const items = menu.filter((m) => guestVisible(m) && (term ? m.name.toLowerCase().includes(term) : inBook(m, book) && m.category === activeCat));
   // Use persisted KOT rows as the source of truth; the order snapshot can lag after printing.
   const pendingById = new Map(cart.pendingKitchenLines.map((line) => [line.itemId, line.qty]));
   const unsent = cart.pendingKitchenLines.reduce((s, l) => s + l.qty, 0);
@@ -259,6 +263,7 @@ function OrderPad({ tableId, onBack }: { tableId: string; onBack: () => void }) 
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a dish" className="w-full rounded-xl border border-input bg-card py-3 pl-9 pr-3 text-base" />
           </div>
+          {hasCombos ? <Segmented ariaLabel="Menu or combos" value={book} onChange={(v) => { setBook(v); setQ(""); }} options={[{ value: "menu", label: "Menu" }, { value: "combos", label: "Combos" }]} /> : null}
           {!term ? (
             <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
               {categories.map((c) => (

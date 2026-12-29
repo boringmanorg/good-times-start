@@ -5,6 +5,25 @@ const line = (price: number, qty: number, gstRate: number) => ({
   itemId: "x", name: "x", price, qty, veg: true, gstRate, station: "s",
 });
 
+describe("combos carry no other discount", () => {
+  const dish = { itemId: "d", name: "Dish", price: 100, qty: 1, veg: true, gstRate: 0, station: "K" };
+  const combo = { ...dish, itemId: "c", name: "Combo", price: 374, qty: 2, noDiscount: true };
+  it("takes a discount off the other dishes only", () => {
+    const t = computeTotals([dish, combo], 15);
+    expect([t.subtotal, t.discountAmt, t.total]).toEqual([848, 15, 833]);
+  });
+  it("gives nothing off a bill of combos, and NC still covers everything", () => {
+    expect(computeTotals([combo], 10).discountAmt).toBe(0);
+    expect(computeTotals([combo], 10).total).toBe(748);
+    expect(computeTotals([dish, combo], 100).total).toBe(0);
+  });
+  it("keeps tax right when only part of the bill is discounted", () => {
+    const t = computeTotals([{ ...dish, gstRate: 5 }, { ...combo, gstRate: 5 }], 10, 0, { roundToRupee: false });
+    expect(t.taxable).toBe(838);
+    expect(t.cgst + t.sgst).toBeCloseTo(41.9, 2);
+  });
+});
+
 describe("billing", () => {
   it("formats rupees in Indian grouping", () => {
     expect(formatINR(123456)).toBe("₹1,23,456.00");

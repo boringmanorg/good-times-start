@@ -1,4 +1,5 @@
 import type { MenuItem, Order, PaymentMode } from "./types";
+import { discountFactor } from "./billing";
 import { businessDayKey, businessDayStart, businessMonthStart, nextBusinessDay } from "./business-day";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -103,11 +104,10 @@ export interface GstRow { rate: number; taxable: number; cgst: number; sgst: num
 export function orderRateBuckets(o: Order): Map<number, number> {
   const out = new Map<number, number>();
   if (o.status !== "settled" || o.tax?.exempt) return out;
-  const factor = 1 - Math.min(Math.max(o.discountPct, 0), 100) / 100;
   let food = 0;
   let liquor = 0;
   for (const l of o.lines) {
-    const gross = l.price * l.qty * factor;
+    const gross = l.price * l.qty * discountFactor(l, o.discountPct);
     // Liquor under state VAT is not a GST supply: it stays out of every GST row.
     if (typeof l.vatRate === "number") { liquor += o.tax?.inclusive ? gross / (1 + l.vatRate / 100) : gross; continue; }
     const value = o.tax?.inclusive ? gross / (1 + l.gstRate / 100) : gross;
@@ -166,11 +166,10 @@ export function itemSales(orders: Order[], menu: MenuItem[]): ItemRow[] {
   const categoryOf = new Map(menu.map((m) => [m.id, m.category]));
   const rows = new Map<string, ItemRow>();
   for (const o of orders.filter((x) => x.status === "settled")) {
-    const factor = 1 - Math.min(Math.max(o.discountPct, 0), 100) / 100;
     for (const l of o.lines) {
       const row = rows.get(l.name) ?? { name: l.name, category: categoryOf.get(l.menuItemId ?? l.itemId) ?? "Other", qty: 0, amount: 0 };
       row.qty += l.qty;
-      row.amount = r2(row.amount + l.price * l.qty * factor);
+      row.amount = r2(row.amount + l.price * l.qty * discountFactor(l, o.discountPct));
       rows.set(l.name, row);
     }
   }

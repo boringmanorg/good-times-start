@@ -7,6 +7,7 @@
  */
 import { gstModeOf, exemptionNote } from "./billing-config";
 import type { Kot, Order, RestaurantSettings } from "./types";
+import { discountSkipsSome } from "./billing";
 import { paymentLine } from "./payment-logic";
 
 export type Paper = 58 | 80;
@@ -156,7 +157,7 @@ export function billSlip(order: Order, settings: RestaurantSettings, layout: Pap
   L.push(rule(cols));
   L.push(pair("Total qty", qtyText(count), cols));
   L.push(pair(order.tax?.inclusive && !exempt ? "Item total (GST incl.)" : "Item subtotal", money(order.subtotal), cols));
-  if (order.discountAmt > 0) L.push(pair(`Discount ${order.discountPct}%`, `-${money(order.discountAmt)}`, cols));
+  if (order.discountAmt > 0) L.push(pair(discountSkipsSome(order) ? `Disc. ${order.discountPct}% (not combos)` : `Discount ${order.discountPct}%`, `-${money(order.discountAmt)}`, cols));
   if ((order.serviceCharge ?? 0) > 0) L.push(pair(`Service charge ${order.serviceChargePct}%`, money(order.serviceCharge ?? 0), cols));
   if (!exempt && (order.cgst > 0 || order.sgst > 0)) {
     const rates = [...new Set(order.lines.filter((l) => typeof l.vatRate !== "number").map((l) => l.gstRate))];
