@@ -1001,3 +1001,7 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 - No total, chart, tile, sheet or website claim splits money into cash, UPI, card or bank: it was too hard to reconcile. `moneyTotals` (ledger-logic.ts) gives Money in, Money out and Left over; Today live, Dashboard, Summary, Purchase Spend, Loss watch and the Excel/PDF downloads show overall amounts only. Don't bring back drawer counting (`expectedCash`) or per-mode tables.
 - How a single bill, purchase, expense or vendor payment was paid is still recorded and shown on that entry (Sales Summary "Payment mode", with the parts of a split bill; Orders filter; Day book "Paid by"). Cashiers still pick Cash, UPI and so on when settling.
 - Pay later is not a payment mode total: what is owed (customers and vendors) stays separate everywhere.
+
+## Menu sections and combos (owner, 29 Dec 2026)
+- The counter and Waiter Pro list only sections that have a dish switched on; the Menu page still lists all, so a switched-off dish can be brought back.
+- Combos are ordinary dishes and carry the 10% / 15% dine-in discount like everything else; their prices are set so they still make money after 15%. There is no "skip discount" flag.

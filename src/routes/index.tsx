@@ -119,7 +119,7 @@ function PosPage() {
 
   // Sample categories keep their usual order; any others follow alphabetically.
   const categoryOrder = useRestaurantSettings().categoryOrder;
-  const categories = useMemo(() => orderCategories(menu.map((i) => i.category), categoryOrder, CATEGORIES), [menu, categoryOrder]);
+  const categories = useMemo(() => orderCategories(menu.filter((i) => i.available).map((i) => i.category), categoryOrder, CATEGORIES), [menu, categoryOrder]);
   const hasPopular = menu.some((i) => i.popular && i.available);
   const rail = useMemo(() => (hasPopular ? ["Popular", ...categories] : categories), [hasPopular, categories]);
   useEffect(() => {

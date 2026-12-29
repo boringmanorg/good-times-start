@@ -173,7 +173,7 @@ function OrderPad({ tableId, onBack }: { tableId: string; onBack: () => void }) 
   // Phones show one pane at a time; tablets show both side by side.
   const [pane, setPane] = useState<"menu" | "order">("menu");
 
-  const categories = useMemo(() => orderCategories(menu.map((m) => m.category), settings.categoryOrder), [menu, settings.categoryOrder]);
+  const categories = useMemo(() => orderCategories(menu.filter((m) => m.available).map((m) => m.category), settings.categoryOrder), [menu, settings.categoryOrder]);
   const activeCat = cat || categories[0] || "";
   const term = q.trim().toLowerCase();
   const items = menu.filter((m) => m.available && (term ? m.name.toLowerCase().includes(term) : m.category === activeCat));
