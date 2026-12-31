@@ -53,6 +53,33 @@ export function purchaseCredit(p: StockEntry): number {
   return r2((p.payments ?? []).filter((x) => x.mode === "credit").reduce((n, x) => n + x.amount, 0));
 }
 
+/** What vendor payments (not voided) are set against one bill. */
+export function recordedAgainst(purchaseId: string, ledger: LedgerEntry[]): number {
+  return r2(ledger.filter((l) => l.type === "vendor_payment" && isLive(l)).flatMap((l) => l.allocations ?? []).filter((a) => a.purchaseId === purchaseId).reduce((n, a) => n + a.amount, 0));
+}
+
+/**
+ * How much of each vendor payment is money of its own. When a bill was paid here AND also changed from
+ * Pay later to Cash/UPI, the bill already carries that money, so the payment must not count again
+ * (Fiamis ₹1,140, 20 Dec 2026). New double entries are refused in updatePurchase.
+ */
+export function countedPayments(entries: StockEntry[], ledger: LedgerEntry[]): Map<string, number> {
+  const credit = new Map(entries.filter((e) => e.type === "purchase" && approvalStatus(e) === "approved").map((e) => [e.id, purchaseCredit(e)]));
+  const out = new Map<string, number>();
+  for (const l of ledger.filter((x) => x.type === "vendor_payment" && isLive(x)).sort((a, b) => a.recordedAt - b.recordedAt)) {
+    let amount = l.amount;
+    for (const a of l.allocations ?? []) {
+      const left = credit.get(a.purchaseId);
+      if (left === undefined) continue; // the bill isn't on this device or was deleted: the money still moved
+      const take = Math.min(left, a.amount);
+      credit.set(a.purchaseId, r2(left - take));
+      amount -= a.amount - take;
+    }
+    out.set(l.id, r2(Math.max(0, amount)));
+  }
+  return out;
+}
+
 export interface OwedBill { purchase: StockEntry; credit: number; returned: number; paid: number; owed: number }
 
 /**
@@ -200,9 +227,10 @@ export function moneyTotals(orders: Order[], entries: StockEntry[], ledger: Ledg
     if (e.type !== "purchase" || approvalStatus(e) !== "approved" || !inRange(entryDayAt(e.at), from, to)) continue;
     for (const p of e.payments ?? []) if (p.mode !== "credit") moneyOut += p.amount;
   }
+  const counted = countedPayments(entries, ledger);
   for (const l of ledger) {
     if (!isLive(l) || !inRange(l.at, from, to)) continue;
-    if (l.type === "income") moneyIn += l.amount; else moneyOut += l.amount;
+    if (l.type === "income") moneyIn += l.amount; else moneyOut += counted.get(l.id) ?? l.amount;
   }
   return { moneyIn: r2(moneyIn), moneyOut: r2(moneyOut), net: r2(moneyIn - moneyOut) };
 }
@@ -231,12 +259,14 @@ export function dayBook(orders: Order[], entries: StockEntry[], ledger: LedgerEn
       out.push({ id: `r:${e.id}`, at: clock ?? e.at, ...(clock === null ? { dateOnly: true } : {}), kind: "return", title: `Return to ${name} · ₹${Math.abs(entryAmount(e)).toLocaleString("en-IN")} off the bill`, mode: "—", moneyIn: 0, moneyOut: 0 });
     }
   }
+  const counted = countedPayments(entries, ledger);
   for (const l of ledger) {
     if (!inRange(l.at, from, to)) continue;
+    const out1 = counted.get(l.id) ?? l.amount;
     const title = l.type === "vendor_payment" ? `Paid ${supplierName(l.supplierId) || l.supplierName || "vendor"}` : l.type === "expense" ? categoryLabel(l.category) : categoryLabel(l.category);
     const clock = purchaseTime({ at: l.at, recordedAt: l.recordedAt });
-    out.push({ id: `l:${l.id}`, at: clock ?? l.at, ...(clock === null ? { dateOnly: true } : {}), kind: l.type, title: `${title}${l.note ? ` · ${l.note}` : ""}`, mode: modeLabel(l.mode),
-      moneyIn: l.type === "income" ? l.amount : 0, moneyOut: l.type === "income" ? 0 : l.amount, ...(l.void ? { voided: true } : {}) });
+    out.push({ id: `l:${l.id}`, at: clock ?? l.at, ...(clock === null ? { dateOnly: true } : {}), kind: l.type, title: `${title}${l.note ? ` · ${l.note}` : ""}${out1 < l.amount ? ` · ₹${l.amount.toLocaleString("en-IN")} already on the bill` : ""}`, mode: modeLabel(l.mode),
+      moneyIn: l.type === "income" ? l.amount : 0, moneyOut: l.type === "income" ? 0 : out1, ...(l.void ? { voided: true } : {}) });
   }
   return out.sort((a, b) => b.at - a.at);
 }

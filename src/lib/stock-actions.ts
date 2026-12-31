@@ -1,6 +1,8 @@
 import { duplicateInvoice } from "./purchase-logic";
 import { applyEntryToLevels, getDb, markDirty } from "./db";
 import { validatePurchaseReturn } from "./purchase-logic";
+import { countProblem } from "./stock-count-logic";
+import { purchaseCredit, recordedAgainst } from "./ledger-logic";
 import { itemsTotal, purchasePayProblem, type PurchasePayment } from "./purchase-pay-logic";
 import { newUid } from "./sync-core";
 import type { CartLine, Material, StockEntry, Supplier } from "./types";
@@ -120,7 +122,7 @@ async function assertEditablePurchase(id: string): Promise<StockEntry> {
 export async function updatePurchase(id: string, change: Pick<StockEntry, "items"> & { at?: number; supplierId?: string; supplierName?: string; reference?: string; payments?: PurchasePayment[]; roundOff?: number }): Promise<StockEntry> {
   const db = getDb();
   let saved!: StockEntry;
-  await db.transaction("rw", db.stockEntries, db.materialLevels, db.materials, async () => {
+  await db.transaction("rw", db.stockEntries, db.materialLevels, db.materials, db.ledger, async () => {
     const prior = await assertEditablePurchase(id);
     const items = change.items.filter((i) => i.qty !== 0);
     if (!items.length || items.some((i) => !Number.isFinite(i.qty) || i.qty <= 0 || !Number.isFinite(i.unitCost) || (i.unitCost ?? -1) < 0)) throw new Error("Each purchase item needs a positive quantity and a valid unit price.");
@@ -141,6 +143,10 @@ export async function updatePurchase(id: string, change: Pick<StockEntry, "items
       ...(payments ? { payments, ...(roundOff ? { roundOff } : {}) } : {}),
       items: items.map((i) => { const m = materials.get(i.materialId); const old = prior.items.find((p) => p.materialId === i.materialId);
         return { ...i, ...(m ? { name: m.name, unit: m.unit } : old?.name ? { name: old.name, unit: old.unit } : {}) } as StockEntry["items"][number]; }) };
+    // Paid once, recorded once (31 Dec 2026): a bill whose payment is already recorded can't also be switched
+    // from Pay later to Cash/UPI, or the same money counts twice in Accounts.
+    const already = recordedAgainst(id, await db.ledger.where("type").equals("vendor_payment").toArray());
+    if (purchaseCredit(saved) < already && purchaseCredit(saved) < purchaseCredit(prior)) throw new Error(`₹${already.toLocaleString("en-IN")} is already recorded as paid on this bill. Leave it as Pay later: it already shows as paid. To pay it another way, void that payment first.`);
     await applyEntryToLevels(db, id, saved);
     await db.stockEntries.put(saved);
   });
@@ -150,8 +156,9 @@ export async function updatePurchase(id: string, change: Pick<StockEntry, "items
 
 export async function deletePurchase(id: string): Promise<void> {
   const db = getDb();
-  await db.transaction("rw", db.stockEntries, db.materialLevels, async () => {
+  await db.transaction("rw", db.stockEntries, db.materialLevels, db.ledger, async () => {
     await assertEditablePurchase(id);
+    if (recordedAgainst(id, await db.ledger.where("type").equals("vendor_payment").toArray()) > 0) throw new Error("A payment is recorded on this bill. Void the payment first, then delete the bill.");
     await applyEntryToLevels(db, id, null);
     await db.stockEntries.delete(id);
   });
@@ -174,4 +181,43 @@ export async function decidePurchase(id: string, decision: "approved" | "rejecte
   });
   await markDirty(["stock_entry", id]);
   return saved;
+}
+
+/** Copies each item's name and unit, so a count still reads right after an item is renamed or deleted. */
+async function countLines(items: { materialId: string; qty: number }[], old: StockEntry["items"] = []): Promise<StockEntry["items"]> {
+  const problem = countProblem(items);
+  if (problem) throw new Error(problem);
+  const materials = new Map((await getDb().materials.toArray()).map((m) => [m.id, m]));
+  return items.map((i) => {
+    const m = materials.get(i.materialId) ?? old.find((o) => o.materialId === i.materialId);
+    return { materialId: i.materialId, qty: Math.round(i.qty * 1000) / 1000, ...(m?.name ? { name: m.name } : {}), ...(m?.unit ? { unit: m.unit } : {}) };
+  });
+}
+
+/** Save what was found on the shelf. Items left blank are simply not in the count; 0 means none left. */
+export async function recordStockCount(items: { materialId: string; qty: number }[], by?: string): Promise<StockEntry> {
+  const now = Date.now();
+  const saved: StockEntry = { id: newUid(), type: "count", at: now, recordedAt: now, items: await countLines(items), ...(by ? { by } : {}) };
+  await getDb().stockEntries.add(saved);
+  await markDirty(["stock_entry", saved.id]);
+  return saved;
+}
+
+async function savedCount(id: string): Promise<StockEntry> {
+  const prior = await getDb().stockEntries.get(id);
+  if (!prior || prior.type !== "count") throw new Error("This stock count no longer exists.");
+  return prior;
+}
+
+/** Owners/managers correct a count. Its date and who counted stay as they were. */
+export async function updateStockCount(id: string, items: { materialId: string; qty: number }[]): Promise<void> {
+  const prior = await savedCount(id);
+  await getDb().stockEntries.put({ ...prior, items: await countLines(items, prior.items) });
+  await markDirty(["stock_entry", id]);
+}
+
+export async function deleteStockCount(id: string): Promise<void> {
+  await savedCount(id);
+  await getDb().stockEntries.delete(id);
+  await markDirty(["stock_entry", id]);
 }

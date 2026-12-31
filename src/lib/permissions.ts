@@ -33,7 +33,7 @@ const FLOOR: Role[] = ["owner", "manager", "cashier", "captain"];
 const COUNTER: Role[] = ["owner", "manager", "cashier"];
 
 const RULES: Record<Action, Role[]> = {
-  "menu.edit": ADMIN, "menu.import": ADMIN, "tables.edit": ADMIN, "stock.setup": ADMIN, "stock.purchase": ADMIN, "stock.count": ADMIN, "stock.request": ["owner", "manager", "cashier"],
+  "menu.edit": ADMIN, "menu.import": ADMIN, "tables.edit": ADMIN, "stock.setup": ADMIN, "stock.purchase": ADMIN, "stock.count": COUNTER, "stock.request": ["owner", "manager", "cashier"],
   "bill.void": ADMIN, "bill.cancel": ADMIN, "bill.bigDiscount": ADMIN, "guests.points": ADMIN, "guests.export": ADMIN,
   "settings.restaurant": ADMIN, "settings.billing": ADMIN, "settings.ordering": ADMIN, "settings.series": ADMIN, "staff.manage": ADMIN, "device.reset": OWNER,
   "reports.view": ADMIN, "reports.export": ADMIN, "dashboard.view": ADMIN, "costing.view": ADMIN, "outlets.manage": OWNER, "marketing.manage": ADMIN,

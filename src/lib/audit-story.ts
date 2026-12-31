@@ -149,7 +149,13 @@ function purchaseStory(e: AuditEntry): Story {
 
 const dateText = (v: unknown) => (Number.isFinite(Number(v)) ? new Date(Number(v)).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—");
 
+function countStory(e: AuditEntry): Story {
+  const n = Array.isArray(created(e)["items"]) ? (created(e)["items"] as D[]).length : 0;
+  return { title: `Stock counted · ${n} ${n === 1 ? "item" : "items"}`, details: [], tone: "add", routine: false };
+}
+
 function generic(e: AuditEntry): Story {
+  if (e.kind === "stock_entry" && e.action === "created" && s(created(e)["type"]) === "count") return countStory(e);
   const what = kindLabel(e.kind);
   if (e.kind === "stock_entry" && e.action === "created" && ["purchase", "return"].includes(s(created(e)["type"]))) return purchaseStory(e);
   const name = e.label && !UID.test(e.label) ? `: ${e.label}` : "";

@@ -108,3 +108,28 @@ describe("an admin corrects a saved purchase's date", () => {
     await expect(actions.updatePurchase(p.id, { at: p.at - 86400000, items })).rejects.toThrow(/supplier returns/);
   });
 });
+describe("stock counts and paid bills", () => {
+  it("saves zero as a count, corrects and deletes it, and never moves stock levels", async () => {
+    await actions.saveMaterial({ id: "rice", name: "Rice", unit: "kg", costPerUnit: 80, lowStockLevel: 0 });
+    const c = await actions.recordStockCount([{ materialId: "rice", qty: 0 }], "Billdesk");
+    expect(c.items).toEqual([{ materialId: "rice", qty: 0, name: "Rice", unit: "kg" }]);
+    await actions.updateStockCount(c.id, [{ materialId: "rice", qty: 2.5 }]);
+    expect(await db.getDb().stockEntries.get(c.id)).toMatchObject({ at: c.at, by: "Billdesk", items: [{ qty: 2.5 }] });
+    await db.applyEntryToLevels(db.getDb(), "other", c);
+    expect(await db.getDb().materialLevels.count()).toBe(0);
+    await actions.deleteStockCount(c.id);
+    expect(await db.getDb().stockEntries.get(c.id)).toBeUndefined();
+    await expect(actions.recordStockCount([])).rejects.toThrow(/at least one/);
+  });
+  it("refuses to switch a paid Pay later bill to UPI or delete it, until the payment is voided", async () => {
+    const ledger = await import("@/lib/ledger-actions");
+    const items = [{ materialId: "w", qty: 1, unitCost: 1140 }];
+    const p = await actions.recordStockEntry({ type: "purchase", items, payments: [{ mode: "credit", amount: 1140 }] });
+    const pay = await ledger.recordLedgerEntry({ type: "vendor_payment", at: Date.now(), by: "Admin", amount: 1140, mode: "upi", supplierId: "s", allocations: [{ purchaseId: p.id, amount: 1140 }] });
+    await expect(actions.updatePurchase(p.id, { items, payments: [{ mode: "upi", amount: 1140 }] })).rejects.toThrow(/already recorded as paid/);
+    await actions.updatePurchase(p.id, { items, reference: "77", payments: [{ mode: "credit", amount: 1140 }] });
+    await expect(actions.deletePurchase(p.id)).rejects.toThrow(/Void the payment/);
+    await ledger.voidLedgerEntry(pay.id, "Admin", "wrong entry");
+    await actions.updatePurchase(p.id, { items, payments: [{ mode: "upi", amount: 1140 }] });
+  });
+});

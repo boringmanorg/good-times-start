@@ -1,4 +1,5 @@
-import { PayablesPanel } from "@/components/PayablesPanel";
+import { BillPayments } from "@/components/PayablesPanel";
+import { StockCountPanel } from "@/components/StockCountPanel";
 import { creditState, owedBills, vendorPayables } from "@/lib/ledger-logic";
 import { featureOn } from "@/lib/plans";
 import { useEntitlements } from "@/lib/use-entitlements";
@@ -6,7 +7,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { toast } from "sonner";
-import { Check, ChevronRight, Clock, Download, Pencil, Plus, Search, Trash2, Undo2, X } from "lucide-react";
+import { Check, Clock, Download, Pencil, Plus, Search, Store, Trash2, Undo2, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -18,6 +19,7 @@ import { newUid } from "@/lib/sync-core";
 import { STOCK_UNITS, formatQty, purchaseTotal } from "@/lib/stock-logic";
 import { decidePurchase, deleteMaterial, deletePurchase, deleteSupplier, recordStockEntry, updatePurchase, saveMaterial, saveSupplier, updateMaterial } from "@/lib/stock-actions";
 import { approvalStatus, billMatches, billsByDay, canRequestReturn, canReturnPurchase, correctedPurchaseAt, entriesBetween, itemPurchaseLines, itemTotals, purchaseReturnDeadline, purchaseTime, remainingPurchaseQty, spendSummary, supplierHistories } from "@/lib/purchase-logic";
+import { countReport, stockCounts } from "@/lib/stock-count-logic";
 import { gstinError } from "@/lib/validation";
 import { downloadXlsx } from "@/lib/xlsx";
 import { dayKey } from "@/lib/report-logic";
@@ -46,7 +48,7 @@ export const Route = createFileRoute("/stock/{-$sub}")({
 });
 
 const inputClass = "mt-1 w-full rounded-lg border border-input bg-card px-3 py-2.5 text-sm";
-type Tab = "spend" | "items" | "purchases" | "payables" | "suppliers";
+type Tab = "spend" | "items" | "purchases" | "count";
 /** The purchase's time for exports, or blank when only its date is known. */
 const purchaseClock = (e: StockEntry) => { const t = purchaseTime(e); return t === null ? "" : new Date(t).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }); };
 
@@ -97,12 +99,13 @@ function MaterialForm({ material, onDone }: { material?: Material; onDone: () =>
   </form>;
 }
 
-function Kpi({ label, value, note, tone }: { label: string; value: string; note: string; tone?: "warn" | undefined }) {
-  return <div className={cn("rounded-2xl border bg-card p-3 sm:p-4", tone === "warn" ? "border-gold/60" : "border-border")}>
+function Kpi({ label, value, note, tone, onClick }: { label: string; value: string; note: string; tone?: "warn" | undefined; onClick?: (() => void) | undefined }) {
+  const Box = onClick ? "button" : "div";
+  return <Box {...(onClick ? { type: "button" as const, onClick } : {})} className={cn("rounded-2xl border bg-card p-3 text-left sm:p-4", tone === "warn" ? "border-gold/60" : "border-border")}>
     <p className="text-xs text-muted-foreground">{label}</p>
     <p className={cn("mt-1 text-lg font-bold tabular-nums sm:text-xl", tone === "warn" && "text-warning")}>{value}</p>
     <p className="text-xs text-muted-foreground">{note}</p>
-  </div>;
+  </Box>;
 }
 
 /** Waiting / approved / rejected badge for purchases and returns the bill desk recorded. */
@@ -323,8 +326,7 @@ function ReturnForm({ purchase, entries, materials, onDone }: { purchase: StockE
 }
 
 type BillFilter = "all" | "credit" | "pending" | "unpaid" | "purchases" | "returns";
-type Sheet = { kind: "item"; material?: Material } | { kind: "purchase"; purchase?: StockEntry } | { kind: "supplier"; supplier: Supplier | null } | { kind: "return"; purchase: StockEntry };
-const dateText = (at: number) => new Date(at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+type Sheet = { kind: "item"; material?: Material } | { kind: "purchase"; purchase?: StockEntry } | { kind: "vendors" } | { kind: "supplier"; supplier: Supplier | null } | { kind: "return"; purchase: StockEntry };
 
 function StockPage() {
   const { user } = useStaff();
@@ -342,8 +344,6 @@ function StockPage() {
   const active = materials.filter((m) => !m.archived).sort((a, b) => a.name.localeCompare(b.name));
   const [tab, setTab] = useState<Tab>(admin ? "spend" : "items");
   const [sheet, setSheet] = useState<Sheet | null>(null);
-  const [openVendor, setOpenVendor] = useState<string | null>(null);
-  const [openDay, setOpenDay] = useState<string | null>(null);
   const [billSearch, setBillSearch] = useState("");
   const [billFilter, setBillFilter] = useState<BillFilter>("all");
   const [billMonth, setBillMonth] = useState<MonthPick | "all">("all");
@@ -361,10 +361,13 @@ function StockPage() {
     listed.push(known ?? ({ id: i.materialId, name: i.name ?? "Unnamed item", unit: i.unit ?? "pcs", costPerUnit: i.unitCost } as Material));
   }
   listed.sort((a, b) => a.name.localeCompare(b.name));
+  const counted = stockCounts(entries);
   const exportPurchase = () => downloadXlsx(`purchase-${dayKey(Date.now())}`, [
     { name: "Items", title: "Purchase items", columns: [{ header: "Item" }, { header: "Unit" }, { header: "Standard price", format: "inr" }, { header: "Bought (net)", format: "qty" }, { header: "Amount", format: "inr" }, { header: "Bills" }], rows: listed.map((m) => { const t = itemTotals(itemPurchaseLines(m.id, entries, suppliers)); return [m.name, m.unit, m.costPerUnit ?? null, t.qty, t.amount, t.bills]; }) },
     { name: "Vendors", title: "Purchases by vendor and day", columns: [{ header: "Vendor" }, { header: "Day" }, { header: "Amount", format: "inr" }, { header: "Bills" }], rows: vendors.flatMap((v) => v.days.map((d) => [v.name, d.day, d.amount, d.entries.filter((e) => e.type === "purchase").length])) },
     { name: "History", title: "Purchase and return history", columns: [{ header: "Date", format: "date" }, { header: "Time" }, { header: "Type" }, { header: "Vendor" }, { header: "Invoice" }, { header: "Item" }, { header: "Quantity", format: "qty" }, { header: "Unit" }, { header: "Unit price", format: "inr" }, { header: "Amount", format: "inr" }, { header: "Paid by", width: 30 }], rows: history.flatMap((e) => e.items.map((i, n) => [e.at, purchaseClock(e), e.purchaseId ? "Supplier return" : "Purchase", e.supplierName ?? suppliers.find((s) => s.id === e.supplierId)?.name ?? "", e.reference ?? "", lineName(i), Math.abs(i.qty), lineUnit(i), i.unitCost ?? null, (e.purchaseId ? -1 : 1) * Math.abs(i.qty) * (i.unitCost ?? 0), e.purchaseId || n > 0 ? "" : `${paymentText(e)}${e.roundOff ? ` (round off ${e.roundOff})` : ""}`])) },
+    ...(counted.length ? [{ name: "Stock counts", title: "Stock counts", columns: [{ header: "Counted", format: "datetime" as const }, { header: "By" }, { header: "Item" }, { header: "Unit" }, { header: "Last count", format: "qty" as const }, { header: "Bought since", format: "qty" as const }, { header: "Counted now", format: "qty" as const }, { header: "Used", format: "qty" as const }, { header: "Used value", format: "inr" as const }, { header: "Stock value", format: "inr" as const }],
+      rows: counted.flatMap((c) => countReport(c, entries, materials).lines.map((l) => [c.at, c.by ?? "", l.name, l.unit, l.before?.qty ?? null, l.before ? l.bought : null, l.counted, l.used ?? null, l.usedValue ?? null, l.value])) }] : []),
   ], { title: "Purchase" });
 
   // Items that only exist on purchase lines get their item card created first (same id, so history stays linked), then the editor opens.
@@ -396,6 +399,7 @@ function StockPage() {
           onConfirm={async () => { try { await deletePurchase(p.id); toast.success("Purchase bill deleted"); } catch (e) { toast.error(e instanceof Error ? e.message : "Could not delete"); } }} confirm={<><Trash2 />Tap again to delete</>}><Trash2 />Delete</ConfirmButton> : null}
       </> : undefined}>
       {admin && approvalStatus(p) === "pending" ? <ApprovePanel entry={p} /> : null}
+      {admin && !p.purchaseId && approvalStatus(p) === "approved" ? <BillPayments purchase={p} owed={owedBill} ledger={ledger} by={user?.displayName ?? "Admin"} /> : null}
     </PurchaseBillCard>;
   };
   // History tab removed (owner, 10 Dec 2026): supplier returns are a filter on Purchases instead.
@@ -413,13 +417,13 @@ function StockPage() {
   const billFilters: { v: BillFilter; l: string }[] = [{ v: "all", l: "All" }, { v: "credit", l: admin ? "Owed to vendor" : "Pay later" }, { v: "pending", l: "Waiting for approval" }, { v: "unpaid", l: "Payment not recorded" }, { v: "returns", l: "Returns" }];
 
   return <AppShell><div className="mx-auto max-w-6xl p-4 lg:p-6">
-    <header className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold">Purchase</h1><p className="text-sm text-muted-foreground">Supplier bills, how they were paid, and what each item costs you.</p></div>
-      {admin ? <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => setSheet({ kind: "item" })}><Plus/>Item</Button><Button variant="outline" onClick={exportPurchase}><Download/>Excel</Button><Button onClick={() => setSheet({ kind: "purchase" })}><Plus/>Purchase</Button></div>
+    <header className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold">Purchase</h1><p className="text-sm text-muted-foreground">Supplier bills, how they were paid, what each item costs you, and what is left on the shelf.</p></div>
+      {admin ? <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => setSheet({ kind: "item" })}><Plus/>Item</Button>{vendorsOn ? <Button variant="outline" onClick={() => setSheet({ kind: "vendors" })}><Store/>Vendors</Button> : null}<Button variant="outline" onClick={exportPurchase}><Download/>Excel</Button><Button onClick={() => setSheet({ kind: "purchase" })}><Plus/>Purchase</Button></div>
         : requester ? <Button onClick={() => setSheet({ kind: "purchase" })}><Plus/>Purchase (needs approval)</Button> : null}
     </header>
     <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
       <Kpi label="Spent this month" value={formatINR(month.spend, 0)} note={`${month.bills} ${month.bills === 1 ? "bill" : "bills"}`} />
-      <Kpi label="Owed to vendors" value={formatINR(owedNow, 0)} note={owedNow ? "Pay later, not yet paid" : "Nothing owed"} tone={owedNow ? "warn" : undefined} />
+      <Kpi label="Owed to vendors" value={formatINR(owedNow, 0)} note={owedNow ? "Tap to see the bills" : "Nothing owed"} tone={owedNow ? "warn" : undefined} onClick={owedNow ? () => { setTab("purchases"); setBillFilter("credit"); setBillMonth("all"); setBillSearch(""); } : undefined} />
       <Kpi label="Waiting for approval" value={String(pending.length)} note={pending.length ? "From the bill desk" : "All clear"} tone={pending.length ? "warn" : undefined} />
       <Kpi label="Purchase items" value={String(active.length)} note={`${purchases.length} bills in all`} />
     </div>
@@ -432,11 +436,10 @@ function StockPage() {
         <div className="divide-y divide-border">{pending.map((p) => billCard(p))}</div>
       </section>
     ) : null}
-    <Segmented ariaLabel="Purchase view" stretch value={tab} onChange={(t) => { setTab(t); setBillFilter("all"); }} options={[...(admin ? [{ value: "spend" as const, label: "Spend" }] : []), { value: "items", label: "Items" }, { value: "purchases", label: "Purchases" }, ...(admin ? [{ value: "payables" as const, label: "Pay later" }] : []), ...(vendorsOn ? [{ value: "suppliers" as const, label: "Vendors" }] : [])]}/>
+    <Segmented ariaLabel="Purchase view" stretch value={tab} onChange={(t) => { setTab(t); setBillFilter("all"); }} options={[...(admin ? [{ value: "spend" as const, label: "Spend" }] : []), { value: "items", label: "Items" }, { value: "purchases", label: "Purchases" }, ...(can(user, "stock.count") ? [{ value: "count" as const, label: "Stock count" }] : [])]}/>
 
     {tab === "items" ? <PurchaseItemsList items={listed} entries={entries} suppliers={suppliers} onEdit={admin ? (m) => void editItem(m) : undefined} /> : null}
 
-    {tab === "payables" && admin ? <PayablesPanel entries={entries} suppliers={suppliers} by={user?.displayName ?? "Admin"} /> : null}
     {tab === "spend" && admin ? <PurchaseSpendDashboard entries={entries} suppliers={suppliers} materials={materials} ledger={ledger} /> : null}
     {tab === "purchases" ? <div className="mt-4 space-y-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -459,41 +462,18 @@ function StockPage() {
       {!billDays.length ? <p className="rounded-2xl border border-dashed border-border py-10 text-center text-sm text-muted-foreground">{listFor.length ? "No bills match" : "No purchase bills yet"}</p> : null}
     </div> : null}
 
-    {tab === "suppliers" && vendorsOn ? <div className="mt-4 space-y-3">
-      {admin ? <Button variant="outline" onClick={() => setSheet({ kind: "supplier", supplier: null })}><Plus/>Add vendor</Button> : null}
-      {[...vendors, ...suppliers.filter((s) => !vendors.some((v) => v.key === s.id)).map((s) => ({ key: s.id, name: s.name, amount: 0, bills: 0, returns: 0, lastAt: 0, days: [] }))].map((v) => {
-        const supplier = suppliers.find((s) => s.id === v.key);
-        const open = openVendor === v.key;
-        return <section key={v.key} className="overflow-hidden rounded-2xl border border-border bg-card">
-          <div className="flex items-center gap-3 p-4">
-            <button type="button" aria-expanded={open} disabled={!v.days.length} onClick={() => setOpenVendor(open ? null : v.key)} className="flex min-w-0 flex-1 items-center gap-2 text-left disabled:cursor-default">
-              <ChevronRight className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-90", !v.days.length && "opacity-0")} />
-              <span className="min-w-0"><span className="block font-semibold">{v.name}</span>
-                <span className="block text-xs text-muted-foreground">{v.bills} {v.bills === 1 ? "bill" : "bills"}{v.returns ? ` · ${v.returns} ${v.returns === 1 ? "return" : "returns"}` : ""}{v.lastAt ? ` · last ${dateText(v.lastAt)}` : ""}{supplier ? [supplier.phone, supplier.gstin, supplier.note].filter(Boolean).map((x) => ` · ${x}`).join("") : ""}</span></span>
-            </button>
-            <span className="text-right text-lg font-bold tabular-nums">{formatINR(v.amount)}</span>
-            {admin && supplier ? <Button size="icon" variant="ghost" aria-label={`Edit ${supplier.name}`} onClick={() => setSheet({ kind: "supplier", supplier })}><Pencil/></Button> : null}
-          </div>
-          {open ? <div className="border-t border-border bg-secondary/30">{v.days.map((d) => {
-            const dayKeyId = `${v.key}|${d.day}`;
-            const dayOpen = openDay === dayKeyId;
-            return <div key={d.day} className="border-b border-border/60 last:border-b-0">
-              <button type="button" aria-expanded={dayOpen} onClick={() => setOpenDay(dayOpen ? null : dayKeyId)} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm">
-                <ChevronRight className={cn("size-4 shrink-0 text-muted-foreground transition-transform", dayOpen && "rotate-90")} />
-                <span className="flex-1 font-medium">{dateText(d.at)}<span className="ml-2 text-xs font-normal text-muted-foreground">{d.entries.length} {d.entries.length === 1 ? "entry" : "entries"}</span></span>
-                <span className="font-semibold tabular-nums">{formatINR(d.amount)}</span>
-              </button>
-              {dayOpen ? <div className="divide-y divide-border border-t border-border bg-card">{d.entries.map((p) => billCard(p, { showDate: false }))}</div> : null}
-            </div>;
-          })}</div> : null}
-        </section>;
-      })}
-      {!vendors.length && !suppliers.length ? <p className="py-8 text-center text-sm text-muted-foreground">No vendors yet</p> : null}
-    </div> : null}
+    {tab === "count" ? <StockCountPanel entries={entries} materials={listed} admin={admin} by={user?.displayName} /> : null}
   </div><Dialog open={!!sheet} onOpenChange={(open) => { if (!open) close(); }}><DialogContent className="max-h-[85dvh] max-w-lg overflow-y-auto">
     {sheet?.kind === "item" ? <><DialogTitle>{sheet.material ? "Edit purchase item" : "Add purchase item"}</DialogTitle><MaterialForm key={sheet.material?.id ?? "new"} {...(sheet.material ? { material: sheet.material } : {})} onDone={close}/></> : null}
     {sheet?.kind === "purchase" ? <><DialogTitle>{sheet.purchase ? "Edit purchase bill" : "Record purchase"}</DialogTitle><PurchaseForm key={sheet.purchase?.id ?? "new"} materials={active} suppliers={suppliers} {...(sheet.purchase ? { purchase: sheet.purchase } : {})} onDone={close}/></> : null}
     {sheet?.kind === "return" ? <><DialogTitle>Return purchased items</DialogTitle><ReturnForm purchase={sheet.purchase} entries={entries} materials={materials} onDone={close}/></> : null}
-    {sheet?.kind === "supplier" ? <><DialogTitle>{sheet.supplier ? "Edit vendor" : "Add vendor"}</DialogTitle><SupplierForm supplier={sheet.supplier} onDone={close}/></> : null}
+    {sheet?.kind === "supplier" ? <><DialogTitle>{sheet.supplier ? "Edit vendor" : "Add vendor"}</DialogTitle><SupplierForm supplier={sheet.supplier} onDone={() => setSheet({ kind: "vendors" })}/></> : null}
+    {sheet?.kind === "vendors" ? <><DialogTitle>Vendors</DialogTitle>
+      <p className="text-sm text-muted-foreground">Who you buy from. What each one was paid is under Spend, and their bills are under Purchases.</p>
+      <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">{[...suppliers].sort((a, b) => a.name.localeCompare(b.name)).map((v) => <li key={v.id}>
+        <button type="button" onClick={() => setSheet({ kind: "supplier", supplier: v })} className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-secondary/50">
+          <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{v.name}</span><span className="block truncate text-xs text-muted-foreground">{[v.phone, v.gstin, v.note].filter(Boolean).join(" · ") || "No phone or GSTIN"}</span></span><Pencil className="size-4 shrink-0 text-muted-foreground" />
+        </button></li>)}{!suppliers.length ? <li className="p-4 text-center text-sm text-muted-foreground">No vendors yet</li> : null}</ul>
+      <Button variant="outline" onClick={() => setSheet({ kind: "supplier", supplier: null })}><Plus/>Add vendor</Button></> : null}
   </DialogContent></Dialog></AppShell>;
 }

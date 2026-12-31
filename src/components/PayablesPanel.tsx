@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
 import { formatINR } from "@/lib/billing";
 import { recordLedgerEntry, voidLedgerEntry } from "@/lib/ledger-actions";
-import { allocateOldestFirst, LEDGER_MODES, modeLabel, vendorPayables, type LedgerEntry, type LedgerMode, type VendorOwed } from "@/lib/ledger-logic";
+import { allocateOldestFirst, countedPayments, isLive, LEDGER_MODES, modeLabel, type OwedBill, vendorPayables, type LedgerEntry, type LedgerMode, type VendorOwed } from "@/lib/ledger-logic";
 import { cn } from "@/lib/utils";
 import type { StockEntry, Supplier } from "@/lib/types";
 
@@ -23,6 +23,7 @@ const daysAgo = (t: number) => Math.max(0, Math.floor((Date.now() - t) / 86_400_
 export function PayablesPanel({ entries, suppliers, by }: { entries: StockEntry[]; suppliers: Supplier[]; by: string }) {
   const ledger = useLiveQuery(() => getDb().ledger.where("type").equals("vendor_payment").toArray(), [], [] as LedgerEntry[]);
   const vendors = useMemo(() => vendorPayables(entries, ledger, suppliers), [entries, ledger, suppliers]);
+  const counted = useMemo(() => countedPayments(entries, ledger), [entries, ledger]);
   const total = vendors.reduce((n, v) => n + v.owed, 0);
   const oldest = vendors.reduce<number | null>((m, v) => (v.oldestAt !== null && (m === null || v.oldestAt < m) ? v.oldestAt : m), null);
   const [open, setOpen] = useState<string | null>(null);
@@ -34,7 +35,7 @@ export function PayablesPanel({ entries, suppliers, by }: { entries: StockEntry[
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <div className="rounded-2xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">Owed to vendors now</p><p className={cn("mt-1 text-2xl font-bold tabular-nums", total > 0 && "text-warning")}>{formatINR(total, 0)}</p><p className="text-xs text-muted-foreground">{vendors.filter((v) => v.owed > 0).length} vendor{vendors.filter((v) => v.owed > 0).length === 1 ? "" : "s"}</p></div>
         <div className="rounded-2xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">Oldest unpaid bill</p><p className="mt-1 text-2xl font-bold tabular-nums">{oldest === null ? "—" : `${daysAgo(oldest)} days`}</p><p className="text-xs text-muted-foreground">{oldest === null ? "Nothing owed" : `since ${shortDay(oldest)}`}</p></div>
-        <div className="col-span-2 rounded-2xl border border-border bg-card p-4 lg:col-span-1"><p className="text-xs text-muted-foreground">Paid to vendors this month</p><p className="mt-1 text-2xl font-bold tabular-nums">{formatINR(ledger.filter((l) => !l.void && l.at >= new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime()).reduce((n, l) => n + l.amount, 0), 0)}</p><p className="text-xs text-muted-foreground">against Pay later bills</p></div>
+        <div className="col-span-2 rounded-2xl border border-border bg-card p-4 lg:col-span-1"><p className="text-xs text-muted-foreground">Paid to vendors this month</p><p className="mt-1 text-2xl font-bold tabular-nums">{formatINR(ledger.filter((l) => !l.void && l.at >= new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime()).reduce((n, l) => n + (counted.get(l.id) ?? l.amount), 0), 0)}</p><p className="text-xs text-muted-foreground">against Pay later bills</p></div>
       </div>
       {!vendors.length ? <p className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Nothing owed. Purchases paid "Pay later" show here until they're paid.</p> : null}
       <ul className="space-y-3">
@@ -85,7 +86,27 @@ function VendorCard({ v, open, onToggle, payments, by }: { v: VendorOwed; open: 
   );
 }
 
-function PayForm({ v, by, onDone }: { v: VendorOwed; by: string; onDone: () => void }) {
+/**
+ * Paying one Pay later bill, on the bill itself (Purchase → Purchases). The payment, the bill's tag, "Owed
+ * to vendors" and Accounts all read this one record, so nothing has to be changed on the bill afterwards.
+ */
+export function BillPayments({ purchase, owed, ledger, by }: { purchase: StockEntry; owed: OwedBill | undefined; ledger: LedgerEntry[]; by: string }) {
+  const [paying, setPaying] = useState(false);
+  const payments = ledger.filter((l) => l.allocations?.some((a) => a.purchaseId === purchase.id)).sort((a, b) => b.at - a.at);
+  const due = owed?.owed ?? 0;
+  if (due <= 0 && !payments.length) return null;
+  return (
+    <div className="mt-2 rounded-xl border border-border bg-card p-3">
+      {payments.length ? <><p className="text-xs font-semibold text-muted-foreground">Paid to vendor</p><ul className="divide-y divide-border text-sm">{payments.map((p) => <PaymentRow key={p.id} p={p} by={by} />)}</ul></> : null}
+      {!owed && payments.some(isLive) ? <p className="text-xs text-muted-foreground">This bill was also changed to paid, so Accounts counts the money once, on the bill.</p> : null}
+      {due > 0 ? (paying
+        ? <PayForm single by={by} onDone={() => setPaying(false)} v={{ supplierId: purchase.supplierId ?? "unknown", name: purchase.supplierName ?? "Vendor", owed: due, bills: owed ? [owed] : [], unallocated: 0, oldestAt: purchase.at }} />
+        : <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm"><strong className="tabular-nums text-warning">{formatINR(due, 0)}</strong> still owed</p><Button size="sm" onClick={() => setPaying(true)}><Check />Mark as paid</Button></div>) : null}
+    </div>
+  );
+}
+
+function PayForm({ v, by, onDone, single }: { v: VendorOwed; by: string; onDone: () => void; single?: boolean }) {
   const [amount, setAmount] = useState(String(v.owed));
   const [mode, setMode] = useState<LedgerMode>("upi");
   const [day, setDay] = useState(dayInput(Date.now()));
@@ -112,9 +133,9 @@ function PayForm({ v, by, onDone }: { v: VendorOwed; by: string; onDone: () => v
         <label className="text-sm font-medium">Date<input type="date" value={day} max={dayInput(Date.now())} onChange={(e) => e.target.value && setDay(e.target.value)} className={field} /></label>
         <label className="text-sm font-medium">Reference <span className="font-normal text-muted-foreground">(optional)</span><input value={reference} maxLength={60} onChange={(e) => setReference(e.target.value)} placeholder="UTR / cheque no." className={field} /></label>
       </div>
-      {value > 0 ? <p className="mt-2 text-xs text-muted-foreground">Clears {plan.map((a) => `${billLabel(a.purchaseId)} ${formatINR(a.amount, 0)}`).join(", ") || "nothing"}{extra > 0 ? ` · ${formatINR(extra, 0)} kept as an advance` : ""}</p> : null}
+      {single && extra > 0 ? <p role="alert" className="mt-2 text-xs text-destructive">Only {formatINR(v.owed)} is owed on this bill.</p> : value > 0 && !single ? <p className="mt-2 text-xs text-muted-foreground">Clears {plan.map((a) => `${billLabel(a.purchaseId)} ${formatINR(a.amount, 0)}`).join(", ") || "nothing"}{extra > 0 ? ` · ${formatINR(extra, 0)} kept as an advance` : ""}</p> : null}
       <div className="mt-3 flex gap-2">
-        <Button size="sm" disabled={busy || !(value > 0)} onClick={() => void save()}><Wallet />{busy ? "Saving…" : `Save payment ${value > 0 ? formatINR(value, 0) : ""}`}</Button>
+        <Button size="sm" disabled={busy || !(value > 0) || (single && extra > 0)} onClick={() => void save()}><Wallet />{busy ? "Saving…" : `Save payment ${value > 0 ? formatINR(value, 0) : ""}`}</Button>
         <Button size="sm" variant="ghost" onClick={onDone}><X />Cancel</Button>
       </div>
     </div>

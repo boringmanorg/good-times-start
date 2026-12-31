@@ -265,10 +265,12 @@ export async function applyEntryToLevels(
   next: StockEntry | null,
 ): Promise<void> {
   const previous = await db.stockEntries.get(entryId);
+  // A count says what is on the shelf; it isn't a movement.
+  const moves = (e: StockEntry | null | undefined) => (e && e.type !== "count" ? e.items : []);
   const deltas = new Map<string, number>();
-  for (const item of previous?.items ?? [])
+  for (const item of moves(previous))
     deltas.set(item.materialId, (deltas.get(item.materialId) ?? 0) - item.qty);
-  for (const item of next?.items ?? [])
+  for (const item of moves(next))
     deltas.set(item.materialId, (deltas.get(item.materialId) ?? 0) + item.qty);
   for (const [materialId, delta] of deltas) {
     if (!delta) continue;
