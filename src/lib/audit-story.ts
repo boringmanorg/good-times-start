@@ -7,6 +7,8 @@
  * settled · ₹340 · UPI ₹340") and marks the routine ones, which the screen hides unless asked.
  * Secrets (the admin code key, old PIN) are never shown.
  */
+import { itemChangeText } from "./bill-amend-logic";
+import type { CartLine } from "./types";
 import { PURCHASE_PAY_MODES } from "./purchase-pay-logic";
 import { kindLabel, lineChanges, valueText, fieldLabel, type AuditEntry } from "./audit-log";
 
@@ -90,7 +92,10 @@ function orderStory(e: AuditEntry): Story {
   if (c.has("amendments")) {
     const list = Array.isArray(c.get("amendments")?.to) ? (c.get("amendments")!.to as D[]) : [];
     const last = obj(list[list.length - 1]);
-    return { title: `Payment corrected on ${name}`, details: [`Now ${payText(c.get("payments")?.to ?? obj(last["to"])["payments"])}`, s(last["reason"]) ? `Reason: ${s(last["reason"])}` : ""].filter(Boolean), tone: "warn", routine: false };
+    const was = obj(last["from"])["lines"], is = obj(last["to"])["lines"];
+    const edited = Array.isArray(was) && Array.isArray(is);
+    const items = edited ? itemChangeText(was as CartLine[], is as CartLine[]) : "";
+    return { title: `${edited ? "Bill edited after settling:" : "Payment corrected on"} ${name}`, details: [items ? items.replace(/^./, (x) => x.toUpperCase()) : "", `Now ${payText(c.get("payments")?.to ?? obj(last["to"])["payments"])}`, s(last["reason"]) ? `Reason: ${s(last["reason"])}` : ""].filter(Boolean), tone: "warn", routine: false };
   }
   const lines = fieldLines(e, ROUTINE["order"]!).map((l) => l.replace(/^Discount Pct/, "Discount %"));
   if (!lines.length) return { title: `Bill ${name} updated`, details: [], tone: "change", routine: true };

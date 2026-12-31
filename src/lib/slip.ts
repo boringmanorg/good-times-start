@@ -123,6 +123,8 @@ export function billSlip(order: Order, settings: RestaurantSettings, layout: Pap
   const title = order.status === "void" ? "VOID BILL" : order.status === "held" ? "BILL - NOT PAID YET"
     : exempt && composition ? "BILL OF SUPPLY" : settings.gstin && !exempt ? "TAX INVOICE" : "";
   if (title) center(title, { bold: true });
+  // Items edited after settling: the guest may hold the earlier copy.
+  if (order.status === "settled" && order.amendments?.some((a) => a.to.lines)) center("REVISED BILL", { bold: true });
   center(ORDER_TYPE[order.orderType] ?? order.orderType.toUpperCase(), { bold: true });
   if (order.status === "void" && order.voidReason) center(order.voidReason);
   L.push(rule(cols));

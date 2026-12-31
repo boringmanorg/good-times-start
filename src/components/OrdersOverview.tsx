@@ -24,7 +24,7 @@ import { ChevronDown, Printer, X } from "lucide-react";
 import { toast } from "sonner";
 import { printKots } from "@/lib/print-jobs";
 import { isAdmin, useStaff } from "@/lib/staff";
-import { amendBlocked } from "@/lib/bill-amend-logic";
+import { amendBlocked, canEditItems } from "@/lib/bill-amend-logic";
 import { AmendBillForm, AmendmentHistory } from "./AmendBill";
 import { can } from "@/lib/permissions";
 import { allow } from "@/lib/pin-gate";
@@ -93,7 +93,7 @@ export function OrdersOverview({ onClose }: OrdersOverviewProps) {
       <div className="mb-3 flex items-center justify-between gap-2">
         <span className="text-sm font-semibold">{"tickets" in record ? record.first.kotNo ?? record.first.billNo : billLabel(record)}</span>
         {!("tickets" in record) && record.status === "settled" && isAdmin(user) && !amendBlocked(record, true, now) && amending !== recordKey(record)
-          ? <Button variant="outline" size="sm" className="ml-auto" onClick={() => setAmending(recordKey(record))}>Correct payment</Button> : null}
+          ? <Button variant="outline" size="sm" className="ml-auto" onClick={() => setAmending(recordKey(record))}>{canEditItems(record, now) ? "Edit bill" : "Correct payment"}</Button> : null}
         {!("tickets" in record) ? <BillPrintButton order={record} className={record.status === "settled" && isAdmin(user) && !amendBlocked(record, true, now) && amending !== recordKey(record) ? "" : "ml-auto"} /> : null}
         <Button variant="ghost" size="icon" aria-label="Close details" title="Close details" onClick={() => setDetail(null)}><X className="size-4" /></Button>
       </div>

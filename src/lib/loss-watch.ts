@@ -3,6 +3,7 @@
  * owner should look at, with the reason in plain words. It accuses nobody: every line is a bill
  * to check. Pure, so each rule can be tested by hand. Nothing here changes a record.
  */
+import { itemChangeText } from "./bill-amend-logic";
 import type { Range } from "./report-logic";
 import type { Kot, Order } from "./types";
 
@@ -262,9 +263,9 @@ export function lossWatch(input: LossInput): LossWatch {
     const cash = (s: typeof a.from) => s.payments.filter((p) => p.mode === "cash").reduce((t, p) => t + p.amount, 0);
     const drop = Math.max(0, a.from.total - a.to.total);
     const cashOut = Math.max(0, cash(a.from) - cash(a.to));
-    corrected.push({ ...row(o, Math.max(drop, 0), `${a.by || "Admin"}: ${a.reason}${drop > 0 ? ` · total went down by ₹${r2(drop)}` : cashOut > 0 ? ` · ₹${r2(cashOut)} moved out of cash` : ""}`), at: a.at, who: a.by || "Admin" });
+    corrected.push({ ...row(o, Math.max(drop, 0), `${a.by || "Admin"}: ${a.reason}${a.from.lines && a.to.lines && itemChangeText(a.from.lines, a.to.lines) ? ` · ${itemChangeText(a.from.lines, a.to.lines)}` : ""}${drop > 0 ? ` · total went down by ₹${r2(drop)}` : cashOut > 0 ? ` · ₹${r2(cashOut)} moved out of cash` : ""}`), at: a.at, who: a.by || "Admin" });
   }
-  add("payment_corrected", corrected.some((c) => c.amount > 0) ? "high" : "low", "Payments changed after settling",
+  add("payment_corrected", corrected.some((c) => c.amount > 0) ? "high" : "low", "Bills changed after settling",
     "An owner or manager corrected these bills after they were paid. A lower total means money left the day's sales.", corrected);
 
   // 8. Discounts above the limit staff are allowed.

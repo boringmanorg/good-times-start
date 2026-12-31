@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amendBlocked, amendedBill, AMEND_WINDOW_MS, paymentsText } from "./bill-amend-logic";
+import { amendBlocked, amendedBill, AMEND_WINDOW_MS, canEditItems, itemChangeText, ITEM_EDIT_WINDOW_MS, paymentsText } from "./bill-amend-logic";
 import type { Order } from "./types";
 
 const SETTLED = Date.UTC(2026, 10, 18, 12, 35);
@@ -71,5 +71,35 @@ describe("correcting a settled bill", () => {
   it("reads payments for the history line", () => {
     expect(paymentsText([], (m) => m)).toBe("No payment (NC)");
     expect(paymentsText([{ mode: "upi", amount: 663 }, { mode: "cash", amount: 500 }], (m) => m.toUpperCase())).toBe("UPI ₹663 + CASH ₹500");
+  });
+});
+
+describe("editing the items of a settled bill (45 minutes)", () => {
+  const soon = SETTLED + 10 * 60_000;
+  const two = [{ itemId: "a", name: "Chai", price: 60, qty: 2, veg: true, gstRate: 5, station: "K" }, { itemId: "b", name: "Naan", price: 50, qty: 1, veg: true, gstRate: 5, station: "K" }] as Order["lines"];
+  const paid: Order = { ...nc, lines: two, subtotal: 170, discountPct: 0, discountAmt: 0, taxable: 170, total: 170, payments: [{ mode: "cash", amount: 170 }] };
+  const edited = [{ ...two[0]!, qty: 1 }, { ...two[1]!, itemId: "c", name: "Roti", price: 35 }];
+  it("changes items, type and total, and keeps before and after", () => {
+    const fixed = amendedBill(paid, { discountPct: 0, payments: [{ mode: "cash", amount: 95 }], reason: "Wrong bread", lines: edited, orderType: "takeaway" }, "Admin", true, soon);
+    if (typeof fixed === "string") throw new Error(fixed);
+    expect(fixed).toMatchObject({ lines: edited, subtotal: 95, total: 95, orderType: "takeaway", billNo: paid.billNo, settledAt: SETTLED, originalSettledAt: SETTLED });
+    expect(fixed.amendments![0]!.from).toMatchObject({ lines: two, total: 170, orderType: "dine-in" });
+    expect(fixed.amendments![0]!.to).toMatchObject({ lines: edited, total: 95, orderType: "takeaway" });
+    expect(itemChangeText(two, edited)).toBe("added 1 × Roti; removed 1 × Chai, 1 × Naan");
+  });
+  it("closes at 45 minutes while payments stay open to 48 hours", () => {
+    const late = SETTLED + ITEM_EDIT_WINDOW_MS + 1;
+    expect(canEditItems(paid, SETTLED + ITEM_EDIT_WINDOW_MS)).toBe(true);
+    expect(canEditItems(paid, late)).toBe(false);
+    expect(amendedBill(paid, { discountPct: 0, payments: [{ mode: "cash", amount: 95 }], reason: "Late", lines: edited }, "Admin", true, late)).toMatch(/45 minutes/);
+    expect(typeof amendedBill(paid, { discountPct: 0, payments: [{ mode: "upi", amount: 170 }], reason: "Paid by UPI", lines: two, orderType: "dine-in" }, "Admin", true, late)).toBe("object");
+  });
+  it("a payment-only correction records no items, and an empty, short-paid or staff edit is refused", () => {
+    const pay = amendedBill(paid, { discountPct: 0, payments: [{ mode: "upi", amount: 170 }], reason: "Paid by UPI", lines: [...two].reverse() }, "Admin", true, soon) as Order;
+    expect(pay.amendments![0]!.to.lines).toBeUndefined();
+    expect(pay.lines).toEqual(two);
+    expect(amendedBill(paid, { discountPct: 0, payments: [], reason: "Nothing", lines: [] }, "Admin", true, soon)).toMatch(/at least one item/);
+    expect(amendedBill(paid, { discountPct: 0, payments: [{ mode: "cash", amount: 170 }], reason: "Less", lines: edited }, "Admin", true, soon)).toMatch(/more than the bill/);
+    expect(amendedBill(paid, { discountPct: 0, payments: [{ mode: "cash", amount: 95 }], reason: "Staff", lines: edited }, "Cashier", false, soon)).toMatch(/owner or a manager/);
   });
 });
