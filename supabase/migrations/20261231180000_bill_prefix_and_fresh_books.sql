@@ -118,7 +118,7 @@ BEGIN
   INSERT INTO books_archive.rows (label, table_name, row) SELECT _label, 'gift_card_events', to_jsonb(g) FROM gift_card_events g WHERE account_id = acc;
 
   -- The guards stop exactly this kind of change, so they rest for this transaction only.
-  PERFORM set_config('session_replication_role', 'replica', true);
+  EXECUTE 'SET LOCAL session_replication_role = replica';
   SELECT coalesce(array_agg(record_id), '{}') INTO carried FROM restaurant_records WHERE restaurant_id = _restaurant AND kind = 'order' AND NOT deleted AND payload->>'status' = 'held';
 
   INSERT INTO cleared_guests (restaurant_id, key_hash, updated_at)
@@ -152,7 +152,7 @@ BEGIN
   DELETE FROM restaurant_audit_log WHERE restaurant_id = _restaurant;
 
   UPDATE restaurants SET launched_at = clock_timestamp(), bill_prefix = _prefix WHERE id = _restaurant;
-  PERFORM set_config('session_replication_role', 'origin', true);
+  EXECUTE 'SET LOCAL session_replication_role = origin';
   -- With the triggers back on: devices learn the letters and the start of the books, and the log says what happened.
   UPDATE restaurant_records SET payload = payload || '{"billPrefix": ""}' WHERE restaurant_id = _restaurant AND kind = 'settings' AND NOT deleted;
   DELETE FROM restaurant_audit_log WHERE restaurant_id = _restaurant;
