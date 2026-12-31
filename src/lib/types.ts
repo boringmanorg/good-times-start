@@ -278,6 +278,12 @@ export interface RestaurantSettings {
   adminCode?: import("./admin-code").AdminCodeKey;
   /** Terminals (device ids) the admin has enabled for Marketing; no other terminal may open it. */
   marketingDevices?: string[];
+  /** Tandoor closed from the Menu page: when, by whom, and the dishes it switched off (missing = open). */
+  tandoorClosed?: { at: number; by: string; ids: string[] };
+  /** The admin's ticks from the last time the tandoor was closed, by dish id. */
+  tandoorPicks?: Record<string, boolean>;
+  /** WhatsApp number the closing report goes to. */
+  closingReportPhone?: string;
   updatedAt?: number;
 }
 

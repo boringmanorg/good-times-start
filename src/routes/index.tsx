@@ -5,6 +5,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { Search, Minus, Plus, Trash2, Banknote, Smartphone, CreditCard, Printer, Share, ShoppingBag, X, Star, ChefHat, Wallet, UserRound, ArrowLeftRight, BadgePercent, HandCoins, ArrowLeft, Check, Gift, UtensilsCrossed } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { TandoorNotice } from "@/components/TandoorSwitch";
 import { useRestaurantSettings } from "@/lib/use-settings";
 import { PaymentPanel, ReasonPrompt, UpiPay } from "@/components/PaymentDialogs";
 import { isAdmin, useStaff } from "@/lib/staff";
@@ -531,6 +532,7 @@ function PosPage() {
                   onKeyDown={(e) => { if (e.key === "Enter" && items.length === 1 && items[0]) { pick(items[0]); setQ(""); } if (e.key === "Escape") setQ(""); }}
                   className="w-full rounded-[10px] border-0 bg-secondary py-2.5 pl-9 pr-3 text-sm outline-none placeholder:text-muted-foreground" />
               </div>
+              <TandoorNotice menu={menu} canOpen={isAdmin(user)} />
               {hasCombos ? <Segmented ariaLabel="Menu or combos" value={book} onChange={(v) => { setBook(v); setQ(""); }} options={[{ value: "menu", label: "Menu" }, { value: "combos", label: "Combos" }]} /> : null}
               <div className="no-scrollbar flex gap-1.5 overflow-x-auto lg:hidden">
                 {rail.map((c) => (

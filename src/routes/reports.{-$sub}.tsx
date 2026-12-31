@@ -5,6 +5,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { toast } from "sonner";
 import { Download, Search } from "lucide-react";
 import { LiveTotals } from "@/components/LiveTotals";
+import { ClosingReport } from "@/components/ClosingReport";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import { AppShell } from "@/components/AppShell";
 import { AdminCodeGate } from "@/components/AdminCodeGate";
@@ -321,7 +322,12 @@ function ReportsPage() {
         <ReportRecords range={range} action={reportAction(tab)}>{(all) => {
         const orders = inRange(all, range);
         return <>
-        {full && can(user, "reports.export") ? <Button variant="outline" disabled={!orders.length} onClick={() => void exportAll(orders)}><Download />Excel (all reports)</Button> : null}
+        {full || (tab !== "bills" && can(user, "reports.summary")) ? (
+          <div className="flex flex-wrap gap-2">
+            {full && can(user, "reports.export") ? <Button variant="outline" disabled={!orders.length} onClick={() => void exportAll(orders)}><Download />Excel (all reports)</Button> : null}
+            <ClosingReport orders={all} range={range} admin={full} />
+          </div>
+        ) : null}
         {tab !== "bills" && (full || can(user, "reports.summary")) ? <LiveTotals approvedOrders={all} /> : null}
         {tab === "overview" && full ? <Overview orders={orders} range={range} /> : null}
         {!full && (tab === "summary" || (tab === "overview" && can(user, "reports.summary"))) ? (

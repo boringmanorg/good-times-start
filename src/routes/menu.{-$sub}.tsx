@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useRestaurantSettings } from "@/lib/use-settings";
+import { TandoorButton, TandoorNotice } from "@/components/TandoorSwitch";
 import { MenuExcel } from "@/components/MenuExcel";
 import { MenuBulkEdit } from "@/components/MenuBulkEdit";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -333,12 +334,14 @@ function MenuPage() {
           ) : null}
           {canEdit ? (
             <div className="flex flex-wrap gap-2">
+              {isAdmin(user) ? <TandoorButton menu={menu} by={user?.displayName ?? "Admin"} /> : null}
               <MenuExcel restaurant={settings.name} menuCount={menu.length} recipesOn={recipesOn} />
               <Button variant={selecting ? "secondary" : "outline"} onClick={() => (selecting ? endSelect() : setSelecting(true))}>{selecting ? "Done selecting" : "Bulk edit"}</Button>
               {isAdmin(user) ? <Button onClick={() => setEditing("new")}><Plus />Add dish</Button> : null}
             </div>
           ) : null}
         </div>
+        <TandoorNotice menu={menu} canOpen={isAdmin(user)} className="mb-5" />
         <div className="relative mb-5 max-w-md">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a dish" className="w-full rounded-lg border border-input bg-card py-2.5 pl-9 pr-3 text-sm" />

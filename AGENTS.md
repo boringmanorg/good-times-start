@@ -1036,3 +1036,9 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 
 ## Website: Art Deco look (owner, 31 Dec 2026)
 - Website pages (SiteShell) carry `.site-deco`: black, gold, cream, crimson buttons, Federo + Jost, square corners; drawings in `DecoArt.tsx`. The POS, guest and sign-in screens keep `.theme-xtsy` until the owner approves the same look there (draft on the local branch `pos-art-deco`). Demo films are re-recorded after that.
+
+## Tandoor closed (owner, 31 Dec 2026)
+- Menu page, owner/manager only (the cloud lets only admins change the menu): "Tandoor closed" lists tandoor dishes with ticks and switches them off with the ordinary `available` flag, so every POS, waiter phone and the QR menu follow. `settings.tandoorClosed` keeps the ids it switched off; "Open tandoor" brings back only those still off. `tandoorPicks` remembers the ticks. Default ticks: dishes in a section named tandoor, except tawa breads and parotta; a menu with no such section goes by the Tandoor station. Rules in tandoor-logic.ts (tested); notice on the Menu, billing and waiter screens (`TandoorNotice`).
+
+## Closing report on WhatsApp (owner, 31 Dec 2026)
+- Summary page, for one business day: "Closing report on WhatsApp" opens WhatsApp with the text ready (closing-report.ts, tested). Overall sales, discounts, complimentary, due, running, cancelled and edited bills with reasons; never a cash/UPI split, never a guest's name or number. The number (`settings.closingReportPhone`) is set by an admin; Reception sees the button only where Sales Summary is allowed (admin code). Sending by itself needs WhatsApp Business (Meta) keys and an approved template: not set up.

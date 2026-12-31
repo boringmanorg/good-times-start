@@ -15,6 +15,7 @@ import { GuestDetailsFields } from "@/components/GuestDetailsFields";
 import { InstallButton } from "@/components/AppInstall";
 import { queueCounterPrint } from "@/lib/counter-print";
 import { useStaff } from "@/lib/staff";
+import { TandoorNotice } from "@/components/TandoorSwitch";
 import { allow } from "@/lib/pin-gate";
 import { can } from "@/lib/permissions";
 import { kotsForOrder, useCart } from "@/lib/cart-store";
@@ -263,6 +264,7 @@ function OrderPad({ tableId, onBack }: { tableId: string; onBack: () => void }) 
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a dish" className="w-full rounded-xl border border-input bg-card py-3 pl-9 pr-3 text-base" />
           </div>
+          <TandoorNotice menu={menu} canOpen={false} />
           {hasCombos ? <Segmented ariaLabel="Menu or combos" value={book} onChange={(v) => { setBook(v); setQ(""); }} options={[{ value: "menu", label: "Menu" }, { value: "combos", label: "Combos" }]} /> : null}
           {!term ? (
             <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
