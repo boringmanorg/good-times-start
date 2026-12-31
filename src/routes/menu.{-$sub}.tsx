@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useRestaurantSettings } from "@/lib/use-settings";
+import { SectionSwitch, SectionTimings } from "@/components/SectionTimings";
 import { TandoorButton, TandoorNotice } from "@/components/TandoorSwitch";
 import { MenuExcel } from "@/components/MenuExcel";
 import { MenuBulkEdit } from "@/components/MenuBulkEdit";
@@ -334,6 +335,7 @@ function MenuPage() {
           ) : null}
           {canEdit ? (
             <div className="flex flex-wrap gap-2">
+              {isAdmin(user) ? <SectionTimings categories={categories} by={user?.displayName ?? "Admin"} /> : null}
               {isAdmin(user) ? <TandoorButton menu={menu} by={user?.displayName ?? "Admin"} /> : null}
               <MenuExcel restaurant={settings.name} menuCount={menu.length} recipesOn={recipesOn} />
               <Button variant={selecting ? "secondary" : "outline"} onClick={() => (selecting ? endSelect() : setSelecting(true))}>{selecting ? "Done selecting" : "Bulk edit"}</Button>
@@ -371,7 +373,8 @@ function MenuPage() {
             <section key={c} className="mb-6">
               <h2 className="mb-2 flex items-center gap-2 text-base font-bold">
                 {selecting ? <Checkbox aria-label={`Select all in ${c}`} checked={rows.every((m) => picked.has(m.id))} onCheckedChange={(v) => pickToggle(rows.map((m) => m.id), v === true)} /> : null}
-                {c}
+                <span className="min-w-0 flex-1">{c}</span>
+                {isAdmin(user) && !selecting ? <SectionSwitch category={c} by={user?.displayName ?? "Admin"} /> : null}
               </h2>
               <div className="divide-y divide-border rounded-xl border border-border bg-card">
                 {rows.map((m) => {

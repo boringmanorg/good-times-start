@@ -15,6 +15,8 @@ import { GuestDetailsFields } from "@/components/GuestDetailsFields";
 import { InstallButton } from "@/components/AppInstall";
 import { queueCounterPrint } from "@/lib/counter-print";
 import { useStaff } from "@/lib/staff";
+import { dishClosed, openFirst, sectionState } from "@/lib/section-hours";
+import { useMinute } from "@/lib/use-minute";
 import { TandoorNotice } from "@/components/TandoorSwitch";
 import { allow } from "@/lib/pin-gate";
 import { can } from "@/lib/permissions";
@@ -27,7 +29,7 @@ import { placeName } from "@/lib/table-logic";
 import { SyncChip } from "@/components/AppShell";
 import { Segmented } from "@/components/Segmented";
 import { formatINR } from "@/lib/billing";
-import { guestVisible, inBook, needsOptions, orderCategories, outsideHours, priceFor, stockLeft, type MenuBook } from "@/lib/menu-logic";
+import { guestVisible, inBook, needsOptions, orderCategories, priceFor, stockLeft, type MenuBook } from "@/lib/menu-logic";
 import { useRestaurantSettings } from "@/lib/use-settings";
 import type { MenuItem, RestaurantTable } from "@/lib/types";
 import { ConfirmButton } from "@/components/ConfirmButton";
@@ -178,7 +180,8 @@ function OrderPad({ tableId, onBack }: { tableId: string; onBack: () => void }) 
   const hasCombos = menu.some((m) => m.combo && guestVisible(m));
   const [bookPick, setBook] = useState<MenuBook>("menu");
   const book: MenuBook = hasCombos ? bookPick : "menu";
-  const categories = useMemo(() => orderCategories(menu.filter((m) => guestVisible(m) && inBook(m, book)).map((m) => m.category), settings.categoryOrder), [menu, settings.categoryOrder, book]);
+  const now = useMinute();
+  const categories = useMemo(() => openFirst(orderCategories(menu.filter((m) => guestVisible(m) && inBook(m, book)).map((m) => m.category), settings.categoryOrder), settings, now), [menu, settings, book, now]);
   const activeCat = cat || categories[0] || "";
   const term = q.trim().toLowerCase();
   // Dishes unticked from "Show on menu and QR" are for Billdesk and admin only (owner, 29 Dec 2026).
@@ -189,6 +192,8 @@ function OrderPad({ tableId, onBack }: { tableId: string; onBack: () => void }) 
   const cancels = cart.pendingCancelLines.reduce((s, l) => s + l.qty, 0);
 
   const add = (item: MenuItem) => {
+    const closed = dishClosed(item, settings, Date.now());
+    if (closed) { toast.error(`${item.name} is closed now. ${closed.note}. The counter can add it if needed.`); return; }
     const left = stockLeft(item.id, inventory);
     const inBill = cart.lines.filter((l) => (l.menuItemId ?? l.itemId) === item.id).reduce((s, l) => s + l.qty, 0);
     if (left !== null && inBill >= left) { toast.error(left === 0 ? `${item.name} is sold out` : `Only ${left} ${item.name} left`); return; }
@@ -269,14 +274,14 @@ function OrderPad({ tableId, onBack }: { tableId: string; onBack: () => void }) 
           {!term ? (
             <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
               {categories.map((c) => (
-                <button key={c} onClick={() => setCat(c)} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${c === activeCat ? "bg-primary text-primary-foreground" : "bg-card text-foreground ring-1 ring-border"}`}>{c}</button>
+                <button key={c} onClick={() => setCat(c)} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${c === activeCat ? "bg-primary text-primary-foreground" : "bg-card text-foreground ring-1 ring-border"}`}>{c}{sectionState(c, settings, now).open ? "" : " · closed"}</button>
               ))}
             </div>
           ) : null}
         </div>
         <div className="grid flex-1 auto-rows-min grid-cols-2 gap-2.5 overflow-y-auto px-3 pb-3 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {items.map((m) => {
-            const off = outsideHours(m);
+            const off = dishClosed(m, settings, now);
             const left = stockLeft(m.id, inventory);
             return (
               <button key={m.id} onClick={() => add(m)} disabled={left === 0 || !!cart.hold}
@@ -284,7 +289,7 @@ function OrderPad({ tableId, onBack }: { tableId: string; onBack: () => void }) 
                 <span className="flex items-start gap-2"><span className="mt-1"><VegMark veg={m.veg} /></span><span className="text-[15px] font-semibold leading-snug">{m.name}</span></span>
                 <span className="mt-1 flex items-center justify-between text-sm">
                   <span className="font-bold">{m.variants?.length ? `from ${formatINR(m.price, 0)}` : formatINR(priceFor(m, "dine-in"), 0)}</span>
-                  <span className="text-xs text-muted-foreground">{left === 0 ? "Sold out" : off && m.hours ? `${m.hours.from}–${m.hours.to}` : needsOptions(m) ? "Options" : ""}</span>
+                  <span className="text-xs text-muted-foreground">{left === 0 ? "Sold out" : off ? off.note : needsOptions(m) ? "Options" : ""}</span>
                 </span>
               </button>
             );

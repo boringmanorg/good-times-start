@@ -282,6 +282,9 @@ export interface RestaurantSettings {
   tandoorClosed?: { at: number; by: string; ids: string[] };
   /** The admin's ticks from the last time the tandoor was closed, by dish id. */
   tandoorPicks?: Record<string, boolean>;
+  /** Menu sections' own timings and hand switches (section-hours.ts). */
+  sectionHours?: Record<string, import("./section-hours").SectionWindow[]>;
+  sectionOverride?: Record<string, import("./section-hours").SectionOverride>;
   /** WhatsApp number the closing report goes to. */
   closingReportPhone?: string;
   updatedAt?: number;

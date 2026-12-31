@@ -1042,3 +1042,8 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 
 ## Closing report on WhatsApp (owner, 31 Dec 2026)
 - Summary page, for one business day: "Closing report on WhatsApp" opens WhatsApp with the text ready (closing-report.ts, tested). Overall sales, discounts, complimentary, due, running, cancelled and edited bills with reasons; never a cash/UPI split, never a guest's name or number. The number (`settings.closingReportPhone`) is set by an admin; Reception sees the button only where Sales Summary is allowed (admin code). Sending by itself needs WhatsApp Business (Meta) keys and an approved template: not set up.
+
+## Menu section timings (owner, 31 Dec 2026)
+- Every menu section can have up to four timings a day (`settings.sectionHours`, India time) and a hand switch (`settings.sectionOverride`): Menu page, "Section timings" and the switch beside each section name (owner/manager). Nothing runs at opening time; every screen works it out from the clock (`sectionState`, `dishClosed` in section-hours.ts, tested; `useMinute`). A hand change lasts until the section's next opening time, or until changed back when it has no timings. Section timings replace the dish's own `hours`.
+- Closed: QR menu shows it at the end with "Opens at …" and the cloud refuses it (`guard_closed_menu_sections`, `menu_section_open`, migration 20261231210000; keep it equal to section-hours.ts); waiter phones can't add it; the counter gets "Add anyway" (pre-orders, late guests; 30 minutes per section), except a section closed by hand, which only an admin can add from.
+- `guest_ordering_hours` returns `sections` (timings and hand changes, never who made them).

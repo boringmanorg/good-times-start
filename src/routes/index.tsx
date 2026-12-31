@@ -5,6 +5,8 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { Search, Minus, Plus, Trash2, Banknote, Smartphone, CreditCard, Printer, Share, ShoppingBag, X, Star, ChefHat, Wallet, UserRound, ArrowLeftRight, BadgePercent, HandCoins, ArrowLeft, Check, Gift, UtensilsCrossed } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { dishClosed, openFirst, sectionState } from "@/lib/section-hours";
+import { useMinute } from "@/lib/use-minute";
 import { TandoorNotice } from "@/components/TandoorSwitch";
 import { useRestaurantSettings } from "@/lib/use-settings";
 import { PaymentPanel, ReasonPrompt, UpiPay } from "@/components/PaymentDialogs";
@@ -26,7 +28,7 @@ import { Segmented } from "@/components/Segmented";
 import { discountSkipsSome, formatINR } from "@/lib/billing";
 import { kotsForOrder, useCart } from "@/lib/cart-store";
 import type { Kot, MenuItem, Order, OrderType, PaymentMode } from "@/lib/types";
-import { buildLine, inBook, needsOptions, orderCategories, outsideHours, priceFor, stockLeft, type MenuBook } from "@/lib/menu-logic";
+import { buildLine, inBook, needsOptions, orderCategories, priceFor, stockLeft, type MenuBook } from "@/lib/menu-logic";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -121,12 +123,16 @@ function PosPage() {
   const searchRef = useRef<HTMLInputElement>(null);
 
   // Sample categories keep their usual order; any others follow alphabetically.
-  const categoryOrder = useRestaurantSettings().categoryOrder;
+  const settings = useRestaurantSettings();
+  const categoryOrder = settings.categoryOrder;
+  const now = useMinute();
   const hasCombos = menu.some((i) => i.combo && i.available);
   const [bookPick, setBook] = useState<MenuBook>("menu");
   const book: MenuBook = hasCombos ? bookPick : "menu";
-  const categories = useMemo(() => orderCategories(menu.filter((i) => i.available && inBook(i, book)).map((i) => i.category), categoryOrder, CATEGORIES), [menu, categoryOrder, book]);
-  const hasPopular = menu.some((i) => i.popular && i.available && inBook(i, book));
+  // Sections that are closed now go to the end of the list.
+  const categories = useMemo(() => openFirst(orderCategories(menu.filter((i) => i.available && inBook(i, book)).map((i) => i.category), categoryOrder, CATEGORIES), settings, now), [menu, categoryOrder, book, settings, now]);
+  const popularNow = (i: MenuItem) => !!i.popular && !dishClosed(i, settings, now);
+  const hasPopular = menu.some((i) => popularNow(i) && i.available && inBook(i, book));
   const rail = useMemo(() => (hasPopular ? ["Popular", ...categories] : categories), [hasPopular, categories]);
   useEffect(() => {
     if (rail.length && !rail.includes(cat)) setCat(rail[0] ?? "Popular");
@@ -137,10 +143,12 @@ function PosPage() {
     return menu.filter((i) => {
       if (!i.available) return false;
       if (s) return i.name.toLowerCase().includes(s) || shortCode(i.name).toLowerCase() === s;
-      return inBook(i, book) && (cat === "Popular" ? i.popular : i.category === cat);
+      return inBook(i, book) && (cat === "Popular" ? i.popular && !dishClosed(i, settings, now) : i.category === cat);
     });
-  }, [menu, q, cat, book]);
+  }, [menu, q, cat, book, settings, now]);
 
+  // Suggestions never offer a dish from a closed section.
+  const openMenu = useMemo(() => menu.map((i) => (i.available && dishClosed(i, settings, now) ? { ...i, available: false } : i)), [menu, settings, now]);
   const inventory = useLiveQuery(() => getDb().inventory.toArray(), [], []);
   const [choosing, setChoosing] = useState<MenuItem | null>(null);
   /** Portions of a dish already on this bill, across all its portion and add-on lines. */
@@ -152,14 +160,20 @@ function PosPage() {
     toast.error(left === 0 ? `${item.name} is sold out` : `Only ${left} ${item.name} left`);
     return false;
   };
-  const pick = (item: MenuItem) => {
+  const { user } = useStaff();
+  /** Sections the counter chose to bill while closed (a pre-order, a late guest): asked once, for 30 minutes. */
+  const [anyway, setAnyway] = useState<Record<string, number>>({});
+  const addPicked = (item: MenuItem) => {
     if (!hasStockFor(item)) return;
     if (needsOptions(item)) setChoosing(item);
     else cart.addItem(item);
   };
-
-  const { user } = useStaff();
-  const settings = useRestaurantSettings();
+  const pick = (item: MenuItem) => {
+    const closed = dishClosed(item, settings, Date.now());
+    if (!closed || (anyway[item.category] ?? 0) > Date.now()) return addPicked(item);
+    if (closed.byHand && !isAdmin(user)) { toast.error(`${item.category} is closed. The owner or a manager can open it.`); return; }
+    toast(`${item.name} is closed now. ${closed.note}.`, { action: { label: "Add anyway", onClick: () => { setAnyway((a) => ({ ...a, [item.category]: Date.now() + 30 * 60_000 })); addPicked(item); } } });
+  };
   const loyaltyPct = useLoyaltyPct(0);
   const closedBy = user?.displayName;
   const printConfig = usePrintConfig();
@@ -425,7 +439,7 @@ function PosPage() {
       <div className="border-t border-border bg-card px-3 pb-3 pt-2">
         <div className="md:hidden">{billTools}</div>
         <BillCloudNotice uid={cart.activeOrder?.uid} />
-        <BillBrain lines={cart.lines} menu={menu} discountPct={cart.discountPct} guestDiscount={standing} discountLimit={settings.staffDiscountLimit ?? 10} removedQty={cancelCount} onPick={pick} />
+        <BillBrain lines={cart.lines} menu={openMenu} discountPct={cart.discountPct} guestDiscount={standing} discountLimit={settings.staffDiscountLimit ?? 10} removedQty={cancelCount} onPick={pick} />
         <dl className="grid grid-cols-3 gap-2 rounded-xl bg-secondary/70 px-3 py-1.5 text-center max-md:mt-2">
           <div><dt className="text-[11px] text-muted-foreground">Tax</dt><dd className="text-sm font-semibold tabular-nums">{formatINR(tax)}</dd></div>
           <div><dt className="text-[11px] text-muted-foreground">Items</dt><dd className="text-sm font-semibold tabular-nums">{count}</dd></div>
@@ -518,7 +532,7 @@ function PosPage() {
             {rail.map((c) => (
               <button key={c} onClick={() => { setCat(c); setQ(""); }} aria-current={cat === c && !q ? "true" : undefined}
                 className={`flex items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] font-medium transition-colors ${cat === c && !q ? "bg-primary text-primary-foreground" : "text-foreground/80 hover:bg-secondary"}`}>
-                {c === "Popular" && <Star className={`size-3.5 ${cat === c && !q ? "fill-current" : "fill-gold text-gold"}`} />}<span className="truncate">{c}</span>
+                {c === "Popular" && <Star className={`size-3.5 ${cat === c && !q ? "fill-current" : "fill-gold text-gold"}`} />}<span className="min-w-0 flex-1 truncate">{c}</span>{c !== "Popular" && !sectionState(c, settings, now).open ? <span className="shrink-0 text-[10px] font-semibold opacity-70">Closed</span> : null}
               </button>
             ))}
           </nav>
@@ -537,7 +551,7 @@ function PosPage() {
               <div className="no-scrollbar flex gap-1.5 overflow-x-auto lg:hidden">
                 {rail.map((c) => (
                   <button key={c} onClick={() => { setCat(c); setQ(""); }}
-                    className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${cat === c && !q ? "bg-foreground text-background" : "bg-card text-foreground ring-1 ring-border/70"}`}>{c}</button>
+                    className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${cat === c && !q ? "bg-foreground text-background" : "bg-card text-foreground ring-1 ring-border/70"}`}>{c}{c !== "Popular" && !sectionState(c, settings, now).open ? " · closed" : ""}</button>
                 ))}
               </div>
             </div>
@@ -549,16 +563,16 @@ function PosPage() {
               const soldOut = remaining !== null && remaining <= 0;
               const stock = inventory.find((s) => s.menuItemId === i.id);
               const low = remaining !== null && !!stock && remaining <= stock.lowStockThreshold;
-              const offHours = outsideHours(i);
+              const offHours = dishClosed(i, settings, now);
               return (
-                <button key={i.id} onClick={() => pick(i)} disabled={soldOut || !!cart.hold} title={offHours && i.hours ? `Served ${i.hours.from}–${i.hours.to}` : i.name}
+                <button key={i.id} onClick={() => pick(i)} disabled={soldOut || !!cart.hold} title={offHours ? `${i.name}: ${offHours.note}` : i.name}
                   className={`relative flex min-h-[4.75rem] flex-col justify-between overflow-hidden rounded-lg border-l-[3px] bg-card py-2 pl-2.5 pr-2 text-left shadow-[0_1px_2px_rgba(0,0,0,0.05)] ring-1 ring-border/70 transition-[transform,box-shadow] hover:shadow-md active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 ${i.veg ? "border-l-[#12893c]" : "border-l-[#b3261e]"} ${offHours ? "opacity-60" : ""}`}>
                   {inCart ? <span className="absolute right-1.5 top-1.5 flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">{inCart}</span> : null}
                   <span className="line-clamp-2 pr-5 text-[13px] font-semibold leading-snug">{i.name}</span>
                   <span className="mt-1.5 flex items-end justify-between gap-1.5 text-[11px]">
                     <span className="font-medium uppercase tracking-wide text-muted-foreground">{soldOut ? <span className="font-semibold normal-case text-destructive">Sold out</span>
                       : low ? <span className="rounded bg-gold/25 px-1 font-semibold normal-case text-warning">{remaining} left</span>
-                      : offHours && i.hours ? <span className="normal-case">{i.hours.from}–{i.hours.to}</span>
+                      : offHours ? <span className="font-semibold normal-case text-destructive">Closed</span>
                       : shortCode(i.name)}</span>
                     <span className="text-[12px] font-semibold tabular-nums text-foreground/80">{i.variants?.length ? `${formatINR(Math.min(...i.variants.map((v) => v.price)), 0)}+` : formatINR(priceFor(i, cart.orderType), 0)}</span>
                   </span>

@@ -15,7 +15,8 @@ import { computeTotals, formatINR, upiLink } from "@/lib/billing";
 import { GuestPayment } from "@/components/guest/GuestPayment";
 import { canPayOnRoomBill } from "@/lib/guest-payment-logic";
 import { useOrderingHours } from "@/lib/use-ordering-hours";
-import { inBook, needsOptions, orderCategories, outsideHours, type MenuBook } from "@/lib/menu-logic";
+import { inBook, needsOptions, orderCategories, type MenuBook } from "@/lib/menu-logic";
+import { dishClosed, openFirst, sectionState } from "@/lib/section-hours";
 import {
   GUEST_STATUS_LABEL, PUBLIC_ORDER_TYPES, guestMenuItems, addToGuestCart, guestEntry, guestRequired, cleanMapLink, mapPinUrl, pinCoords, publicTypeFrom, withMapPin, orderTypeFor, type PublicOrderType, asMenuItem, guestLineFor, guestOrderPayload, guestSubtotal, pickupChoices, setGuestQty,
   type GuestCartLine, type GuestChannel, type GuestLine, type GuestStatus, type Storefront, guestWaitMessage } from "@/lib/guest-order-logic";
@@ -213,7 +214,9 @@ function Menu({ store, channel, publicType, tableId, tableLabel, source, stay = 
   const [q, setQ] = useState("");
   // Combos are their own menu; a search looks through both.
   const searching = q.trim().length > 0;
-  const categories = useMemo(() => orderCategories(items.filter((i) => searching || inBook(i, book)).map((i) => i.category), store.categoryOrder), [items, store.categoryOrder, book, searching]);
+  const { sections: rules, now } = orderingHours;
+  // What can be ordered now comes first; closed sections stay readable at the end.
+  const categories = useMemo(() => openFirst(orderCategories(items.filter((i) => searching || inBook(i, book)).map((i) => i.category), store.categoryOrder), rules, now), [items, store.categoryOrder, book, searching, rules, now]);
   const [cart, setCart] = useState<GuestCartLine[]>([]);
   const [diet, setDiet] = useState<GuestDiet>("all");
   const [browse, setBrowse] = useState(false);
@@ -362,12 +365,13 @@ function Menu({ store, channel, publicType, tableId, tableLabel, source, stay = 
         {categories.map((c) => {
           const dishes = items.filter((i) => i.category === c && visible(i) && (searching || inBook(i, book)));
           if (!dishes.length) return null;
+          const state = sectionState(c, rules, now);
           return (
             <section key={c} ref={(el) => { sections.current[c] = el; }} className="scroll-mt-44 pt-5">
-              <h2 className="mb-2 text-base font-extrabold">{c}</h2>
+              <h2 className="mb-2 text-base font-extrabold">{c}{state.open ? null : <span className="ml-2 text-xs font-semibold text-muted-foreground">{state.note}</span>}</h2>
               <ul className="divide-y divide-border bg-card">
                 {dishes.map((i) => {
-                  const off = outsideHours(i);
+                  const off = dishClosed(i, rules, now);
                   const n = qtyOf(i.id);
                   return (
                     <li key={i.id} id={`dish-${i.id}`} className={`flex gap-3 p-3.5 transition-colors duration-700 ${off ? "opacity-60" : ""} ${flash === i.id ? "bg-primary-tint" : ""}`}>
@@ -376,7 +380,7 @@ function Menu({ store, channel, publicType, tableId, tableLabel, source, stay = 
                         {i.popular ? <span className="ml-5 mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-warning"><Star className="size-3" />{/bistro/i.test(store.name) ? "Bistro" : "House"} favourite</span> : null}
                         <p className="mt-0.5 pl-5 text-sm font-semibold text-primary">{priceLabel(i)}</p>
                         {i.description ? <p className="mt-1 line-clamp-2 pl-5 text-xs text-muted-foreground">{i.description}</p> : null}
-                        {off && i.hours ? <p className="mt-1 pl-5 text-[11px] font-semibold text-muted-foreground">Served {i.hours.from}–{i.hours.to}</p> : null}
+                        {off && state.open ? <p className="mt-1 pl-5 text-[11px] font-semibold text-muted-foreground">{off.note}</p> : null}
                       </div>
                       <div className="flex shrink-0 items-center">
                         {off || stopped ? null : n === 0 ? (
