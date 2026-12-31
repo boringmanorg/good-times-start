@@ -17,3 +17,8 @@ export function readClaims(value: unknown): OfflineClaim[] {
   if (typeof value !== "string") return [];
   try { const v = JSON.parse(value); return Array.isArray(v) ? v : []; } catch { return []; }
 }
+
+/** "POS/0001" with the restaurant's own letters: "TAB/0001", "TAB-C2/0001". Other numbers are left alone. */
+export function withBillPrefix(number: string, prefix: string | undefined): string {
+  return prefix && /^[A-Z]{2,6}$/.test(prefix) ? number.replace(/^POS(?=(-C\d+)?\/)/, prefix) : number;
+}

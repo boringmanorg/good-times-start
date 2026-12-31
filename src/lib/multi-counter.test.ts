@@ -27,7 +27,7 @@ const m = vi.hoisted(() => {
 });
 vi.mock("@/lib/supabase-app", () => ({ supabase: m.client }));
 vi.mock("./terminal-actions", () => ({ getDeviceId: async () => m.state.device }));
-vi.mock("./db", () => ({ getDb: () => ({ meta: m.meta, transaction: async (_a: string, _b: unknown, work: () => Promise<unknown>) => work() }) }));
+vi.mock("./db", () => ({ getSettings: async () => ({ name: "" }), getDb: () => ({ meta: m.meta, transaction: async (_a: string, _b: unknown, work: () => Promise<unknown>) => work() }) }));
 
 import { allocateRestaurantNumber, flushOfflineClaims, refreshNumberingState } from "./restaurant-numbering";
 import { counterPromptSnoozed, NEVER, snoozeCounterPrompt } from "./counter-prompt";

@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase-app";
-import { getDb } from "./db";
+import { getDb, getSettings } from "./db";
 import { getDeviceId } from "./terminal-actions";
-import { nextOfflineNumber, parseSequence, readClaims, type OfflineClaim, type OfflineSeries } from "./counter-offline-numbering";
+import { nextOfflineNumber, parseSequence, withBillPrefix, readClaims, type OfflineClaim, type OfflineSeries } from "./counter-offline-numbering";
 import { reportIfStuck, STUCK_MESSAGE } from "./cloud-health";
 import { consumeReservedNumber, NUMBER_RESERVE_TARGET, readNumberCache, type ReservedNumber } from "./offline-numbering";
 
@@ -10,7 +10,11 @@ export type RestaurantNumberSeries = "POS" | "KOT";
 const online = () => typeof navigator === "undefined" || navigator.onLine;
 // v3: spare numbers reserved before the Nov 2026 numbering reset (and the later 3-number
 // spares) are abandoned, so no old reserve can collide with the restarted sequence.
-const cacheKey = (restaurantId: string, series: RestaurantNumberSeries) => `reservedNumbers:v3:${restaurantId}:${series}`;
+// When a restaurant starts fresh books, numbers remembered from the old books are left behind too.
+const cacheKey = async (restaurantId: string, series: RestaurantNumberSeries) => {
+  const { booksFrom } = await getSettings();
+  return `reservedNumbers:v3:${restaurantId}:${series}${booksFrom ? `:${booksFrom}` : ""}`;
+};
 
 async function boundRestaurant(): Promise<string> {
   const restaurantId = (await getDb().meta.get("restaurantId"))?.value;
@@ -63,9 +67,15 @@ function withinWait<T>(work: Promise<T>): Promise<T> {
  * spare reserved numbers are used only when the cloud can't be reached.
  */
 export async function allocateRestaurantNumber(series: RestaurantNumberSeries, requestId: string): Promise<string> {
+  // The cloud and the offline counter count the POS series; bills carry the restaurant's own letters (TAB/0001).
+  const number = await allocateSeriesNumber(series, requestId);
+  return series === "POS" ? withBillPrefix(number, (await getSettings()).billPrefix) : number;
+}
+
+async function allocateSeriesNumber(series: RestaurantNumberSeries, requestId: string): Promise<string> {
   const restaurantId = await boundRestaurant();
   const db = getDb();
-  const key = cacheKey(restaurantId, series);
+  const key = await cacheKey(restaurantId, series);
   // A retry of the same bill or ticket always gets the number it was first given.
   const prior = readNumberCache((await db.meta.get(key))?.value).assigned[requestId];
   if (prior) return prior.number;
@@ -110,7 +120,7 @@ export async function allocateRestaurantNumber(series: RestaurantNumberSeries, r
 /** The guard validates the original cloud reservation identity, not the local bill/submission UID. */
 export async function allocatedNumberRequestId(series: RestaurantNumberSeries, requestId: string): Promise<string> {
   const restaurantId = await boundRestaurant();
-  const cache = readNumberCache((await getDb().meta.get(cacheKey(restaurantId, series)))?.value);
+  const cache = readNumberCache((await getDb().meta.get(await cacheKey(restaurantId, series)))?.value);
   return cache.assigned[requestId]?.requestId ?? requestId;
 }
 
@@ -122,7 +132,7 @@ export async function prepareOfflineNumbers(): Promise<void> {
   const refill = async () => {
     const db = getDb();
     for (const series of ["POS", "KOT"] as const) {
-      const key = cacheKey(restaurantId, series);
+      const key = await cacheKey(restaurantId, series);
       for (;;) {
         if (!online()) return;
         const requestId = await db.transaction("rw", db.meta, async () => {
@@ -187,12 +197,13 @@ async function counterOfflineNumber(restaurantId: string, series: RestaurantNumb
   // Two counters continuing POS offline would give the same number twice, so an extra counter
   // numbers in its own series. Nobody else writes it, so it can start at 1.
   const own: OfflineSeries = isMain ? series : `${series}-C${extraNo}`;
+  const key = await cacheKey(restaurantId, series);
   return db.transaction("rw", db.meta, async () => {
-    const key = cacheKey(restaurantId, series);
     const cache = readNumberCache((await db.meta.get(key))?.value);
     if (cache.assigned[requestId]) return cache.assigned[requestId].number;
-    const known = Number((await db.meta.get(knownKey(restaurantId, own)))?.value ?? 0);
-    if (!known && isMain) return null; // never synced the series: can't continue it safely
+    const synced = await db.meta.get(knownKey(restaurantId, own));
+    if (!synced && isMain) return null; // never synced the series: can't continue it safely
+    const known = Number(synced?.value ?? 0); // 0 = new books, no bill yet
     const claims = readClaims((await db.meta.get(claimsKey(restaurantId)))?.value);
     const { number, value } = nextOfflineNumber(own, known);
     cache.assigned[requestId] = { requestId, number };

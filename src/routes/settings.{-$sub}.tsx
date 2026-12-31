@@ -567,6 +567,7 @@ function BillingSettings() {
 }
 
 function PrintingSettings() {
+  const prefix = useRestaurantSettings().billPrefix || "POS";
   const { user } = useStaff();
   const saved = usePrintConfig();
   const [form, setForm] = useState<PrintConfig>(saved);
@@ -718,8 +719,8 @@ function PrintingSettings() {
         </div>
         <p className="text-xs text-muted-foreground">
           One main counter prints what waiters send. You can have several extra counters. All of them
-          can bill without internet: the main counter continues POS/0001, and an extra counter uses
-          its own numbers (POS-C2/0001) until the internet is back, so no number is given twice.
+          can bill without internet: the main counter continues {prefix}/0001, and an extra counter uses
+          its own numbers ({prefix}-C2/0001) until the internet is back, so no number is given twice.
         </p>
       </div>
     </Section>
@@ -727,6 +728,7 @@ function PrintingSettings() {
 }
 
 function ThisDevice() {
+  const prefix = useRestaurantSettings().billPrefix || "POS";
   const { user } = useStaff();
   const menuCount = useLiveQuery(() => getDb().menu.count(), [], 0);
   const synced = useFirstSyncDone();
@@ -771,7 +773,7 @@ function ThisDevice() {
     >
       <div className="space-y-5">
         <p className="rounded-lg bg-secondary px-3 py-2 text-sm text-muted-foreground">
-          Bills and KOTs use restaurant-wide POS/0001 and KOT/0001 sequences shared across all
+          Bills and KOTs use restaurant-wide {prefix}/0001 and KOT/0001 sequences shared across all
           counters. Sequences are centrally allocated and cannot be reset per device.
         </p>
         {menuCount === 0 && synced && can(user, "menu.edit") ? (

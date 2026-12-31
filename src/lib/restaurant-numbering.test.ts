@@ -19,11 +19,12 @@ const mocks = vi.hoisted(() => {
     tail = result.then(() => undefined, () => undefined);
     return result;
   });
-  return { client, transport, meta, rows, transaction };
+  const settings: { name: string; billPrefix?: string; booksFrom?: number } = { name: "" };
+  return { client, transport, meta, rows, transaction, settings };
 });
 
 vi.mock("@/lib/supabase-app", () => ({ supabase: mocks.client }));
-vi.mock("./db", () => ({ getDb: () => ({ meta: mocks.meta, transaction: mocks.transaction }) }));
+vi.mock("./db", () => ({ getDb: () => ({ meta: mocks.meta, transaction: mocks.transaction }), getSettings: async () => mocks.settings }));
 
 import { allocateRestaurantNumber, allocatedNumberRequestId, freshRestaurantNumber, prepareOfflineNumbers } from "./restaurant-numbering";
 
@@ -31,6 +32,7 @@ describe("restaurant number allocation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.rows.clear();
+    delete mocks.settings.billPrefix; delete mocks.settings.booksFrom;
     vi.stubGlobal("navigator", { onLine: true });
   });
 
@@ -43,6 +45,22 @@ describe("restaurant number allocation", () => {
     expect(mocks.transport).toHaveBeenLastCalledWith("allocate_restaurant_number", {
       _restaurant_id: "restaurant-id", _series: series, _request_id: "durable-request-id",
     });
+  });
+
+  it("gives bills the restaurant's letters; kitchen tickets and the cloud's POS series stay as they are", async () => {
+    mocks.settings.billPrefix = "TAB";
+    mocks.transport.mockResolvedValueOnce({ data: "POS/0001", error: null }).mockResolvedValueOnce({ data: "KOT/0001", error: null });
+    await expect(allocateRestaurantNumber("POS", "bill")).resolves.toBe("TAB/0001");
+    await expect(allocateRestaurantNumber("POS", "bill")).resolves.toBe("TAB/0001");
+    await expect(allocateRestaurantNumber("KOT", "ticket")).resolves.toBe("KOT/0001");
+    expect(mocks.transport).toHaveBeenCalledTimes(2);
+  });
+
+  it("a carried bill doesn't get back the number this device remembered from the old books", async () => {
+    mocks.transport.mockResolvedValueOnce({ data: "POS/0454", error: null }).mockResolvedValueOnce({ data: "POS/0001", error: null });
+    await expect(allocateRestaurantNumber("POS", "room-7b")).resolves.toBe("POS/0454");
+    Object.assign(mocks.settings, { billPrefix: "TAB", booksFrom: 1798762500000 });
+    await expect(allocateRestaurantNumber("POS", "room-7b")).resolves.toBe("TAB/0001");
   });
 
   it("preserves server allocation failures without fabricating a ticket", async () => {

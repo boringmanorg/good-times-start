@@ -264,6 +264,10 @@ export interface RestaurantSettings {
   kotHeader?: string;
   /** Menu sections in the order they appear on the printed menu. */
   categoryOrder?: string[];
+  /** Letters bill numbers start with ("TAB" → TAB/0001); set in the cloud, POS when missing. */
+  billPrefix?: string;
+  /** When the current books started (ms); set in the cloud by a fresh start. */
+  booksFrom?: number;
   /** Loyalty: % of each bill earned back as points (1 point = ₹1). 0 turns loyalty off. */
   loyaltyPct?: number;
   /** What Reception and Waiter may do (Settings → Roles); missing parts use the defaults. */

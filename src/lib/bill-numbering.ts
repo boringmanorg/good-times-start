@@ -23,7 +23,7 @@ export function shortBillNo(order: Pick<Order, "billNo"> & { qrNo?: string | und
   if (!hasBillNumber(order)) return order.qrNo ?? "";
   const tail = order.billNo.split("/").pop() ?? order.billNo;
   // An extra counter's offline number repeats the main series' digits, so keep its counter: "C2-0001".
-  const extra = /^POS-(C\d+)\//.exec(order.billNo)?.[1];
+  const extra = /^[A-Z]+-(C\d+)\//.exec(order.billNo)?.[1];
   return extra ? `${extra}-${tail}` : tail;
 }
 
