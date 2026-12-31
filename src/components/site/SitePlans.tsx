@@ -38,13 +38,13 @@ export function PlanBills({ model, plans, onPick, billing: controlled, onBilling
 function Slip({ children, highlight }: { children: React.ReactNode; highlight?: boolean | undefined }) {
   return (
     <article className="relative flex flex-col" data-highlight={highlight ? "" : undefined}>
-      <div className="flex flex-1 flex-col bg-white px-5 pb-6 pt-5 text-[#1F2230] shadow-[0_24px_50px_-28px_rgba(31,34,48,0.55)] ring-1 ring-[#1F2230]/10" style={{ fontFamily: '"Courier New", ui-monospace, monospace' }}>{children}</div>
+      <div className="flex flex-1 flex-col bg-white px-5 pb-6 pt-5 text-[#14151F] shadow-[0_24px_50px_-28px_rgba(20,21,31,0.55)] ring-1 ring-[#14151F]/10" style={{ fontFamily: '"Courier New", ui-monospace, monospace' }}>{children}</div>
       <div aria-hidden="true" className="h-3" style={{ background: "radial-gradient(circle at 7px 0, #ffffff 6px, transparent 6.5px) 0 0 / 14px 12px repeat-x" }} />
     </article>
   );
 }
 
-const rule = <div className="my-3 border-t border-dashed border-[#1F2230]/35" aria-hidden="true" />;
+const rule = <div className="my-3 border-t border-dashed border-[#14151F]/35" aria-hidden="true" />;
 
 function PlanBill({ model, plan: p, before, billing, onPick }: { model: SiteModel; plan: PublicPlan; before?: PublicPlan | undefined; billing: Billing; onPick?: () => void }) {
   const adds = listed(model).filter((f) => p.features.includes(f) && !before?.features.includes(f));
@@ -73,7 +73,7 @@ function PlanBill({ model, plan: p, before, billing, onPick }: { model: SiteMode
         <span className="text-[1.9rem] font-bold leading-none tabular-nums">{p.price === null ? "Quote" : `₹${periodPrice(p.price, billing).toLocaleString("en-IN")}`}</span>
       </div>
       <p className="mt-1 text-right text-xs">{p.price === null ? "call us" : model.id === "restaurant_pos" ? <>{periodWord(billing)} per outlet, before GST{billing === "yearly" ? <span className="block font-bold text-[#A12444]">2 months free · save ₹{yearlySaving(p.price).toLocaleString("en-IN")}</span> : null}</> : (p.maxProperties ?? 1) > 1 ? `a month, up to ${p.maxProperties} properties` : "a month, one property"}</p>
-      {onPick ? <button type="button" onClick={onPick} className={cn("mt-5 w-full rounded-full py-3 font-sans text-sm font-extrabold text-white", p.highlight ? "bg-[#A12444] hover:bg-[#8a1d3a]" : "bg-[#1F2230] hover:bg-black")}>
+      {onPick ? <button type="button" onClick={onPick} className={cn("mt-5 w-full rounded-full py-3 font-sans text-sm font-extrabold text-white", p.highlight ? "bg-[#A12444] hover:bg-[#8a1d3a]" : "bg-[#14151F] hover:bg-black")}>
         {p.price === null ? "Ask for a quote" : `Choose ${p.name} · ${billing}`}
       </button> : null}
     </Slip>
@@ -106,12 +106,12 @@ export function PlanComparison({ model, plans, billing = "monthly" }: { model: S
   return (
     <div className="mt-12">
       <p className="mb-2 text-center text-xs text-muted-foreground md:hidden">Swipe the table sideways to compare every plan.</p>
-      <div className="overflow-x-auto rounded-2xl bg-white ring-1 ring-[#1F2230]/10">
+      <div className="overflow-x-auto rounded-2xl bg-white ring-1 ring-[#14151F]/10">
         <table className="w-full min-w-[680px] border-collapse text-left text-sm">
           <caption className="sr-only">{model.name} plans compared, feature by feature</caption>
           <thead>
-            <tr className="bg-[#F1EBE1]">
-              <th scope="col" className="sticky left-0 bg-[#F1EBE1] p-3 font-bold">Compare every plan</th>
+            <tr className="bg-[#EFE7D4]">
+              <th scope="col" className="sticky left-0 bg-[#EFE7D4] p-3 font-bold">Compare every plan</th>
               {plans.map((p) => (
                 <th key={p.id} scope="col" className={cn("p-3 text-center", p.highlight && "bg-[#A12444]/10")}>
                   <span className="font-brand block text-xl leading-none">{p.name}</span>
@@ -120,7 +120,7 @@ export function PlanComparison({ model, plans, billing = "monthly" }: { model: S
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#1F2230]/10">
+          <tbody className="divide-y divide-[#14151F]/10">
             {seats.map(([app, label]) => (
               <tr key={app}>
                 <th scope="row" className="sticky left-0 bg-white p-3 font-semibold">{label} devices</th>

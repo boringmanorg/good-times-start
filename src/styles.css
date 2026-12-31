@@ -3,6 +3,9 @@
 /* Brand type, self-hosted so counters keep it offline. */
 @import "@fontsource-variable/manrope/wght.css";
 @import "@fontsource/staatliches/latin-400.css";
+/* The website's Art Deco type (.site-deco). Files download only where used, never on staff screens. */
+@import "@fontsource/federo/latin-400.css";
+@import "@fontsource-variable/jost/wght.css";
 @source "../src";
 
 @custom-variant dark (&:is(.dark *));
@@ -386,3 +389,29 @@
 .xt-ticker { animation: xt-ticker 48s linear infinite; }
 @keyframes xt-ticker { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .xt-ticker { animation: none; } }
+
+/* ---------------- Website: Art Deco look (owner, 31 Dec 2026) ----------------
+   Only pages framed by SiteShell carry .site-deco. The POS, guest ordering and sign-in screens
+   keep the .theme-xtsy look. */
+.theme-xtsy.site-deco {
+  --background: #f6f2e8;
+  --foreground: #14151f;
+  --card-foreground: #14151f;
+  --muted-foreground: #55524c;
+  --secondary: #efe7d4;
+  --muted: #efe7d4;
+  --border: #d9cfb6;
+  --font-brand: Federo, "Jost Variable", Jost, "Century Gothic", sans-serif;
+  font-family: "Jost Variable", Jost, "Century Gothic", system-ui, sans-serif;
+  font-size: 1.0625rem;
+}
+.theme-xtsy.site-deco .dark { --font-brand: Federo, "Jost Variable", Jost, "Century Gothic", sans-serif; --background: #14151f; --foreground: #f7f1e3; --muted-foreground: #cfc8b8; --primary: #d8ae55; --primary-foreground: #14151f; }
+.site-deco .font-sans { font-family: "Jost Variable", Jost, "Century Gothic", system-ui, sans-serif; }
+.site-deco .font-brand { letter-spacing: 0.01em; }
+@layer base {
+  .theme-xtsy.site-deco h1, .theme-xtsy.site-deco h2 { font-family: var(--font-brand); font-weight: 400; letter-spacing: 0; line-height: 1.1; }
+}
+.theme-xtsy.site-deco .xt-eyebrow { font-family: "Jost Variable", Jost, sans-serif; font-weight: 600; font-size: 0.8rem; letter-spacing: 0.16em; }
+/* Square, printed corners everywhere on the website. */
+.site-deco .rounded-full, .site-deco .rounded-xl, .site-deco .rounded-2xl, .site-deco .rounded-3xl { border-radius: 2px; }
+.site-deco a:focus-visible, .site-deco button:focus-visible, .site-deco summary:focus-visible { outline: 3px solid #d8ae55; outline-offset: 2px; }

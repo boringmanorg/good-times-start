@@ -4,6 +4,7 @@ import { DEMOS } from "@/lib/site-content";
 import { demoPosterUrl } from "@/lib/site-media";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowRight, Check } from "lucide-react";
+import { DecoCounter, DecoPicture, artForPath } from "@/components/site/DecoArt";
 import { DemoTheatre } from "@/components/site/DemoTheatre";
 import { PlanBuilder } from "@/components/site/PlanBuilder";
 import { BlogCard } from "@/components/site/BlogCard";
@@ -21,7 +22,7 @@ import { OUTLET_TYPES, PLAN_FIT_NAME } from "@/lib/outlet-pages";
 import { RENEW_GUIDE_PATH, SWITCH_FREE_MONTHS, SWITCH_OFFER, SWITCH_PAGES } from "@/lib/switch-pages";
 
 /*
- * The XTSY POS home page: Restaurant POS first (the only model launched), in the xtsy.one look.
+ * The XTSY POS home page: Restaurant POS first (the only model launched), in the Art Deco look.
  * Showcase only: no sign-in, no payments, no database writes. Models not yet launched are listed
  * once, in the small coming-up note above the footer (SiteChrome ComingUp).
  */
@@ -47,10 +48,10 @@ export const Route = createFileRoute("/homepage")({
         { property: "og:description", content: SITE_DESCRIPTION },
         { property: "og:type", content: "website" },
         { property: "og:url", content: url },
-        { property: "og:image", content: `${url.replace(/\/$/, "")}/og-xtsy-pos.png?v=2` },
+        { property: "og:image", content: `${url.replace(/\/$/, "")}/og-xtsy-pos.png?v=3` },
         { property: "og:site_name", content: "XTSY POS" },
         { name: "twitter:card", content: "summary_large_image" },
-        { name: "theme-color", content: "#1F2230" },
+        { name: "theme-color", content: "#14151F" },
       ],
       links: [{ rel: "canonical", href: url }],
       scripts: [{ type: "application/ld+json", children: jsonLd }],
@@ -111,25 +112,33 @@ function HomePage() {
   const range = priceRange(restaurant);
   return (
     <SiteShell>
-      <section className="px-4 pb-14 pt-10 md:pb-20 md:pt-16">
-        <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-start gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
-          <div className="lg:pt-6">
-            <p className="xt-eyebrow text-primary">Restaurant POS by XTSY™ · Integration-free restaurant management software</p>
-            <h1 className="mt-2 text-[3.3rem] leading-[0.9] sm:text-7xl lg:text-[5.6rem]">{homeHeadline(kw)}</h1>
-            <p className="mt-6 max-w-[36rem] text-lg leading-relaxed text-muted-foreground">
-              Not just a POS: restaurant management software. Billing, KOTs and GST invoices, waiters on their phones, purchases, dish costing, accounts and your own QR ordering, in one installable software for restaurants, cafés, cloud kitchens and food stalls. Billing continues when the internet does not.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <a href="#plans" className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-extrabold text-primary-foreground hover:opacity-90">Plans from ₹{range.low} a month</a>
-              <a href="/restaurant-pos" className="inline-flex min-h-12 items-center gap-2 rounded-full px-6 font-extrabold ring-1 ring-[#1F2230]/20 hover:bg-white">Explore Restaurant POS<ArrowRight className="size-4" /></a>
-            </div>
-            <ul className="mt-8 grid max-w-[36rem] gap-2 text-sm sm:grid-cols-2">
+      <section className="overflow-hidden bg-[#14151F] text-[#F7F1E3]">
+        <div className="mx-auto max-w-5xl px-4 pt-12 text-center md:pt-16">
+          <p className="xt-eyebrow text-[#D8AE55]">Restaurant POS by XTSY™ · Integration-free restaurant management software</p>
+          <h1 className="mt-4 text-balance text-[2.5rem] leading-[1.05] text-[#F3DDA0] sm:text-6xl lg:text-[4.4rem]">{homeHeadline(kw)}</h1>
+          <p className="mx-auto mt-5 max-w-[44rem] text-lg leading-relaxed text-[#F7F1E3]/85">
+            Not just a POS: restaurant management software. Billing, KOTs and GST invoices, waiters on their phones, purchases, dish costing, accounts and your own QR ordering, in one installable software for restaurants, cafés, cloud kitchens and food stalls. Billing continues when the internet does not.
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <a href="#plans" className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-extrabold text-primary-foreground hover:opacity-90">Plans from ₹{range.low} a month</a>
+            <a href="/restaurant-pos" className="inline-flex min-h-12 items-center gap-2 rounded-full px-6 font-extrabold text-[#F3DDA0] ring-1 ring-[#D8AE55] hover:bg-[#D8AE55]/15">Explore Restaurant POS<ArrowRight className="size-4" /></a>
+          </div>
+        </div>
+        <DecoCounter className="mt-8 h-[260px] sm:h-[340px] lg:h-[420px]" />
+      </section>
+
+      <section id="plans" className="scroll-mt-20 px-4 py-16 md:py-24">
+        <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-14">
+          <div>
+            <p className="xt-eyebrow text-primary">Restaurant POS</p>
+            <h2 className="mt-1 text-[2rem] leading-[1.08] md:text-5xl">Two plans, priced per outlet</h2>
+            <ul className="mt-8 grid gap-4 text-lg">
               {["Set up for you by the XTSY team", "GST invoices, UPI, card and cash", "Counter, waiter and owner screens in sync", "Support seven days a week"].map((t) => (
-                <li key={t} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-primary" />{t}</li>
+                <li key={t} className="flex gap-3 border-t border-[#D8AE55] pt-4"><Check className="mt-1 size-5 shrink-0 text-primary" />{t}</li>
               ))}
             </ul>
           </div>
-          <div id="plans" className="scroll-mt-24"><PlanBuilder plans={restaurant} /></div>
+          <PlanBuilder plans={restaurant} />
         </div>
       </section>
 
@@ -138,17 +147,20 @@ function HomePage() {
       <SiteSection id="restaurant" eyebrow="Who it’s for" title="Restaurant management software, not just a POS" intro="One system for the counter, the kitchen, the stores and the owner. Start with a single billing counter and add waiters, purchases, costing, accounts and your own ordering as your outlet grows.">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {RESTAURANT_FOR.map((t) => (
-            <a key={t.path} href={t.path} className="group flex flex-col rounded-3xl bg-[#1F2230] p-6 text-[#FAF7F2] transition hover:-translate-y-0.5 hover:bg-[#2b2f40] motion-reduce:transition-none">
-              <span className="xt-eyebrow text-[11px] text-[#E8B4C0]">{PLAN_FIT_NAME[t.plan]} plan</span>
-              <h3 className="mt-1 text-3xl leading-none" style={{ fontFamily: "var(--font-brand)" }}>{t.name}</h3>
-              <p className="mt-3 flex-1 text-sm text-[#FAF7F2]/75">{t.text}</p>
-              <span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-[#E8B4C0]">See how it works<ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" /></span>
+            <a key={t.path} href={t.path} className="group flex flex-col overflow-hidden rounded-3xl bg-[#14151F] text-[#F7F1E3] ring-1 ring-[#D8AE55]/60 transition hover:-translate-y-0.5 hover:ring-2 hover:ring-[#D8AE55] motion-reduce:transition-none">
+              {artForPath(t.path) ? <DecoPicture kind={artForPath(t.path)!} /> : null}
+              <span className="flex flex-1 flex-col p-5 pt-3">
+              <span className="xt-eyebrow text-[11px] text-[#D8AE55]">{PLAN_FIT_NAME[t.plan]} plan</span>
+              <h3 className="mt-1 text-[1.6rem] leading-[1.1] text-[#F3DDA0]" style={{ fontFamily: "var(--font-brand)" }}>{t.name}</h3>
+              <p className="mt-3 flex-1 text-sm text-[#F7F1E3]/75">{t.text}</p>
+              <span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-[#D8AE55]">See how it works<ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" /></span>
+              </span>
             </a>
           ))}
         </div>
         <div className="mt-10 grid gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
           {RESTAURANT_FEATURES.map(([t, d]) => (
-            <div key={t} className="border-t border-[#1F2230]/15 pt-4">
+            <div key={t} className="border-t border-[#14151F]/15 pt-4">
               <p className="flex items-center gap-2 text-lg font-extrabold"><Check className="size-4 shrink-0 text-primary" />{t}</p>
               <p className="mt-1 text-sm text-muted-foreground">{d}</p>
             </div>
@@ -160,10 +172,10 @@ function HomePage() {
       <SiteSection id="own-brand" eyebrow="Sell your own Brand" title="Start your own restaurant brand" tone="ink" intro="A restaurant does not need a food app to make sales or to build a name: online delivery is about one rupee in nine of India’s food business. Restaurant POS is integration-free, and Pro gives you your own ordering, your own guest list and your own way to bring guests back.">
         <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
           {OWN_BRAND.map(([t, d]) => (
-            <div key={t} className="border-t border-[#FAF7F2]/20 pt-4"><p className="text-lg font-extrabold">{t}</p><p className="mt-1 text-sm text-[#FAF7F2]/75">{d}</p></div>
+            <div key={t} className="border-t border-[#F7F1E3]/20 pt-4"><p className="text-lg font-extrabold">{t}</p><p className="mt-1 text-sm text-[#F7F1E3]/75">{d}</p></div>
           ))}
         </div>
-        <div className="mt-8 flex flex-wrap gap-3"><a href="#plans" className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-extrabold text-primary-foreground hover:opacity-90">See what Pro includes</a><a href="/integration-free-restaurant-pos" className="inline-flex min-h-12 items-center gap-2 rounded-full px-6 font-extrabold ring-1 ring-[#FAF7F2]/30 hover:bg-[#FAF7F2]/10">Why integration-free<ArrowRight className="size-4" /></a></div>
+        <div className="mt-8 flex flex-wrap gap-3"><a href="#plans" className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-extrabold text-primary-foreground hover:opacity-90">See what Pro includes</a><a href="/integration-free-restaurant-pos" className="inline-flex min-h-12 items-center gap-2 rounded-full px-6 font-extrabold ring-1 ring-[#F7F1E3]/30 hover:bg-[#F7F1E3]/10">Why integration-free<ArrowRight className="size-4" /></a></div>
       </SiteSection>
 
       <SiteSection eyebrow="Recorded on the live software" title="See it in an outlet like yours" tone="sand" intro="A café queue, a busy bar and a hotel room each need something different from a POS. Pick your kind of outlet and watch it work. The outlets and figures are made up; the screens are real.">
@@ -180,7 +192,7 @@ function HomePage() {
       <SiteSection id="switch" eyebrow="Switching from another POS?" title={`${SWITCH_OFFER.monthsOfService} months for the price of ${SWITCH_OFFER.monthsPaid}`} tone="sand" intro={`If your current POS plan ends within ${SWITCH_OFFER.endsWithinMonths} months, take XTSY POS yearly and get ${SWITCH_FREE_MONTHS} months free: the yearly plan's 2 plus 3 more while your old plan runs out. Your menu comes across from one Excel sheet and the XTSY team sets up your outlet.`}>
         <div className="flex flex-wrap gap-3">
           <a href={RENEW_GUIDE_PATH} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-6 font-extrabold text-primary-foreground hover:opacity-90">Before you renew: the checklist<ArrowRight className="size-4" /></a>
-          {SWITCH_PAGES.map((p) => <a key={p.path} href={p.path} className="inline-flex min-h-12 items-center rounded-full px-5 font-bold ring-1 ring-[#1F2230]/20 hover:bg-white">From {p.from}</a>)}
+          {SWITCH_PAGES.map((p) => <a key={p.path} href={p.path} className="inline-flex min-h-12 items-center rounded-full px-5 font-bold ring-1 ring-[#14151F]/20 hover:bg-white">From {p.from}</a>)}
         </div>
       </SiteSection>
 
@@ -191,7 +203,7 @@ function HomePage() {
       <SiteSection eyebrow="Getting started" title="From subscription to first bill">
         <ol className="grid gap-6 md:grid-cols-3">
           {STEPS.map(([t, d], i) => (
-            <li key={t} className="rounded-3xl bg-white p-6 ring-1 ring-[#1F2230]/10">
+            <li key={t} className="rounded-3xl bg-white p-6 ring-1 ring-[#14151F]/10">
               <span className="font-brand text-6xl leading-none text-primary">{i + 1}</span>
               <p className="mt-3 text-lg font-extrabold">{t}</p>
               <p className="mt-1 text-sm text-muted-foreground">{d}</p>
@@ -203,7 +215,7 @@ function HomePage() {
       <SiteSection eyebrow="Included in both plans" title="What every outlet receives" tone="ink">
         <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
           {INCLUDED.map(([t, d]) => (
-            <div key={t} className="border-t border-[#FAF7F2]/20 pt-4"><p className="text-lg font-extrabold">{t}</p><p className="mt-1 text-sm text-[#FAF7F2]/70">{d}</p></div>
+            <div key={t} className="border-t border-[#F7F1E3]/20 pt-4"><p className="text-lg font-extrabold">{t}</p><p className="mt-1 text-sm text-[#F7F1E3]/70">{d}</p></div>
           ))}
         </div>
       </SiteSection>

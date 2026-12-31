@@ -68,14 +68,14 @@ export default function WebsiteConsent() {
     setOpen(false); setSettings(false);
   };
   if (!hydrated) return null;
-  if (!open) return <button type="button" className="block w-full bg-background py-3 text-sm text-muted-foreground underline" onClick={() => {
+  if (!open) return <button type="button" className="theme-xtsy site-deco block w-full bg-[#14151F] py-3 text-sm text-[#F7F1E3]/75 underline" onClick={() => {
     setGpc((navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true);
     setAnalytics(readChoice("analytics") === "granted"); setAdvertising(readChoice("advertising") === "granted");
     setSettings(true); setOpen(true);
   }}>Cookie settings</button>;
   return createPortal(
-    <div className={policy ? "fixed inset-x-0 bottom-0 z-[100] px-3 pb-3" : "fixed inset-0 z-[100] flex items-center justify-center bg-foreground/60 p-3"}>
-      <div ref={panel} role={policy ? "region" : "dialog"} aria-modal={policy ? undefined : true} aria-labelledby="website-consent-title" className="mx-auto max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-background p-6 text-foreground shadow-xl">
+    <div className={policy ? "theme-xtsy site-deco fixed inset-x-0 bottom-0 z-[100] px-3 pb-3" : "theme-xtsy site-deco fixed inset-0 z-[100] flex items-center justify-center bg-foreground/60 p-3"}>
+      <div ref={panel} role={policy ? "region" : "dialog"} aria-modal={policy ? undefined : true} aria-labelledby="website-consent-title" className="mx-auto max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-2xl border-2 border-[#D8AE55] bg-background p-6 text-foreground shadow-xl">
         <h2 id="website-consent-title" className="font-brand text-3xl">{settings ? "Cookie settings" : "Your privacy choices"}</h2>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">We count visits without identifying you. If you accept, we also measure clicks. Optional analytics and advertising cookies help us understand website use and measure our advertising. This helps us improve the site and measure our advertising.</p>
         <a href="/privacy" className="mt-2 inline-block text-sm font-semibold text-primary underline">Read our privacy policy</a>

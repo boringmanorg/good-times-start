@@ -23,7 +23,7 @@ export function ShareBar({ path, text }: { path?: string; text: string }) {
     }
   };
   const btn =
-    "inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-bold ring-1 ring-[#1F2230]/15 hover:bg-white";
+    "inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-bold ring-1 ring-[#14151F]/15 hover:bg-white";
   return (
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Share this page">
       <span className="mr-1 text-sm font-bold">Share with a restaurant owner:</span>
@@ -60,15 +60,15 @@ export function ScreenGlimpses({ path }: { path: string }) {
     .filter((d) => d !== undefined);
   return (
     <div>
-      <h2 className="font-sans text-2xl font-extrabold normal-case">A glimpse of the screens</h2>
-      <p className="mt-1 text-sm text-[#1F2230]/70">
+      <h2 className="text-[1.75rem] leading-[1.12]">A glimpse of the screens</h2>
+      <p className="mt-1 text-sm text-[#14151F]/70">
         Stills from the demo films: the real software, with made-up outlets and figures.
       </p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {shots.map((d) => (
           <figure
             key={d.id}
-            className="overflow-hidden rounded-2xl bg-white ring-1 ring-[#1F2230]/10"
+            className="overflow-hidden rounded-2xl bg-white ring-1 ring-[#14151F]/10"
           >
             <img
               src={demoStillUrl(d.id, true)}
@@ -77,11 +77,11 @@ export function ScreenGlimpses({ path }: { path: string }) {
               alt={`${d.app}: ${d.title}`}
               loading="lazy"
               decoding="async"
-              className="aspect-[8/5] w-full bg-[#1F2230]/5 object-cover"
+              className="aspect-[8/5] w-full bg-[#14151F]/5 object-cover"
             />
             <figcaption className="p-3 text-sm">
               <span className="font-bold">{d.title}</span>
-              <span className="block text-xs text-[#1F2230]/65">{d.app}</span>
+              <span className="block text-xs text-[#14151F]/65">{d.app}</span>
             </figcaption>
           </figure>
         ))}
@@ -101,7 +101,7 @@ export function ScreenGlimpses({ path }: { path: string }) {
 /** Refer an outlet: both get a month free (honoured by hand by the XTSY team). */
 export function ReferralOffer() {
   return (
-    <div className="grid gap-6 rounded-2xl bg-white p-6 text-[#1F2230] md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+    <div className="grid gap-6 rounded-2xl bg-white p-6 text-[#14151F] md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
       <div>
         <p className="flex items-center gap-2 text-sm font-bold text-primary">
           <Gift className="size-4" />
@@ -110,7 +110,7 @@ export function ReferralOffer() {
         <p className="mt-1 text-2xl font-extrabold">
           You both get {REFERRAL.freeMonths} month free
         </p>
-        <ul className="mt-3 space-y-1.5 text-sm text-[#1F2230]/80">
+        <ul className="mt-3 space-y-1.5 text-sm text-[#14151F]/80">
           {REFERRAL.terms.map((t) => (
             <li key={t}>· {t}</li>
           ))}

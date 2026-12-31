@@ -14,7 +14,7 @@ import { PlanBills, PlanComparison } from "./SitePlans";
 import { choosePlanMessage, whatsappLink, type Billing } from "@/lib/plans";
 import { useState } from "react";
 
-const STATE_TONE: Record<string, string> = { "Rolling out": "bg-[#C98A1B]/15 text-[#7A520C]", Planned: "bg-[#1F2230]/10 text-[#1F2230]" };
+const STATE_TONE: Record<string, string> = { "Rolling out": "bg-[#C98A1B]/15 text-[#7A520C]", Planned: "bg-[#14151F]/10 text-[#14151F]" };
 
 /** One POS model's page: hero, what it does, how it looks, its prices (Restaurant POS only) and questions. No enquiry form. */
 export function ModelPage({ model, plansByModel }: { model: SiteModel; plansByModel: Record<string, PublicPlan[]> }) {
@@ -22,18 +22,18 @@ export function ModelPage({ model, plansByModel }: { model: SiteModel; plansByMo
   const low = plans.map((p) => p.price).filter((p): p is number => p !== null).sort((a, b) => a - b)[0];
   return (
     <SiteShell>
-      <section className="px-4 pb-14 pt-10 md:pb-20 md:pt-16">
+      <section className="bg-[#14151F] px-4 pb-14 pt-10 text-[#F7F1E3] md:pb-20 md:pt-16">
         <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-10 lg:grid-cols-[1fr_1.05fr] lg:gap-14">
           <div>
-            <p className="xt-eyebrow text-primary">{model.name} · {STATUS_LABEL[model.status]}</p>
-            <h1 className="mt-2 text-[3.1rem] leading-[0.92] sm:text-7xl">{model.headline}</h1>
-            <p className="mt-3 text-xs text-[#1F2230]/70">Updated {updatedText(model.path)} · By the <a href="/about" className="underline underline-offset-2">XTSY POS team</a></p>
-            <p className="mt-5 max-w-[36rem] text-lg leading-relaxed text-muted-foreground">{model.intro}</p>
+            <p className="xt-eyebrow text-[#D8AE55]">{model.name} · {STATUS_LABEL[model.status]}</p>
+            <h1 className="mt-2 text-balance text-[2.4rem] leading-[1.06] text-[#F3DDA0] sm:text-5xl lg:text-6xl">{model.headline}</h1>
+            <p className="mt-3 text-xs text-[#F7F1E3]/75">Updated {updatedText(model.path)} · By the <a href="/about" className="underline underline-offset-2">XTSY POS team</a></p>
+            <p className="mt-5 max-w-[36rem] text-lg leading-relaxed text-[#F7F1E3]/85">{model.intro}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               {low !== undefined ? <a href="#plans" className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-extrabold text-primary-foreground hover:opacity-90">{`Plans from ₹${low.toLocaleString("en-IN")} a month`}</a> : null}
-              <a href="#features" className="inline-flex min-h-12 items-center rounded-full px-6 font-extrabold ring-1 ring-[#1F2230]/20 hover:bg-white">{model.status === "soon" ? "See what's coming" : "See what it does"}</a>
+              <a href="#features" className="inline-flex min-h-12 items-center rounded-full px-6 font-extrabold text-[#F3DDA0] ring-1 ring-[#D8AE55] hover:bg-[#D8AE55]/15">{model.status === "soon" ? "See what's coming" : "See what it does"}</a>
             </div>
-            <p className="mt-6 text-sm text-muted-foreground">For {model.for.toLowerCase()}.</p>
+            <p className="mt-6 text-sm text-[#F7F1E3]/75">For {model.for.toLowerCase()}.</p>
           </div>
           <ModelMedia model={model} />
         </div>
@@ -44,7 +44,7 @@ export function ModelPage({ model, plansByModel }: { model: SiteModel; plansByMo
       <SiteSection id="features" eyebrow="What it does" title={model.status === "soon" ? "What it will do" : `Inside ${model.name}`}>
         <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
           {model.features.map((f) => (
-            <div key={f.title} className="border-t-2 border-[#1F2230] pt-4">
+            <div key={f.title} className="border-t-2 border-[#14151F] pt-4">
               <h3 className="flex flex-wrap items-center gap-2 text-lg font-extrabold">{f.title}{f.state ? <span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-bold", STATE_TONE[f.state] ?? STATE_TONE["Planned"])}>{f.state}</span> : null}</h3>
               <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{f.text}</p>
             </div>
@@ -61,9 +61,9 @@ export function ModelPage({ model, plansByModel }: { model: SiteModel; plansByMo
         <SiteSection eyebrow="Demo property" title="How it looks" tone="sand">
           <div className="grid gap-5 lg:grid-cols-2">
             {[[siteImageUrl("stays-rates.jpg"), "Rates and availability, with suggested rates"], [siteImageUrl("stays-home.jpg"), "Home: arrivals, occupancy and what's worth a look"]].map(([src, cap]) => (
-              <figure key={src} className="overflow-hidden rounded-2xl bg-white ring-1 ring-[#1F2230]/10">
+              <figure key={src} className="overflow-hidden rounded-2xl bg-white ring-1 ring-[#14151F]/10">
                 <img src={src} alt={`Hostel POS ${cap!.toLowerCase()}`} width={1440} height={900} loading="lazy" className="block h-auto w-full" />
-                <figcaption className="border-t border-[#1F2230]/10 px-4 py-2.5 text-xs text-muted-foreground">{cap}. Demo data.</figcaption>
+                <figcaption className="border-t border-[#14151F]/10 px-4 py-2.5 text-xs text-muted-foreground">{cap}. Demo data.</figcaption>
               </figure>
             ))}
           </div>
@@ -95,22 +95,22 @@ export function ModelPage({ model, plansByModel }: { model: SiteModel; plansByMo
 
 function ModelMedia({ model }: { model: SiteModel }) {
   if (model.id === "restaurant_pos") {
-    return <div className="rounded-[28px] bg-[#1F2230] p-3 sm:p-4"><DemoVideo id="outlets" title="One POS, eight kinds of outlet" eager /><p className="mt-3 px-1 text-sm text-[#FAF7F2]/75">One POS, eight kinds of outlet. Real screens, sample figures.</p></div>;
+    return <div className="rounded-3xl p-3 ring-2 ring-[#D8AE55] sm:p-4"><DemoVideo id="outlets" title="One POS, eight kinds of outlet" eager /><p className="mt-3 px-1 text-sm text-[#F7F1E3]/75">One POS, eight kinds of outlet. Real screens, sample figures.</p></div>;
   }
   if (model.id === "hostel_pos") {
     return (
-      <figure className="overflow-hidden rounded-[28px] bg-[#1F2230] p-3 sm:p-4">
+      <figure className="overflow-hidden rounded-3xl bg-[#14151F] p-3 sm:p-4">
         <img src={siteImageUrl("stays-rates.jpg")} alt="Hostel POS rates calendar with suggested rates" width={1440} height={900} className="block h-auto w-full rounded-xl" />
-        <figcaption className="mt-3 px-1 text-sm text-[#FAF7F2]/75">Rates and availability with suggested rates. Demo property and data.</figcaption>
+        <figcaption className="mt-3 px-1 text-sm text-[#F7F1E3]/75">Rates and availability with suggested rates. Demo property and data.</figcaption>
       </figure>
     );
   }
   return (
-    <div className="rounded-[28px] bg-[#1F2230] p-6 text-[#FAF7F2] sm:p-8">
-      <p className="xt-eyebrow text-[#E8B4C0]">Coming soon</p>
+    <div className="rounded-3xl bg-[#14151F] p-6 text-[#F7F1E3] sm:p-8">
+      <p className="xt-eyebrow text-[#D8AE55]">Coming soon</p>
       <p className="font-brand mt-1 text-4xl leading-none">{model.name}</p>
       <ul className="mt-5 space-y-3">
-        {model.features.map((f) => <li key={f.title} className="flex gap-3"><Check className="mt-0.5 size-5 shrink-0 text-[#E8B4C0]" /><span><span className="font-bold">{f.title}</span><span className="block text-sm text-[#FAF7F2]/70">{f.text}</span></span></li>)}
+        {model.features.map((f) => <li key={f.title} className="flex gap-3"><Check className="mt-0.5 size-5 shrink-0 text-[#D8AE55]" /><span><span className="font-bold">{f.title}</span><span className="block text-sm text-[#F7F1E3]/70">{f.text}</span></span></li>)}
       </ul>
     </div>
   );

@@ -1,6 +1,6 @@
 export function Faq({ items }: { items: { q: string; a: string }[] }) {
   return (
-    <div className="max-w-3xl divide-y divide-[#1F2230]/10 border-y border-[#1F2230]/10">
+    <div className="max-w-3xl divide-y divide-[#14151F]/10 border-y border-[#14151F]/10">
       {items.map((f) => (
         <details key={f.q} className="group py-4 [&_summary::-webkit-details-marker]:hidden">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-bold"><h3 className="text-base">{f.q}</h3><span className="text-2xl leading-none text-primary transition-transform group-open:rotate-45" aria-hidden="true">+</span></summary>

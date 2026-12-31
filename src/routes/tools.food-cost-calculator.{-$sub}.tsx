@@ -45,11 +45,11 @@ function FoodCostTool() {
       answer={<><strong>Food cost % = ingredient cost of one plate ÷ selling price without GST × 100.</strong> Enter each ingredient with the quantity one plate uses and the price you pay per unit. The calculator shows the plate's cost, its food cost and margin, and the menu price that would hit your target.</>}
       related={[{ href: "/guides/gst-on-restaurant-bills", label: "GST on restaurant bills: 5% or 18%?" }, { href: "/restaurant-pos", label: "Restaurant POS: recipe costing from your own purchase bills (Pro)" }]}
     >
-      <section aria-label="Calculator" className="not-prose rounded-2xl border border-[#1F2230]/10 bg-white p-4 text-[#1F2230] sm:p-5">
-        <div className="hidden grid-cols-[minmax(0,1fr)_6.5rem_7rem_6rem_2.5rem] gap-2 text-xs font-semibold text-[#1F2230]/70 sm:grid">
+      <section aria-label="Calculator" className="not-prose rounded-2xl border border-[#14151F]/10 bg-white p-4 text-[#14151F] sm:p-5">
+        <div className="hidden grid-cols-[minmax(0,1fr)_6.5rem_7rem_6rem_2.5rem] gap-2 text-xs font-semibold text-[#14151F]/70 sm:grid">
           <span>Ingredient</span><span>Qty a plate</span><span>Price a unit (₹)</span><span className="text-right">Cost</span><span />
         </div>
-        <p className="text-xs font-semibold text-[#1F2230]/70 sm:hidden">Each ingredient: name, quantity one plate uses, price you pay per unit (₹)</p>
+        <p className="text-xs font-semibold text-[#14151F]/70 sm:hidden">Each ingredient: name, quantity one plate uses, price you pay per unit (₹)</p>
         <ul className="mt-2 space-y-3 sm:space-y-2">
           {lines.map((l, i) => (
             <li key={i} className="!ml-0 !list-none grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_6.5rem_7rem_6rem_2.5rem] sm:items-center">
@@ -57,13 +57,13 @@ function FoodCostTool() {
               <input aria-label={`Quantity of ${l.name || `ingredient ${i + 1}`}`} inputMode="decimal" placeholder="Qty a plate" className={field} value={Number.isFinite(l.qty) ? l.qty : ""} onChange={(e) => set(i, { qty: Number(e.target.value) })} />
               <input aria-label={`Price a unit of ${l.name || `ingredient ${i + 1}`}`} inputMode="decimal" placeholder="₹ a unit" className={field} value={Number.isFinite(l.unitPrice) ? l.unitPrice : ""} onChange={(e) => set(i, { unitPrice: Number(e.target.value) })} />
               <span className="text-right text-sm font-semibold tabular-nums">{inr((l.qty > 0 && l.unitPrice > 0 ? l.qty * l.unitPrice : 0))}</span>
-              <button type="button" aria-label={`Remove ${l.name || `ingredient ${i + 1}`}`} onClick={() => edit(() => setLines((ls) => ls.filter((_, j) => j !== i)))} className="inline-control grid size-9 place-items-center justify-self-end rounded-full text-[#1F2230]/50 hover:bg-[#1F2230]/5 hover:text-[#A12444]"><Trash2 className="size-4" /></button>
+              <button type="button" aria-label={`Remove ${l.name || `ingredient ${i + 1}`}`} onClick={() => edit(() => setLines((ls) => ls.filter((_, j) => j !== i)))} className="inline-control grid size-9 place-items-center justify-self-end rounded-full text-[#14151F]/50 hover:bg-[#14151F]/5 hover:text-[#A12444]"><Trash2 className="size-4" /></button>
             </li>
           ))}
         </ul>
-        <button type="button" onClick={() => edit(() => setLines((ls) => [...ls, { name: "", qty: 0, unitPrice: 0 }]))} className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#1F2230]/15 px-3 py-1.5 text-sm font-semibold"><Plus className="size-4" />Add ingredient</button>
+        <button type="button" onClick={() => edit(() => setLines((ls) => [...ls, { name: "", qty: 0, unitPrice: 0 }]))} className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#14151F]/15 px-3 py-1.5 text-sm font-semibold"><Plus className="size-4" />Add ingredient</button>
 
-        <div className="mt-5 grid gap-3 border-t border-[#1F2230]/10 pt-4 sm:grid-cols-3">
+        <div className="mt-5 grid gap-3 border-t border-[#14151F]/10 pt-4 sm:grid-cols-3">
           <label className="text-sm font-semibold">Menu price (₹)<input inputMode="decimal" className={`${field} mt-1`} value={price || ""} onChange={(e) => edit(() => setPrice(Number(e.target.value)))} /></label>
           <label className="text-sm font-semibold">Target food cost (%)<input inputMode="numeric" className={`${field} mt-1`} value={target || ""} onChange={(e) => edit(() => setTarget(Number(e.target.value)))} /></label>
           <label className="flex items-center gap-2 self-end pb-2 text-sm font-semibold"><input type="checkbox" checked={inclusive} onChange={(e) => edit(() => setInclusive(e.target.checked))} className="size-4 accent-[#A12444]" />Price includes 5% GST</label>
@@ -75,7 +75,7 @@ function FoodCostTool() {
           <Out label="Margin a plate" value={r.netPrice ? inr(r.margin) : "—"} note={inclusive && r.netPrice ? `on ${inr(r.netPrice)} without GST` : undefined} />
           <Out label={`Price for ${target || 0}%`} value={r.priceForTarget ? `₹${r.priceForTarget.toLocaleString("en-IN")}` : "—"} note={inclusive ? "menu price, with GST" : "menu price"} />
         </dl>
-        <p className="mt-3 text-xs text-[#1F2230]/70">Everything is worked out on this page; nothing you type is sent anywhere.</p>
+        <p className="mt-3 text-xs text-[#14151F]/70">Everything is worked out on this page; nothing you type is sent anywhere.</p>
       </section>
 
       <h2>How to use the numbers</h2>
@@ -97,10 +97,10 @@ function FoodCostTool() {
 
 function Out({ label, value, note, warn }: { label: string; value: string; note?: string | undefined; warn?: boolean }) {
   return (
-    <div className={`rounded-xl border p-3 ${warn ? "border-[#a65a00]/50 bg-[#a65a00]/10" : "border-[#1F2230]/10"}`}>
-      <dt className="text-xs text-[#1F2230]/70">{label}</dt>
+    <div className={`rounded-xl border p-3 ${warn ? "border-[#a65a00]/50 bg-[#a65a00]/10" : "border-[#14151F]/10"}`}>
+      <dt className="text-xs text-[#14151F]/70">{label}</dt>
       <dd className={`mt-0.5 text-xl font-extrabold tabular-nums ${warn ? "text-[#a65a00]" : ""}`}>{value}</dd>
-      {note ? <dd className="text-[11px] text-[#1F2230]/70">{note}</dd> : null}
+      {note ? <dd className="text-[11px] text-[#14151F]/70">{note}</dd> : null}
     </div>
   );
 }
