@@ -12,6 +12,9 @@ export const GST_MODES: { v: GstMode; l: string; hint: string }[] = [
 /** Restaurant service SAC code. */
 export const RESTAURANT_SAC = "996331";
 
+/** Every mode an outlet can switch on. Pluxee needs the outlet's own Pluxee account, so it stays off until ticked. */
+export const PAYMENT_MODE_CHOICES: PaymentMode[] = ["cash", "upi", "card", "pluxee", "wallet", "credit", "points"];
+/** What an outlet that never chose accepts. */
 export const ALL_PAYMENT_MODES: PaymentMode[] = ["cash", "upi", "card", "wallet", "credit", "points"];
 
 export function gstModeOf(settings: RestaurantSettings): GstMode {

@@ -48,7 +48,7 @@ export function amendBlocked(order: Order, isAdmin: boolean, now: number): strin
   return null;
 }
 
-export const AMEND_MODES: PaymentMode[] = ["cash", "upi", "card", "wallet", "credit"];
+export const AMEND_MODES: PaymentMode[] = ["cash", "upi", "card", "pluxee", "wallet", "credit"];
 
 function snapshot(o: Pick<Order, keyof AmendSnapshot>): AmendSnapshot {
   return {

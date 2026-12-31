@@ -14,7 +14,7 @@ export function pointsAdjustmentProblem(customerId: string, staffPhone: string |
     : null;
 }
 
-const REAL_MONEY = new Set<string>(["cash", "upi", "card", "wallet"]);
+const REAL_MONEY = new Set<string>(["cash", "upi", "card", "pluxee", "wallet"]);
 
 export function earnedPoints(order: Pick<Order, "total" | "taxable" | "subtotal" | "discountAmt" | "payments">, loyaltyPct: number, qualifying = true): number {
   if (loyaltyPct <= 0 || !qualifying) return 0;
@@ -156,7 +156,7 @@ export function billMessage(order: Pick<Order, "billNo" | "total" | "payments" |
   const first = (order.customer?.name ?? "").trim().split(/\s+/)[0];
   const when = new Date(order.settledAt ?? order.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
   const items = order.lines.reduce((n, l) => n + l.qty, 0);
-  const paid = order.payments.length ? ` · paid by ${[...new Set(order.payments.map((p) => (p.mode === "upi" ? "UPI" : p.mode === "gift_card" ? "gift card" : p.mode)))].join(" + ")}` : "";
+  const paid = order.payments.length ? ` · paid by ${[...new Set(order.payments.map((p) => (p.mode === "upi" ? "UPI" : p.mode === "gift_card" ? "gift card" : p.mode === "pluxee" ? "Pluxee" : p.mode)))].join(" + ")}` : "";
   const amount = `₹${order.total.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
   return [
     `Hi${first ? ` ${first}` : ""}, thank you for visiting ${restaurant || "us"}!`,

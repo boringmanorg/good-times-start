@@ -3,12 +3,13 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { placeName } from "@/lib/table-logic";
 import { useLiveQuery } from "dexie-react-hooks";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
-import { Search, Minus, Plus, Trash2, Banknote, Smartphone, CreditCard, Printer, Share, ShoppingBag, X, Star, ChefHat, Wallet, UserRound, ArrowLeftRight, BadgePercent, HandCoins, ArrowLeft, Check, Gift } from "lucide-react";
+import { Search, Minus, Plus, Trash2, Banknote, Smartphone, CreditCard, Printer, Share, ShoppingBag, X, Star, ChefHat, Wallet, UserRound, ArrowLeftRight, BadgePercent, HandCoins, ArrowLeft, Check, Gift, UtensilsCrossed } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useRestaurantSettings } from "@/lib/use-settings";
 import { PaymentPanel, ReasonPrompt, UpiPay } from "@/components/PaymentDialogs";
 import { isAdmin, useStaff } from "@/lib/staff";
-import { maxDiscountFor, type Payment } from "@/lib/payment-logic";
+import { maxDiscountFor, pluxeeProblem, type Payment } from "@/lib/payment-logic";
+import { ALL_PAYMENT_MODES } from "@/lib/billing-config";
 import { billMessage, customerStats, guestDiscount, guestGetsMessages, normalisePhone } from "@/lib/customer-logic";
 import { waLink } from "@/lib/marketing-logic";
 import { saveFeedback } from "@/lib/customer-actions";
@@ -235,6 +236,8 @@ function PosPage() {
   };
   const settleOptions = { autoKot: Boolean(settings.autoKotOnSettle), onKots: (k: Kot[]) => { void printKots(k, "sent"); } };
   const pay = async (mode: PaymentMode) => {
+    const problem = pluxeeProblem([{ mode, amount: cart.totals.total }], cart.totals.discountAmt);
+    if (problem) { toast.error(problem); return; }
     if (!(await allowSettle(user, "Settle this bill", user?.restaurantId))) return;
     if (mode === "upi" && settings.upiVpa) { setUpiOpen(true); return; }
     done(await cart.settle(mode, closedBy, settleOptions));
@@ -450,7 +453,7 @@ function PosPage() {
           <>
           {/* Every way to pay sits on one row, so the ordered items above keep the room. */}
           <div className="mt-1.5 grid auto-cols-fr grid-flow-col gap-2">
-            {([["cash", "Cash", Banknote], ["upi", "UPI", Smartphone], ["card", "Card", CreditCard]] as const).filter(([m]) => !settings.paymentModes || settings.paymentModes.includes(m)).map(([m, l, Icon]) => (
+            {([["cash", "Cash", Banknote], ["upi", "UPI", Smartphone], ["card", "Card", CreditCard], ["pluxee", "Pluxee", UtensilsCrossed]] as const).filter(([m]) => (settings.paymentModes ?? ALL_PAYMENT_MODES).includes(m)).map(([m, l, Icon]) => (
               m === "upi" && settings.upiVpa ? (
                 // UPI shows the QR first; "Payment received" there is the second step.
                 <button key={m} disabled={blocked} onClick={() => void pay(m)}
@@ -608,7 +611,7 @@ function PosPage() {
         <DialogContent className="max-h-[92vh] max-w-md overflow-y-auto">
           {payOpen ? <PaymentPanel lines={cart.lines} discountPct={cart.discountPct} serviceChargePct={cart.serviceChargePct}
             canSplitBill={!!cart.activeOrder && cart.lines.reduce((s, l) => s + l.qty, 0) > 1} tax={cart.tax}
-            allowedModes={[...(settings.paymentModes ?? ['cash', 'upi', 'card', 'wallet', 'credit', 'points'] as PaymentMode[]).filter(m => m !== 'gift_card'), ...(giftCardsOn ? ['gift_card' as const] : [])]}
+            allowedModes={[...(settings.paymentModes ?? ALL_PAYMENT_MODES).filter(m => m !== 'gift_card'), ...(giftCardsOn ? ['gift_card' as const] : [])]}
             initialGiftCard={giftCheckout} restaurantId={user?.restaurantId}
             pointsAvailable={loyaltyPct > 0 ? guest?.stats.points ?? 0 : 0} hasCustomer={!!guestId}
             onSettle={payWith} onSettlePart={payPart} /> : null}

@@ -12,7 +12,7 @@ import { supabase } from "@/lib/supabase-app";
 import { ROLE_LABELS, isAdmin, useStaff, type StaffRole } from "@/lib/staff";
 import { getDb, loadSampleData, resetDevice, saveSettings, unsentBillCount } from "@/lib/db";
 import { computeTotals } from "@/lib/billing";
-import { ALL_PAYMENT_MODES, GST_MODES, RESTAURANT_SAC } from "@/lib/billing-config";
+import { ALL_PAYMENT_MODES, PAYMENT_MODE_CHOICES, GST_MODES, RESTAURANT_SAC } from "@/lib/billing-config";
 import { savePrintConfig, usePrintConfig } from "@/lib/print-config";
 import { PrinterMethod } from "@/components/PrinterMethod";
 import type { PrintConfig } from "@/lib/print-logic";
@@ -310,6 +310,7 @@ const PAY_LABELS: Record<PaymentMode, string> = {
   cash: "Cash",
   upi: "UPI",
   card: "Card",
+  pluxee: "Pluxee",
   wallet: "Wallet",
   credit: "Due (pay later)",
   points: "Loyalty points",
@@ -501,7 +502,7 @@ function BillingSettings() {
           <fieldset>
             <legend className="text-sm font-medium">Payment modes you accept</legend>
             <div className="mt-2 flex flex-wrap gap-2">
-              {ALL_PAYMENT_MODES.filter((m) => m !== "points" || loyaltyOn).map((m) => (
+              {PAYMENT_MODE_CHOICES.filter((m) => m !== "points" || loyaltyOn).map((m) => (
                 <label
                   key={m}
                   className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${modes.includes(m) ? "border-primary bg-primary-tint" : "border-border"}`}
@@ -522,6 +523,7 @@ function BillingSettings() {
                 </label>
               ))}
             </div>
+            <p className="mt-2 text-xs text-muted-foreground">Pluxee: take the payment on your Pluxee machine or app first, then settle the bill here. Bills paid by Pluxee carry no discount.</p>
           </fieldset>
         </div>
       </Section>

@@ -17,7 +17,7 @@ type D = Record<string, unknown>;
 const obj = (v: unknown): D => (v && typeof v === "object" && !Array.isArray(v) ? (v as D) : {});
 const s = (v: unknown) => (v === null || v === undefined ? "" : String(v));
 const rupees = (v: unknown) => `₹${Number(v ?? 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
-const PAY: Record<string, string> = { cash: "Cash", upi: "UPI", card: "Card", wallet: "Wallet / Swiggy / Zomato", credit: "Due", points: "Points", gift_card: "Gift card", bank: "Bank", other: "Other" };
+const PAY: Record<string, string> = { cash: "Cash", upi: "UPI", card: "Card", pluxee: "Pluxee", wallet: "Wallet / Swiggy / Zomato", credit: "Due", points: "Points", gift_card: "Gift card", bank: "Bank", other: "Other" };
 
 const SECRET = /(code|pin|token|secret|key|password)$/i;
 /** Fields that only keep the system's own books; a change to only these is routine. */

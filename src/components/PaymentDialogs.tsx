@@ -6,7 +6,7 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import { DialogTitle } from "@/components/ui/dialog";
 import { computeTotals, formatINR, upiLink, type TaxOptions } from "@/lib/billing";
 import { splitLines } from "@/lib/bill-splitting";
-import { PAYMENT_MODES, paymentSummary, roundOffOffer, type Payment } from "@/lib/payment-logic";
+import { PAYMENT_MODES, paymentSummary, pluxeeProblem, roundOffOffer, type Payment } from "@/lib/payment-logic";
 import type { CartLine, PaymentMode } from "@/lib/types";
 import { Dropdown } from "@/components/Dropdown";
 import { Segmented } from "@/components/Segmented";
@@ -34,7 +34,9 @@ export function UpiPay({ vpa, payee, amount, billNo, onPaid }: { vpa: string; pa
 }
 
 /** Extra rules on top of the totals: points can't exceed the balance, and dues need a known guest. */
-function paymentRuleError(entries: Payment[], pointsAvailable: number, hasCustomer: boolean): string {
+function paymentRuleError(entries: Payment[], pointsAvailable: number, hasCustomer: boolean, discountAmt: number): string {
+  const pluxee = pluxeeProblem(entries, discountAmt);
+  if (pluxee) return pluxee;
   const giftError = giftPaymentProblem(entries);
   if (giftError) return giftError;
   const points = entries.filter((e) => e.mode === "points").reduce((s, e) => s + Math.max(0, e.amount), 0);
@@ -46,16 +48,18 @@ function paymentRuleError(entries: Payment[], pointsAvailable: number, hasCustom
 /** ₹1,162 for whole rupees, ₹1,162.40 otherwise. */
 const rupees = (n: number) => formatINR(n, Number.isInteger(n) ? 0 : 2);
 
-function PaymentRows({ total, entries, setEntries, pointsAvailable, hasCustomer, allowedModes, restaurantId, billTotal, autoRoundOff, payTotal, setPayTotal }: {
+function PaymentRows({ total, entries, setEntries, pointsAvailable, hasCustomer, allowedModes, restaurantId, billTotal, autoRoundOff, payTotal, setPayTotal, discountAmt }: {
   total: number; entries: Payment[]; setEntries: (next: Payment[]) => void; pointsAvailable: number; hasCustomer: boolean; allowedModes?: PaymentMode[] | undefined;
   restaurantId?: string | null | undefined;
   /** The bill before any round-off the cashier chose, and its automatic round-off. */
   billTotal: number; autoRoundOff: number;
+  /** The discount on the items being paid for (Pluxee takes none). */
+  discountAmt: number;
   payTotal: number | null; setPayTotal: (n: number | null) => void;
 }) {
   const offer = payTotal === null ? roundOffOffer(entries, billTotal, autoRoundOff) : null;
   const summary = paymentSummary(entries, total);
-  const ruleError = paymentRuleError(entries, pointsAvailable, hasCustomer);
+  const ruleError = paymentRuleError(entries, pointsAvailable, hasCustomer, discountAmt);
   const modes = PAYMENT_MODES.filter((m) => (!allowedModes || allowedModes.includes(m.v) || entries.some((e) => e.mode === m.v))
     && (m.v !== "points" || pointsAvailable > 0 || entries.some((e) => e.mode === "points")));
   const update = (index: number, change: Partial<Payment>) => setEntries(entries.map((p, i) => (i === index ? { ...p, ...change } : p)));
@@ -129,11 +133,12 @@ export function PaymentPanel({ lines, discountPct, serviceChargePct, tax = {}, c
   const splitTotal = useMemo(() => {
     const { split } = splitLines(lines, quantities);
     const t = computeTotals(split, discountPct, serviceChargePct, tax);
-    return { count: split.reduce((s, l) => s + l.qty, 0), total: t.total, roundOff: t.roundOff };
+    return { count: split.reduce((s, l) => s + l.qty, 0), total: t.total, roundOff: t.roundOff, discountAmt: t.discountAmt };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- tax rules are fixed for an open bill
   }, [discountPct, lines, quantities, serviceChargePct]);
   const whole = computeTotals(lines, discountPct, serviceChargePct, tax);
   const billTotal = tab === "pay" ? whole.total : splitTotal.total;
+  const discountAmt = tab === "pay" ? whole.discountAmt : splitTotal.discountAmt;
   const autoRoundOff = tab === "pay" ? whole.roundOff : splitTotal.roundOff;
   const [entries, setEntriesRaw] = useState<Payment[]>([{ mode: initialGiftCard ? 'gift_card' : 'cash', amount: billTotal }]);
   // A round-off belongs to the amounts it was offered for: editing a payment drops it.
@@ -176,11 +181,11 @@ export function PaymentPanel({ lines, discountPct, serviceChargePct, tax = {}, c
       <div className="mt-4">
         {tab === "split" && splitTotal.count === 0
           ? <p className="rounded-lg border border-dashed border-border p-4 text-center text-sm text-muted-foreground">Pick items above to see this guest's share.</p>
-          : <PaymentRows total={total} entries={entries} setEntries={setEntries} pointsAvailable={pointsAvailable} hasCustomer={hasCustomer} restaurantId={restaurantId} billTotal={billTotal} autoRoundOff={autoRoundOff} payTotal={payTotal} setPayTotal={setPayTotal} allowedModes={tab === 'split' ? (allowedModes ?? PAYMENT_MODES.map(m => m.v)).filter(m => m !== 'gift_card') : allowedModes} />}
+          : <PaymentRows total={total} entries={entries} setEntries={setEntries} pointsAvailable={pointsAvailable} hasCustomer={hasCustomer} restaurantId={restaurantId} billTotal={billTotal} autoRoundOff={autoRoundOff} payTotal={payTotal} setPayTotal={setPayTotal} discountAmt={discountAmt} allowedModes={tab === 'split' ? (allowedModes ?? PAYMENT_MODES.map(m => m.v)).filter(m => m !== 'gift_card') : allowedModes} />}
       </div>
 
       <ConfirmButton id="settle-panel" className={cn(buttonVariants(), "mt-4 h-11 w-full")} armedClassName="!bg-gold !text-gold-foreground"
-        disabled={busy || !summary.complete || !!paymentRuleError(entries, pointsAvailable, hasCustomer) || (tab === "split" && splitTotal.count === 0)}
+        disabled={busy || !summary.complete || !!paymentRuleError(entries, pointsAvailable, hasCustomer, discountAmt) || (tab === "split" && splitTotal.count === 0)}
         onConfirm={async () => { setBusy(true); try { await (tab === 'pay' ? onSettle(entries, roundTo) : onSettlePart(quantities, entries, roundTo)); } finally { setBusy(false); } }}
         confirm={`Tap again to settle ${formatINR(total, 0)}`}>
         {tab === "pay" ? `Settle ${formatINR(total, 0)}` : `Settle ${splitTotal.count} item${splitTotal.count === 1 ? "" : "s"}, ${formatINR(total, 0)}`}

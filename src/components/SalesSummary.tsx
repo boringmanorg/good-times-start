@@ -18,7 +18,7 @@ import {
 import type { Order, PaymentMode } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const PAYMENTS: (PaymentMode | "split")[] = ["cash", "upi", "card", "wallet", "credit", "points", "split"];
+const PAYMENTS: (PaymentMode | "split")[] = ["cash", "upi", "card", "pluxee", "wallet", "credit", "points", "split"];
 const money = (n: number) => formatINR(n, 0);
 
 function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {

@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { maxDiscountFor, paymentSummary, repairedSettlementPayments, settledPayments } from "./payment-logic";
+import { maxDiscountFor, paymentSummary, pluxeeProblem, repairedSettlementPayments, settledPayments } from "./payment-logic";
 import { computeTotals } from "./billing";
 
 describe("payments", () => {
+  it("Pluxee settles a bill like any other mode, and only without a discount", () => {
+    expect(paymentSummary([{ mode: "pluxee", amount: 430 }], 430)).toMatchObject({ change: 0, complete: true, error: "" });
+    expect(settledPayments([{ mode: "pluxee", amount: 300 }, { mode: "cash", amount: 130 }], 430)).toEqual([{ mode: "pluxee", amount: 300 }, { mode: "cash", amount: 130 }]);
+    expect(pluxeeProblem([{ mode: "pluxee", amount: 430 }], 0)).toBe("");
+    expect(pluxeeProblem([{ mode: "upi", amount: 430 }], 43)).toBe("");
+    expect(pluxeeProblem([{ mode: "pluxee", amount: 0 }, { mode: "cash", amount: 430 }], 43)).toBe("");
+    expect(pluxeeProblem([{ mode: "cash", amount: 130 }, { mode: "pluxee", amount: 300 }], 43)).toMatch(/No discount on Pluxee/);
+  });
   it("repairs queued NC settlements without inventing a cash payment", () => {
     expect(repairedSettlementPayments({ status: "settled", total: 0, payments: [{ mode: "cash", amount: 0 }] })).toEqual([]);
   });

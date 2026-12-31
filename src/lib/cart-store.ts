@@ -12,7 +12,7 @@ import { mergeSentLines, newUid, sameLines, type RecordKind } from "./sync-core"
 import { applyLocalStockSale } from "./cloud-sync";
 import { buildLine, priceFor } from "./menu-logic";
 import { latestHeldOrder } from "./table-actions";
-import { settledPayments, withManualRoundOff, type Payment } from "./payment-logic";
+import { settledPayments, pluxeeProblem, withManualRoundOff, type Payment } from "./payment-logic";
 import { splitLines } from "./bill-splitting";
 import { rememberCustomer } from "./customer-actions";
 import { withCustomerId } from "./customer-logic";
@@ -607,6 +607,8 @@ export function useCart(initialTableId?: string) {
       t = rounded;
     }
     const payments = settledPayments(Array.isArray(payment) ? payment : [{ mode: payment, amount: t.total }], t.total);
+    const noDiscount = pluxeeProblem(payments, t.discountAmt);
+    if (noDiscount) { toast.error(noDiscount); return null; }
     const received = payments.reduce((sum, p) => sum + p.amount, 0);
     if (received + 0.01 < t.total) {
       // Another device added to this table after payment was entered: never record a short payment.
@@ -684,7 +686,8 @@ export function useCart(initialTableId?: string) {
       t = rounded;
     }
     const valueProblem = settledValueProblem(t);
-    if (valueProblem) { toast.error(valueProblem); return null; }
+    const partProblem = valueProblem ?? pluxeeProblem(payment, t.discountAmt);
+    if (partProblem) { toast.error(partProblem); return null; }
     const label = latest?.tableLabel ?? await tableLabelOf(tableId);
     const partUid = newUid();
     const part: Order = withCustomerId({

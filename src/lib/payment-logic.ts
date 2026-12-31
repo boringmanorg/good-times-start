@@ -12,6 +12,7 @@ export const PAYMENT_MODES: { v: PaymentMode; l: string }[] = [
   { v: "cash", l: "Cash" },
   { v: "upi", l: "UPI" },
   { v: "card", l: "Card" },
+  { v: "pluxee", l: "Pluxee" },
   { v: "wallet", l: "Wallet" },
   { v: "credit", l: "Due (pay later)" },
   { v: "points", l: "Loyalty points" },
@@ -21,6 +22,15 @@ export const PAYMENT_MODES: { v: PaymentMode; l: string }[] = [
 export interface Payment { mode: PaymentMode; amount: number; giftCardCode?: string }
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Pluxee (meal card) bills carry no restaurant discount (owner, 22 Dec 2026), whether Pluxee pays all
+ * of the bill or part of it. Returns what to tell the cashier, or "" when the bill may be settled.
+ */
+export function pluxeeProblem(entries: Payment[], discountAmt: number): string {
+  return discountAmt > 0 && entries.some((p) => p.mode === "pluxee" && p.amount > 0)
+    ? "No discount on Pluxee bills. Set Discount to None, then take the payment." : "";
+}
 
 /** How a set of tendered amounts covers a bill. Only cash can be over-tendered (change is given). */
 export function paymentSummary(entries: Payment[], total: number) {
@@ -35,7 +45,7 @@ export function paymentSummary(entries: Payment[], total: number) {
     remaining,
     change,
     /** Card, UPI and other non-cash amounts can't exceed the bill. */
-    error: nonCashOver ? "Card, UPI and other payments add up to more than the bill." : change > cashTendered ? "Change can only be given from cash." : "",
+    error: nonCashOver ? "Card, UPI, Pluxee and other payments add up to more than the bill." : change > cashTendered ? "Change can only be given from cash." : "",
     complete: remaining === 0 && !nonCashOver && change <= cashTendered,
   };
 }
