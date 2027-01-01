@@ -112,7 +112,7 @@ export interface Storefront {
 }
 
 export const GUEST_STATUS_LABEL: Record<GuestStatus, string> = {
-  new: "Sent to the kitchen",
+  new: "Sent to the restaurant",
   accepted: "Accepted. Cooking now.",
   ready: "Ready",
   completed: "Served. Enjoy!",

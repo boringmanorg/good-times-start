@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -14,8 +15,17 @@ export function Segmented<V extends string | number>({ value, onChange, options,
   /** Fill the width with equal segments. */
   stretch?: boolean;
 }) {
+  const row = useRef<HTMLDivElement>(null);
+  // A choice past the edge of a phone scrolls into view, so it is always clear which one is on.
+  useEffect(() => {
+    const box = row.current;
+    const on = box?.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (!box || !on || box.scrollWidth <= box.clientWidth) return;
+    const left = on.getBoundingClientRect().left - box.getBoundingClientRect().left + box.scrollLeft;
+    box.scrollLeft = left - (box.clientWidth - on.offsetWidth) / 2;
+  }, [value, options.length]);
   return (
-    <div role="radiogroup" aria-label={ariaLabel}
+    <div ref={row} role="radiogroup" aria-label={ariaLabel}
       className={cn("no-scrollbar inline-flex max-w-full gap-0.5 overflow-x-auto rounded-[10px] bg-secondary p-0.5", stretch && "flex w-full", className)}>
       {options.map((o) => {
         const on = o.value === value;

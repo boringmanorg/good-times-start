@@ -381,7 +381,7 @@ function MenuPage() {
                   const stock = stockFor(m.id);
                   const low = stock?.tracked && stock.quantity <= stock.lowStockThreshold;
                   return (
-                    <div key={m.id} className="flex items-center gap-3 px-4 py-3">
+                    <div key={m.id} className="flex flex-wrap items-center gap-x-3 px-4 py-3 sm:flex-nowrap">
                       {selecting ? <Checkbox aria-label={`Select ${m.name}`} checked={picked.has(m.id)} onCheckedChange={(v) => pickToggle([m.id], v === true)} /> : null}
                       <VegMark veg={m.veg} />
                       <div className="min-w-0 flex-1">
@@ -400,20 +400,22 @@ function MenuPage() {
                             return <span className={share > 0.35 ? "font-semibold text-warning" : ""}>, food cost {Math.round(share * 100)}%</span>;
                           })()}
                         </div>
-                        {canEdit && !selecting ? (
-                          <label className={`mt-1 inline-flex cursor-pointer items-center gap-2 py-1 text-xs ${m.posOnly ? "font-semibold" : "text-muted-foreground"}`}>
-                            <Checkbox checked={!m.posOnly} onCheckedChange={(v) => void showToGuests(m.id, v === true)} />
-                            {m.posOnly ? "POS only" : "Show on menu and QR"}
-                          </label>
-                        ) : null}
                       </div>
+                      {canEdit && !selecting ? (
+                        <label className={`order-last ml-7 inline-flex basis-full cursor-pointer items-center gap-2 text-xs sm:order-none sm:ml-0 sm:basis-auto sm:shrink-0 ${m.posOnly ? "font-semibold" : "text-muted-foreground"}`}>
+                          <Checkbox checked={!m.posOnly} onCheckedChange={(v) => void showToGuests(m.id, v === true)} />
+                          {m.posOnly ? "POS only" : "Show on menu and QR"}
+                        </label>
+                      ) : null}
                       {stock?.tracked ? (
                         <span className={`hidden rounded-md px-2 py-0.5 text-xs font-semibold sm:inline ${low ? "bg-gold/25 text-warning" : "bg-secondary text-muted-foreground"}`}>
                           {stock.quantity === 0 ? "Sold out" : `${stock.quantity} left`}
                         </span>
                       ) : null}
-                      <span className="w-20 text-right text-sm font-semibold">{m.variants?.length ? `from ${formatINR(m.price, 0)}` : formatINR(m.price, 0)}</span>
-                      <Switch aria-label={`${m.name} available`} checked={m.available} onCheckedChange={(v) => void toggle(m.id, v)} />
+                      <span className="shrink-0 whitespace-nowrap text-right text-sm font-semibold sm:w-24">{m.variants?.length ? `from ${formatINR(m.price, 0)}` : formatINR(m.price, 0)}</span>
+                      {/* Only an admin's change to a dish is accepted by the cloud: a switch here for others flipped back by itself (1 Jan 2027). */}
+                      {canEdit ? <Switch aria-label={`${m.name} available`} checked={m.available} onCheckedChange={(v) => void toggle(m.id, v)} />
+                        : <span className={`shrink-0 text-xs font-semibold ${m.available ? "text-success" : "text-destructive"}`}>{m.available ? "Available" : "Off"}</span>}
                       {canEdit ? <Button size="icon" variant="ghost" aria-label={`Edit ${m.name}`} onClick={() => setEditing(m)}><Pencil /></Button> : null}
                     </div>
                   );

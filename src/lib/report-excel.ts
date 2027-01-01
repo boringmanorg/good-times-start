@@ -1,4 +1,5 @@
 import { summaryAt, categorySales, gstByRate, itemSales, paymentLabel, salesSummary, staffSales, untaxedSales, type Range } from "./report-logic";
+import { businessDayKey } from "./business-day";
 import type { Customer, MenuItem, Order } from "./types";
 import type { CustomerStats } from "./customer-logic";
 import type { SheetSpec } from "./xlsx";
@@ -7,9 +8,12 @@ const ORDER_TYPE: Record<string, string> = { "dine-in": "Dine-in", takeaway: "Ta
 const STATUS: Record<Order["status"], string> = { settled: "Settled", held: "Running", void: "Void" };
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
+/** Named by business day: a day that closes after midnight is still that one day, never "16 Jan to 17 Jan". */
 export function rangeLabel(range: Range): string {
-  const f = (t: number) => new Date(t).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
-  return f(range.from) === f(range.to) ? f(range.from) : `${f(range.from)} to ${f(range.to)}`;
+  const f = (t: number) => new Date(`${businessDayKey(t)}T12:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+  // A period ends at the next opening (6 am), which already belongs to the following day.
+  const [first, last] = [f(range.from), f(Math.max(range.from, range.to - 1))];
+  return first === last ? first : `${first} to ${last}`;
 }
 
 /** Every report for a period as one workbook. */

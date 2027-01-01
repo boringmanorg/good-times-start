@@ -174,7 +174,7 @@ function Frame({ store, plain, children }: { store?: Storefront; plain?: Storefr
         ) : null}
         {children}
         <footer className="px-5 pt-10 text-center text-[11px] text-muted-foreground">
-          {store && !here.find ? <p className="mb-3"><Link to="/order/$slug" params={{ slug: store.slug }} search={{ ...placeSearch(here), find: "1" }} className="text-xs font-bold text-primary underline">Already ordered? Find my order</Link></p> : null}
+          {store && !here.find ? <p className="mb-3"><Link to="/order/$slug" params={{ slug: store.slug }} search={{ ...placeSearch(here), find: "1" }} className="inline-flex min-h-11 items-center text-xs font-bold text-primary underline">Already ordered? Find my order</Link></p> : null}
           {store?.fssai ? <p>FSSAI {store.fssai}</p> : null}
           {ours ? <p className="xt-eyebrow mt-2 text-xs text-foreground">XTSY<sup>™</sup> · New Shillong</p> : null}
           {xtsy && (brand.links?.stays || brand.links?.voyage) ? (

@@ -1048,7 +1048,7 @@ function Frame({ children, tone, backgroundReady = true }: { children: ReactNode
               key={to}
               to={silent(to)}
               aria-current={active ? "page" : undefined}
-              className={`relative flex min-h-14 min-w-[3.1rem] flex-1 shrink-0 flex-col items-center justify-center gap-0.5 px-1 text-[10.5px] font-semibold tracking-tight ${active ? "text-primary" : "text-muted-foreground"}`}
+              className={`relative flex min-h-14 min-w-[3.1rem] flex-[1_0_auto] flex-col items-center justify-center gap-0.5 px-1 text-[10.5px] font-semibold tracking-tight ${active ? "text-primary" : "text-muted-foreground"}`}
             >
               {active ? (
                 <span

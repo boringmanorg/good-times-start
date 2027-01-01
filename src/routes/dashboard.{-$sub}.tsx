@@ -175,7 +175,7 @@ function Overview() {
 
           <div className="grid gap-6 lg:grid-cols-2">
             <Card title="Revenue leakage" icon={<AlertTriangle className="size-4 text-destructive" />}>
-              <div className="grid grid-cols-2 gap-x-6">
+              <div className="grid gap-x-6 sm:grid-cols-2">
                 <Leak icon={XCircle} label="Bills cancelled" value={o?.leakage.cancelledBills} note={o?.leakage.cancelledValue ? money(o.leakage.cancelledValue) : undefined} />
                 <Leak icon={Ban} label="Items cancelled after KOT" value={o?.leakage.cancelledKots} />
                 <Leak icon={BadgePercent} label="Discounted bills" value={o?.leakage.discountedBills} />

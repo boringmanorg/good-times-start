@@ -328,6 +328,13 @@
     align-content: center;
   }
 
+  /* A notice's small round cross; lifted to 44px it became a tall oval over the notice's edge. */
+  [data-sonner-toast] [data-close-button] {
+    min-height: 28px;
+    width: 28px;
+    height: 28px;
+  }
+
   /* Width too, or an icon button stays a thin strip. Text buttons are already wider than this,
      so the rule only ever bites on the icon-sized ones (including an icon with a count badge). */
   [data-slot="button"] {

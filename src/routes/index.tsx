@@ -388,15 +388,15 @@ function PosPage() {
                   return (
                     <li key={l.itemId} className="px-4 py-2">
                       <div className="flex items-center gap-2">
-                        <button type="button" aria-label={`Remove one ${l.name}`} onClick={() => cart.setQty(l.itemId, l.qty - 1)} className="grid size-6 shrink-0 place-items-center rounded-md bg-destructive/10 text-destructive">{pending === 1 && l.qty === 1 ? <Trash2 className="size-3" /> : <Minus className="size-3" />}</button>
+                        <button type="button" aria-label={`Remove one ${l.name}`} onClick={() => cart.setQty(l.itemId, l.qty - 1)} className="grid size-6 shrink-0 place-items-center rounded-md pointer-coarse:w-10 bg-destructive/10 text-destructive">{pending === 1 && l.qty === 1 ? <Trash2 className="size-3" /> : <Minus className="size-3" />}</button>
                         <VegMark veg={l.veg} />
                         <span className="min-w-0 flex-1 line-clamp-2 break-words text-[13px] leading-snug font-medium">{l.name}</span>
                         <span className="w-6 text-center text-sm font-semibold tabular-nums">{pending}</span>
-                        <button type="button" aria-label={`Add one ${l.name}`} onClick={() => cart.setQty(l.itemId, l.qty + 1)} className="grid size-6 shrink-0 place-items-center rounded-md bg-secondary"><Plus className="size-3" /></button>
+                        <button type="button" aria-label={`Add one ${l.name}`} onClick={() => cart.setQty(l.itemId, l.qty + 1)} className="grid size-6 shrink-0 place-items-center rounded-md pointer-coarse:w-10 bg-secondary"><Plus className="size-3" /></button>
                         <span className="w-14 text-right text-[13px] font-semibold tabular-nums">{formatINR(l.price * pending, 0)}</span>
                       </div>
                       <input placeholder="Add note" aria-label={`Note for ${l.name}`} value={l.note ?? ""} onChange={(e) => cart.setNote(l.itemId, e.target.value)}
-                        className="ml-8 mt-0.5 w-[calc(100%-2rem)] border-0 bg-transparent px-0 py-0.5 text-[11px] text-muted-foreground placeholder:text-muted-foreground focus-visible:shadow-none focus-visible:text-foreground" />
+                        className="ml-8 mt-0.5 w-[calc(100%-2rem)] border-0 bg-transparent px-0 py-0.5 text-[11px] pointer-coarse:ml-12 pointer-coarse:w-[calc(100%-3rem)] pointer-coarse:py-2 text-muted-foreground placeholder:text-muted-foreground focus-visible:shadow-none focus-visible:text-foreground" />
                     </li>
                   );
                 })}
@@ -415,15 +415,15 @@ function PosPage() {
             ) : null}
             {[...sent].reverse().map((g) => (
               <BillGroup key={g.key} title={`${g.cancel ? `Cancelled after ${g.kotNo ?? `KOT ${g.number}`}` : (g.kotNo ?? `KOT ${g.number}`)}${g.qrNo ? ` · ${g.qrNo}` : ""}`} tone={g.cancel ? "cancelled" : "sent"} note={`${since(g.at)}${since(g.at) === "just now" ? "" : " ago"} · ${g.station}`}
-                action={can(user, "kot.reprint") ? <button type="button" aria-label={`Print ${g.kotNo ?? `KOT ${g.number}`} again`} title="Print again" onClick={() => void allow(user, "kot.reprint", `Reprint ${g.kotNo ?? `KOT ${g.number}`}`).then((ok) => { if (ok) void printKots(g.kots, "reprint"); })} className="grid size-6 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"><Printer className="size-3.5" /></button> : undefined}>
+                action={can(user, "kot.reprint") ? <button type="button" aria-label={`Print ${g.kotNo ?? `KOT ${g.number}`} again`} title="Print again" onClick={() => void allow(user, "kot.reprint", `Reprint ${g.kotNo ?? `KOT ${g.number}`}`).then((ok) => { if (ok) void printKots(g.kots, "reprint"); })} className="grid size-6 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground pointer-coarse:w-10"><Printer className="size-3.5" /></button> : undefined}>
                 {g.orderNote ? <li className="px-4 pb-1 text-[12px] font-semibold text-muted-foreground">{g.orderNote}</li> : null}
                 {g.lines.map((sl, i) => {
                   const line = g.cancel ? undefined : lineFor(cart.lines, sl.itemId, sl.name);
                   return (
                     <li key={`${sl.itemId ?? sl.name}-${i}`} className="flex items-center gap-2 px-4 py-1 text-[13px]">
                       {line && can(user, "kot.edit") ? (
-                        <button type="button" aria-label={`Cancel one ${sl.name}`} title="Cancel one" onClick={() => cart.setQty(line.itemId, line.qty - 1)} className="grid size-6 shrink-0 place-items-center rounded-md text-destructive/80 hover:bg-destructive/10"><Minus className="size-3" /></button>
-                      ) : <span className="size-6 shrink-0" />}
+                        <button type="button" aria-label={`Cancel one ${sl.name}`} title="Cancel one" onClick={() => cart.setQty(line.itemId, line.qty - 1)} className="grid size-6 shrink-0 place-items-center rounded-md pointer-coarse:w-10 text-destructive/80 hover:bg-destructive/10"><Minus className="size-3" /></button>
+                      ) : <span className="size-6 shrink-0 pointer-coarse:w-10" />}
                       <span className={cn("min-w-0 flex-1 truncate", g.cancel && "text-muted-foreground line-through")}>{sl.name}{sl.note ? <span className="block truncate text-[11px] text-muted-foreground">{sl.note}</span> : null}</span>
                       <span className="w-6 text-center tabular-nums text-muted-foreground">{sl.qty}</span>
                       <span className="w-14 text-right tabular-nums text-muted-foreground">{line ? formatINR(line.price * sl.qty, 0) : ""}</span>

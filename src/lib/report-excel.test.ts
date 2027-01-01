@@ -29,3 +29,17 @@ describe("reports workbook", () => {
     expect(back.find((s) => s.name === "Dishes")!.rows.find((r) => r[0] === "Naan")).toEqual(["Naan", "Other", 4, 240]);
   });
 });
+
+describe("the dates a report is named by", () => {
+  const at = (s: string) => new Date(s).getTime();
+  it("calls one business day by its own date even when it closes after midnight", async () => {
+    const { rangeLabel } = await import("./report-excel");
+    const { businessDayBounds } = await import("./business-day");
+    const [from, to] = businessDayBounds("2027-01-16")!;
+    expect(rangeLabel({ from, to })).toBe("16 Jan 2027");
+  });
+  it("still names both ends of a longer period", async () => {
+    const { rangeLabel } = await import("./report-excel");
+    expect(rangeLabel({ from: at("2027-01-01T12:00:00"), to: at("2027-01-31T23:00:00") })).toBe("01 Jan 2027 to 31 Jan 2027");
+  });
+});

@@ -168,9 +168,9 @@ export function PaymentPanel({ lines, discountPct, serviceChargePct, tax = {}, c
               return (
                 <li key={l.itemId} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
                   <span className="min-w-0 flex-1 truncate">{l.name} <span className="text-muted-foreground">of {l.qty}</span></span>
-                  <button type="button" aria-label={`Fewer ${l.name}`} onClick={() => set(q - 1)} className="rounded-md border border-input p-1"><Minus className="size-3.5" /></button>
+                  <button type="button" aria-label={`Fewer ${l.name}`} onClick={() => set(q - 1)} className="grid place-items-center rounded-md border border-input p-1 pointer-coarse:w-10"><Minus className="size-3.5" /></button>
                   <span className="w-6 text-center font-semibold">{q}</span>
-                  <button type="button" aria-label={`More ${l.name}`} onClick={() => set(q + 1)} className="rounded-md border border-input p-1"><Plus className="size-3.5" /></button>
+                  <button type="button" aria-label={`More ${l.name}`} onClick={() => set(q + 1)} className="grid place-items-center rounded-md border border-input p-1 pointer-coarse:w-10"><Plus className="size-3.5" /></button>
                 </li>
               );
             })}

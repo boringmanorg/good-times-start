@@ -271,7 +271,8 @@ function ReportsPage() {
     const db = getDb();
     downloadXlsx(`reports-${file}`, reportsWorkbook(orders, await db.menu.toArray(), range, restaurant), { title: `${restaurant} reports` });
   };
-  const file = `xtsy-pos-${businessDayKey(range.from)}${businessDayKey(range.from) === businessDayKey(range.to) ? "" : `-to-${businessDayKey(range.to)}`}`;
+  const lastDay = businessDayKey(Math.max(range.from, range.to - 1)); // a period ends at the next opening
+  const file = `xtsy-pos-${businessDayKey(range.from)}${businessDayKey(range.from) === lastDay ? "" : `-to-${lastDay}`}`;
   const presets: { v: Preset; l: string }[] = full || can(user, "reports.summary") ? [
     { v: "today", l: "Today" }, { v: "yesterday", l: "Yesterday" }, { v: "7d", l: "Last 7 days" }, { v: "month", l: "This month" }, { v: "lastMonth", l: "Last month" }, { v: "custom", l: "Pick dates" },
   ] : [{ v: "today", l: "Today" }, { v: "yesterday", l: "Yesterday" }];
@@ -328,7 +329,7 @@ function ReportsPage() {
             <ClosingReport orders={all} range={range} admin={full} />
           </div>
         ) : null}
-        {tab !== "bills" && (full || can(user, "reports.summary")) ? <LiveTotals approvedOrders={all} /> : null}
+        {tab !== "bills" && (full || can(user, "reports.summary")) ? <div className={tab === "overview" || tab === "summary" ? undefined : "hidden sm:block"}><LiveTotals approvedOrders={all} /></div> : null}
         {tab === "overview" && full ? <Overview orders={orders} range={range} /> : null}
         {!full && (tab === "summary" || (tab === "overview" && can(user, "reports.summary"))) ? (
           tab === "overview" ? <Overview orders={orders} range={range} /> : <SalesSummary orders={orders} range={range} restaurant={restaurant} canExport={can(user, "reports.export")} />
@@ -389,10 +390,10 @@ function BillsList({ orders }: { orders: Order[] }) {
           {shown.map((o) => (
             <li key={o.uid ?? o.billNo} className="flex items-center gap-2">
               <button type="button" onClick={() => setOpen(o)} className="flex min-w-0 flex-1 items-center gap-3 py-2.5 text-left text-sm hover:bg-secondary/60">
-                <span className="w-16 shrink-0 text-muted-foreground">{new Date(summaryAt(o)).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span>
-                <span className="min-w-0 flex-1 truncate font-medium">{o.billNo}<span className="ml-2 font-normal text-muted-foreground">{o.tableLabel ?? o.tableId ?? o.orderType}</span></span>
+                <span className="w-16 shrink-0 whitespace-nowrap text-[13px] text-muted-foreground">{new Date(summaryAt(o)).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span>
+                <span className="min-w-0 flex-1 font-medium sm:truncate"><span className="whitespace-nowrap">{o.billNo}</span>{o.billNo ? <span className="hidden sm:inline">{" "}</span> : null}<span className="block truncate text-xs font-normal text-muted-foreground sm:ml-1 sm:inline sm:text-sm">{o.tableLabel ?? o.tableId ?? o.orderType}</span></span>
                 <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${o.status === "void" ? "bg-destructive/10 text-destructive" : o.status === "held" ? "bg-gold/25 text-warning" : "bg-secondary text-muted-foreground"}`}>{STATUS_LABEL[o.status]}</span>
-                <span className={`w-20 text-right font-semibold ${o.status === "void" ? "text-muted-foreground line-through" : ""}`}>{formatINR(o.total, 0)}</span>
+                <span className={`w-16 shrink-0 text-right font-semibold sm:w-20 ${o.status === "void" ? "text-muted-foreground line-through" : ""}`}>{formatINR(o.total, 0)}</span>
               </button><BillPrintButton order={o} action="bill.reprintOld" className="shrink-0" />
             </li>
           ))}
