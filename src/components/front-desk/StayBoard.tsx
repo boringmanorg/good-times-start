@@ -20,8 +20,8 @@ import { DayBar } from "./DayBar";
 export const DAYS = 4;
 const LABEL = "w-[4.75rem] shrink-0 border-r border-border sm:w-44";
 const NOW = {
-  occupied: ["Occupied", "text-[#f5a623]"],
-  arriving: ["Arriving", "text-[#8fb2ff]"],
+  occupied: ["Occupied", "text-[#8a5200]"],
+  arriving: ["Arriving", "text-[#2b56bd]"],
   free: ["Free", "text-success"],
   closed: ["Closed", "text-muted-foreground"],
 } as const;
@@ -49,7 +49,7 @@ export function StayBoard({
     <div
       key={d}
       aria-hidden="true"
-      className={cn("flex-1 border-r border-border/60", d === today && "bg-white/[0.04]")}
+      className={cn("flex-1 border-r border-border/60", d === today && "bg-primary/[0.04]")}
     />
   ));
 
@@ -75,7 +75,7 @@ export function StayBoard({
                 left: pc(closed.start),
                 width: pc(closed.end - closed.start),
                 backgroundImage:
-                  "repeating-linear-gradient(135deg, rgb(255 255 255 / 0.07) 0 6px, transparent 6px 12px)",
+                  "repeating-linear-gradient(135deg, rgb(120 110 95 / 0.22) 0 6px, transparent 6px 12px)",
               }}
             >
               Closed
@@ -175,6 +175,7 @@ export function StayBoard({
             <div className="flex h-8 items-center gap-2 border-b border-border bg-secondary px-3 text-xs font-bold text-primary">
               <BedDouble className="size-4 shrink-0" />
               {typeName(t)}
+              {now.size ? <TakenToday all={t.rooms} now={now} /> : null}
             </div>
             {t.rooms.map((r) => line(r, r, r))}
             {unplaced(board, t)
@@ -207,5 +208,22 @@ export function StayBoard({
         </div>
       </div>
     </section>
+  );
+}
+
+/** "14 of 18 occupied today", highlighted only when somebody is in. */
+function TakenToday({ all, now }: { all: string[]; now: Map<string, keyof typeof NOW> }) {
+  const taken = all.filter((r) => now.get(r) === "occupied").length;
+  return (
+    <span
+      className={cn(
+        "ml-auto rounded-full border-2 px-2 text-xs font-bold tabular-nums",
+        taken
+          ? "border-[#b36b00] bg-[#f5a623] text-[#2e1d00]"
+          : "border-border bg-card text-muted-foreground",
+      )}
+    >
+      {taken} of {all.length} occupied today
+    </span>
   );
 }

@@ -1,16 +1,38 @@
 import { useMemo, useState } from "react";
-import { dayLabel, rupees, typeName, type Board } from "@/lib/front-desk/board";
+import { dayLabel, rupees, splitRoom, typeName, type Board } from "@/lib/front-desk/board";
 import { CHECK_IN_FROM, CHECK_OUT_BY } from "@/lib/front-desk/desk";
-import { houseTotals, roomCards, shows, type Filter, type Line } from "@/lib/front-desk/house";
+import {
+  houseTotals,
+  roomCards,
+  shows,
+  type Filter,
+  type Line,
+  type Mark,
+  type RoomCard,
+} from "@/lib/front-desk/house";
 import { cn } from "@/lib/utils";
 
-const MARK: Record<Line["mark"], { edge: string; text: string }> = {
-  in: { edge: "bg-[#f5a623]", text: "" },
-  leaving: { edge: "bg-[#ff7a6b]", text: "text-[#ff9d91]" },
-  coming: { edge: "bg-[#5b8def]", text: "text-[#8fb2ff]" },
-  free: { edge: "bg-success", text: "text-success" },
-  closed: { edge: "bg-muted-foreground", text: "text-muted-foreground" },
+/** One colour per state, the same on the bed units, the counts and the words. */
+const MARK: Record<Mark, { unit: string; text: string; word: string }> = {
+  in: { unit: "border-[#b36b00] bg-[#f5a623] text-[#2e1d00]", text: "", word: "Occupied" },
+  leaving: {
+    unit: "border-[#8f2f12] bg-[#c2441c] text-white",
+    text: "text-[#a93a16]",
+    word: "Leaving today",
+  },
+  coming: {
+    unit: "border-[#234aa8] bg-[#2f5fd0] text-white",
+    text: "text-[#2b56bd]",
+    word: "Arriving today",
+  },
+  free: { unit: "border-success bg-card text-success", text: "text-success", word: "Free" },
+  closed: {
+    unit: "border-dashed border-muted-foreground bg-secondary text-muted-foreground",
+    text: "text-muted-foreground",
+    word: "Closed",
+  },
 };
+const MARKS: Mark[] = ["in", "leaving", "coming", "free", "closed"];
 const money = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
 /** The hotel today: the figures, then every room and bed with who is in it. A figure tapped shows only its rooms. */
@@ -28,7 +50,7 @@ export function HouseView({
   const cards = useMemo(() => roomCards(board, bills), [board, bills]);
   const t = useMemo(() => houseTotals(board, cards), [board, cards]);
   const figures: [Filter, string, string, string][] = [
-    ["in", `${t.taken} of ${t.size}`, "In house", "rooms and beds taken"],
+    ["in", `${t.taken} of ${t.size}`, "Occupied", "rooms and beds"],
     ["out", String(t.out.left), "Still to check out", `of ${t.out.all} today, by ${CHECK_OUT_BY}`],
     [
       "coming",
@@ -84,22 +106,32 @@ export function HouseView({
           </button>
         </p>
       ) : null}
+      <ul aria-label="Colours" className="mb-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
+        {MARKS.map((m) => (
+          <li key={m} className="flex items-center gap-2">
+            <span aria-hidden="true" className={cn("size-4 rounded border-2", MARK[m].unit)} />
+            {MARK[m].word}
+          </li>
+        ))}
+      </ul>
       <div className="gap-2.5 sm:columns-2 lg:columns-3 2xl:columns-4">
         {shown.map((c) => (
           <article
             key={c.room}
             className="mb-2.5 break-inside-avoid overflow-hidden rounded-xl border border-border bg-card"
           >
-            <header className="flex items-baseline gap-2 border-b border-border bg-secondary px-3 py-2">
-              <h2 className="shrink-0 text-base font-bold">Room {c.room}</h2>
+            <header className="flex items-center gap-2 border-b border-border bg-secondary px-3 py-2">
+              {/* The heading font draws 1 like I: room numbers stay in the text font. */}
+              <h2
+                className="shrink-0 text-base font-bold"
+                style={{ fontFamily: "inherit", textTransform: "none", letterSpacing: 0 }}
+              >
+                Room {c.room}
+              </h2>
               <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
                 {typeName(c.type)}
               </span>
-              {c.size > 1 ? (
-                <span className="shrink-0 text-xs font-semibold tabular-nums">
-                  {c.taken} of {c.size} in
-                </span>
-              ) : null}
+              <Count card={c} />
             </header>
             <ul className="divide-y divide-border/70">
               {c.lines.map((l) => (
@@ -120,16 +152,56 @@ export function HouseView({
   );
 }
 
+/** One bed by its letter, or a private room by its number, in the colour of how it stands. */
+function Unit({ code, mark }: { code: string; mark: Mark }) {
+  const { room, bed } = splitRoom(code);
+  return (
+    <span
+      title={`${bed ? `Bed ${bed}` : `Room ${room || code}`}: ${MARK[mark].word}`}
+      className={cn(
+        "grid h-7 min-w-7 place-items-center rounded-md border-2 px-1 text-sm font-bold leading-none tabular-nums",
+        MARK[mark].unit,
+      )}
+    >
+      {bed || room || code}
+    </span>
+  );
+}
+
+/** "5 of 6 occupied", filled the way the room is filled. A private room says how it stands. */
+function Count({ card: c }: { card: RoomCard }) {
+  const only = c.size === 1 ? c.lines[0]?.mark : undefined;
+  const look = only ?? (c.taken ? "in" : undefined);
+  return (
+    <span
+      className={cn(
+        "ml-auto shrink-0 whitespace-nowrap rounded-full border-2 px-2.5 py-0.5 text-sm font-bold tabular-nums",
+        look ? MARK[look].unit : "border-border bg-card text-muted-foreground",
+      )}
+    >
+      {only ? MARK[only].word : `${c.taken} of ${c.size} occupied`}
+    </span>
+  );
+}
+
 function Row({ line: l, open }: { line: Line; open: (booking: number) => void }) {
   const s = l.stay;
   const look = MARK[l.mark];
   const body = (
     <>
-      <span aria-hidden="true" className={cn("mt-1.5 size-2.5 shrink-0 rounded-full", look.edge)} />
-      {l.beds ? <span className="w-9 shrink-0 text-sm font-bold">{l.beds}</span> : null}
+      <span className="flex w-[6.25rem] shrink-0 flex-wrap gap-1">
+        {l.codes.map((code) => (
+          <Unit key={code} code={code} mark={l.mark} />
+        ))}
+      </span>
       <span className="min-w-0 flex-1">
         <span className={cn("block truncate text-sm font-semibold", !s && look.text)}>
-          {s ? s.guest : l.mark === "closed" ? "Closed" : "Free"}
+          {s
+            ? s.guest
+            : `${l.beds ? `${l.codes.length} ${l.codes.length === 1 ? "bed" : "beds"} ` : ""}${l.mark === "closed" ? "closed" : "free"}`.replace(
+                /^[cf]/,
+                (x) => x.toUpperCase(),
+              )}
         </span>
         <span className={cn("block text-xs", s && look.text ? look.text : "text-muted-foreground")}>
           {l.mark === "in"
@@ -143,7 +215,9 @@ function Row({ line: l, open }: { line: Line; open: (booking: number) => void })
                   : (l.note ?? "Ready")}
         </span>
         {l.next ? (
-          <span className="block truncate text-xs text-[#8fb2ff]">Next today: {l.next}</span>
+          <span className="block truncate text-xs font-semibold text-[#2b56bd]">
+            Next today: {l.next}
+          </span>
         ) : null}
       </span>
       <span className="shrink-0 text-right text-sm tabular-nums">
