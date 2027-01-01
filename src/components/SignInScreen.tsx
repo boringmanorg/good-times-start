@@ -1,3 +1,4 @@
+import { tm } from "@/lib/tm";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { LayoutDashboard, Store, Tablet } from "lucide-react";
@@ -142,20 +143,20 @@ export function SignInScreen({ door }: { door: Door }) {
   return (
     <main className={"grid min-h-screen bg-background lg:grid-cols-[1fr_minmax(26rem,34rem)]"}>
       <aside className={"hidden flex-col justify-between p-10 lg:flex bg-sidebar text-sidebar-foreground"}>
-        <div className="flex items-center gap-3"><img src={logo} alt="" width={36} height={36} className="rounded-[10px]" /><span><span className="font-brand block text-2xl leading-none">{brand}</span><span className={"text-[11px] font-semibold tracking-[0.06em] text-primary"}>{sub}</span></span></div>
+        <div className="flex items-center gap-3"><img src={logo} alt="" width={36} height={36} className="rounded-[10px]" /><span><span className="font-brand block text-2xl leading-none">{tm(brand)}</span><span className={"text-[11px] font-semibold tracking-[0.06em] text-primary"}>{tm(sub)}</span></span></div>
         <div className="max-w-md">
           <p className="font-brand text-5xl leading-[1.02]">{app ? nameOf(app).name : info.pitch}</p>
           <p className="mt-4 opacity-75">{app ? nameOf(app).for : info.pitchBody}</p>
         </div>
         <div className="flex items-center justify-between text-xs opacity-60">
           <span>{others.length ? <>Other XTSY POS models: {otherLinks}</> : null}</span>
-          <span>Made with <span role="img" aria-label="love" className="text-[#ff375f]">❤️</span> by XTSY</span>
+          <span>Made with <span role="img" aria-label="love" className="text-[#ff375f]">❤️</span> by XTSY™</span>
         </div>
       </aside>
 
       <div className="flex items-center justify-center p-4">
         <section className="w-full max-w-sm">
-          <div className="flex items-center gap-3 lg:hidden"><img src={logo} alt="" width={36} height={36} className="rounded-[10px]" /><span><span className="font-brand block text-xl leading-none">{brand}</span><span className="text-[10px] font-semibold tracking-[0.06em] text-primary">{sub}</span></span></div>
+          <div className="flex items-center gap-3 lg:hidden"><img src={logo} alt="" width={36} height={36} className="rounded-[10px]" /><span><span className="font-brand block text-xl leading-none">{tm(brand)}</span><span className="text-[10px] font-semibold tracking-[0.06em] text-primary">{tm(sub)}</span></span></div>
 
           <div className="mt-6 flex items-center gap-3 lg:mt-0">
             <span className="grid size-11 place-items-center rounded-2xl bg-primary-tint text-primary"><AppIcon className="size-5" /></span>

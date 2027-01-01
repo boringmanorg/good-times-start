@@ -46,9 +46,9 @@ export function LaunchSplash() {
       className={`xl-splash fixed inset-0 z-[200] grid place-items-center bg-[#1f2230] text-[#faf7f2] ${leaving ? "xl-leave" : ""}`}>
       <div className="flex flex-col items-center">
         <XtsyMark size={132} />
-        <p className="xl-word mt-7 overflow-hidden font-brand text-[3.4rem] leading-none tracking-[0.06em] sm:text-7xl"><span>XTSY POS</span></p>
+        <p className="xl-word mt-7 overflow-hidden font-brand text-[3.4rem] leading-none tracking-[0.06em] sm:text-7xl"><span>XTSY™ POS</span></p>
         <div className="xl-rule mt-4 h-px w-48 bg-[#e8b4c0]" aria-hidden="true" />
-        <p className="xl-by mt-3 text-sm font-bold uppercase tracking-[0.42em] text-[#e8b4c0]">POS by XTSY</p>
+        <p className="xl-by mt-3 text-sm font-bold uppercase tracking-[0.42em] text-[#e8b4c0]">POS by XTSY™</p>
       </div>
       <span className="sr-only">XTSY POS is opening</span>
     </div>
@@ -76,7 +76,7 @@ export function XtsyLoader() {
     <div className="grid min-h-screen place-items-center bg-[#1f2230]">
       <div className="flex flex-col items-center gap-4">
         <XtsyMark size={84} loop />
-        <p className="text-xs font-bold uppercase tracking-[0.42em] text-[#e8b4c0]">POS by XTSY</p>
+        <p className="text-xs font-bold uppercase tracking-[0.42em] text-[#e8b4c0]">POS by XTSY™</p>
       </div>
     </div>
   );

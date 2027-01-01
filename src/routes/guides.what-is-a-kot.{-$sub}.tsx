@@ -1,3 +1,4 @@
+import { tm } from "@/lib/tm";
 import { createFileRoute } from "@tanstack/react-router";
 import { GuidePage } from "@/components/site/GuidePage";
 import { pageHead } from "@/lib/site-head";
@@ -63,9 +64,9 @@ function Kot() {
       <p>Every dish that leaves the kitchen should have a KOT, and every KOT should end up on a bill. A KOT that was never billed is food given away. A dish cancelled after its KOT was sent needs a reason and a name against it.</p>
 
       <h2>Questions</h2>
-      {FAQ.map((f) => <div key={f.q}><h3>{f.q}</h3><p>{f.a}</p></div>)}
+      {FAQ.map((f) => <div key={f.q}><h3>{tm(f.q)}</h3><p>{f.a}</p></div>)}
 
-      <h2>KOTs on XTSY POS</h2>
+      <h2>KOTs on XTSY™ POS</h2>
       <p>The waiter sends the order from a phone, or the counter types it in. Each kitchen station gets its own numbered ticket, and items added later go on a new one. See <a href="/restaurant-billing-software">restaurant billing software</a>.</p>
     </GuidePage>
   );

@@ -47,7 +47,7 @@ describe("thermal slips", () => {
   it("lays the bill out like the restaurant's slips, with numbers lined up", () => {
     const slip = billSlip(bill, settings, 80);
     const t = text(slip.lines);
-    expect(slip.lines[0]).toMatchObject({ text: "TAB Bistro by XTSY", align: "center", bold: true, size: "big" });
+    expect(slip.lines[0]).toMatchObject({ text: "TAB Bistro by XTSY(TM)", align: "center", bold: true, size: "big" });
     for (const want of ["Mawdiangdiang, New Shillong Township", "Meghalaya 793018", "DINE IN", "Bill: SJT/26-27/0835", "Date: 02-06-2026 09:58 AM",
       "Guest: Kalidhas/8714040109", "Cashier: Reception", "Table: Room 7A", "Flavour Food Fusion", "For Delivery / Table Booking", "WhatsApp: +91 8837317070"]) {
       expect(t).toContain(want);
@@ -117,7 +117,7 @@ describe("thermal slips", () => {
 
   it("marks waiter-originated bills on the thermal receipt", () => {
     const waiterBill = { ...bill, source: "waiter" as const };
-    expect(billSlip(waiterBill, settings, 58).lines.some((line) => line.text === "Printed through XTSY Waiter")).toBe(true);
+    expect(billSlip(waiterBill, settings, 58).lines.some((line) => line.text === "Printed via XTSY(TM) Waiter")).toBe(true);
   });
 
   it("keeps text printable on any thermal printer", () => {

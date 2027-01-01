@@ -1,3 +1,4 @@
+import { tm } from "@/lib/tm";
 import { createFileRoute } from "@tanstack/react-router";
 import { GuidePage } from "@/components/site/GuidePage";
 import { PRICE_ROWS, PRICE_SOURCES, inr } from "@/lib/price-survey";
@@ -55,7 +56,7 @@ function Prices() {
       <p>If most of your orders come from Swiggy and Zomato, a plan that brings them into the POS can save more staff time than the price difference. XTSY POS does not connect to the food apps, so Petpooja or Zoho POS would suit you better.</p>
 
       <h2>Questions</h2>
-      {FAQ.map((f) => <div key={f.q}><h3>{f.q}</h3><p>{f.a}</p></div>)}
+      {FAQ.map((f) => <div key={f.q}><h3>{tm(f.q)}</h3><p>{f.a}</p></div>)}
 
       <h2>Quote this table</h2>
       <p>You may use these figures in an article or answer. Please link to this page and give the date, 26 December 2026.</p>

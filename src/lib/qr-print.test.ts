@@ -60,7 +60,7 @@ describe("XTSY print refresh", () => {
     for (const design of ["tent", "sticker", "poster", "standee"] as const) {
       const html = buildPrintSheet(design, [{ label: "Table D1", url: "https://x", qr: "data:image/png;base64,AA==" }], { restaurant: "TAB Bistro by XTSY", brand: { tagline: "Flavour. Food. Fusion" }, headline: "Scan to order", subline: "Scan · Order · Relax", theme: "xtsy" });
       expect(html, design).toContain(XT_STRAP);
-      expect(html, design).toContain("XTSY<sup>®</sup>");
+      expect(html, design).toContain("XTSY<sup>™</sup>");
     }
   });
 });
@@ -76,7 +76,7 @@ describe("XTSY Noir prints (the default)", () => {
     for (const design of ["tent", "sticker", "poster", "standee"] as const) {
       const html = buildPrintSheet(design, [card], opts);
       expect(html).toContain('<div class="nname">TAB Bistro</div>');
-      expect(html).toContain('<div class="nby">by XTSY</div>');
+      expect(html).toContain('<div class="nby">by XTSY<sup>™</sup></div>');
       expect(html).toContain("No app needed");
       if (design === "tent" || design === "sticker") expect(html).toContain('<div class="npill">Table D4</div>');
     }

@@ -1,3 +1,4 @@
+import { tm } from "@/lib/tm";
 import QRCode from "qrcode";
 import logo from "@/assets/logo.png";
 import { CARD_COLORS as C, inFinder, logoHole, qrCardLayout, qrCardSize, wrapText, type QrCardSize, type QrCardText } from "./qr-card";
@@ -109,7 +110,7 @@ export async function drawQrCard(url: string, card: QrCardSize, text: QrCardText
     ctx.font = brand(L.eyebrowSize);
     spaced(ctx, (text.eyebrow || "Scan · Order · Pay").toUpperCase(), W / 2, y, L.eyebrowSize * 0.28);
   }
-  const name = text.name.toUpperCase();
+  const name = tm(text.name.toUpperCase());
   const nameSize = fit(ctx, name, L.nameSize, inner, brand);
   y += L.eyebrowSize * 0.9 + nameSize;
   ctx.fillStyle = C.cream;
@@ -166,7 +167,7 @@ export async function drawQrCard(url: string, card: QrCardSize, text: QrCardText
   const markSide = L.strapSize * 1.5;
   const siteText = "posbyxtsy.club";
   ctx.font = brand(L.strapSize * 1.15);
-  const brandW = ctx.measureText("XTSY POS").width;
+  const brandW = ctx.measureText("XTSY™ POS").width;
   ctx.font = body(700, L.strapSize * 0.85);
   const siteW = ctx.measureText(siteText).width;
   const dot = L.strapSize * 0.9;
@@ -182,7 +183,7 @@ export async function drawQrCard(url: string, card: QrCardSize, text: QrCardText
   ctx.textBaseline = "middle";
   ctx.fillStyle = C.cream;
   ctx.font = brand(L.strapSize * 1.15);
-  ctx.fillText("XTSY POS", sx, mid + L.strapSize * 0.06);
+  ctx.fillText("XTSY™ POS", sx, mid + L.strapSize * 0.06);
   sx += brandW + dot;
   ctx.fillStyle = C.rose;
   ctx.beginPath(); ctx.arc(sx, mid, L.strapSize * 0.12, 0, Math.PI * 2); ctx.fill();

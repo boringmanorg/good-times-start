@@ -1,3 +1,4 @@
+import { tm } from "@/lib/tm";
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import { useMarketingAccess, useMarketingOutbox } from "@/lib/marketing-access";
 import {
@@ -913,7 +914,7 @@ function Frame({ children, tone, backgroundReady = true }: { children: ReactNode
         <div
           className={`${otherApps.length ? "" : "mt-auto "}px-3 pt-2 text-[10px] leading-tight text-sidebar-foreground/40`}
         >
-          {wide ? `${appName.name} · works offline` : "XTSY"}
+          {wide ? `${appName.name} · works offline` : "XTSY™"}
         </div>
       </aside>
 
@@ -929,7 +930,7 @@ function Frame({ children, tone, backgroundReady = true }: { children: ReactNode
             />
             <div className="min-w-0">
               <div className="font-brand truncate text-[16px] leading-tight text-foreground min-[400px]:text-[17px] sm:text-[19px]">
-                {restaurantName || "XTSY POS"}
+                {tm(restaurantName || "XTSY POS")}
               </div>
               <div className="truncate text-[10.5px] font-semibold uppercase tracking-[0.08em] text-primary sm:tracking-[0.14em]">
                 {APPS[app].name}

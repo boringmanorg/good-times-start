@@ -1,3 +1,4 @@
+import { tm } from "@/lib/tm";
 import { createFileRoute } from "@tanstack/react-router";
 import { GuidePage } from "@/components/site/GuidePage";
 import { COMPETITORS } from "@/lib/landing-pages";
@@ -97,7 +98,7 @@ function BestPos() {
       </ul>
 
       <h2>Questions</h2>
-      {FAQ.map((f) => <div key={f.q}><h3>{f.q}</h3><p>{f.a}</p></div>)}
+      {FAQ.map((f) => <div key={f.q}><h3>{tm(f.q)}</h3><p>{f.a}</p></div>)}
     </GuidePage>
   );
 }

@@ -1,3 +1,4 @@
+import { tm } from "@/lib/tm";
 import { faqNode, graph, organizationNode, softwareNode, webPageNode, websiteNode } from "@/lib/site-schema";
 import { lastModified } from "@/lib/sitemap-data";
 import { DEMOS } from "@/lib/site-content";
@@ -48,7 +49,7 @@ export const Route = createFileRoute("/homepage")({
         { property: "og:description", content: SITE_DESCRIPTION },
         { property: "og:type", content: "website" },
         { property: "og:url", content: url },
-        { property: "og:image", content: `${url.replace(/\/$/, "")}/og-xtsy-pos.png?v=3` },
+        { property: "og:image", content: `${url.replace(/\/$/, "")}/og-xtsy-pos.png?v=4` },
         { property: "og:site_name", content: "XTSY POS" },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "theme-color", content: "#14151F" },
@@ -115,7 +116,7 @@ function HomePage() {
       <section className="overflow-hidden bg-[#14151F] text-[#F7F1E3]">
         <div className="mx-auto max-w-5xl px-4 pt-12 text-center md:pt-16">
           <p className="xt-eyebrow text-[#D8AE55]">Restaurant POS by XTSY™ · Integration-free restaurant management software</p>
-          <h1 className="mt-4 text-balance text-[2.5rem] leading-[1.05] text-[#F3DDA0] sm:text-6xl lg:text-[4.4rem]">{homeHeadline(kw)}</h1>
+          <h1 className="mt-4 text-balance text-[2.5rem] leading-[1.05] text-[#F3DDA0] sm:text-6xl lg:text-[4.4rem]">{tm(homeHeadline(kw))}</h1>
           <p className="mx-auto mt-5 max-w-[44rem] text-lg leading-relaxed text-[#F7F1E3]/85">
             Not just a POS: restaurant management software. Billing, KOTs and GST invoices, waiters on their phones, purchases, dish costing, accounts and your own QR ordering, in one installable software for restaurants, cafés, cloud kitchens and food stalls. Billing continues when the internet does not.
           </p>
@@ -151,7 +152,7 @@ function HomePage() {
               {artForPath(t.path) ? <DecoPicture kind={artForPath(t.path)!} /> : null}
               <span className="flex flex-1 flex-col p-5 pt-3">
               <span className="xt-eyebrow text-[11px] text-[#D8AE55]">{PLAN_FIT_NAME[t.plan]} plan</span>
-              <h3 className="mt-1 text-[1.6rem] leading-[1.1] text-[#F3DDA0]" style={{ fontFamily: "var(--font-brand)" }}>{t.name}</h3>
+              <h3 className="mt-1 text-[1.6rem] leading-[1.1] text-[#F3DDA0]" style={{ fontFamily: "var(--font-brand)" }}>{tm(t.name)}</h3>
               <p className="mt-3 flex-1 text-sm text-[#F7F1E3]/75">{t.text}</p>
               <span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-[#D8AE55]">See how it works<ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" /></span>
               </span>

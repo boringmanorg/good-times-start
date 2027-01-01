@@ -1,3 +1,4 @@
+import { tm } from "@/lib/tm";
 import { relatedFor } from "@/lib/related-pages";
 import { LANDING_EXAMPLES } from "@/lib/landing-examples";
 
@@ -27,7 +28,7 @@ export function PageExampleBlock({ path }: { path: string }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-2">
       <div className="rounded-2xl bg-white p-6 text-[#14151F]">
-        <h2 className="text-[1.75rem] leading-[1.12]">{ex.h2}</h2>
+        <h2 className="text-[1.75rem] leading-[1.12]">{tm(ex.h2)}</h2>
         <p className="mt-3 leading-relaxed">{ex.intro}</p>
         <table className="mt-4 w-full text-left">
           <tbody>
@@ -38,7 +39,7 @@ export function PageExampleBlock({ path }: { path: string }) {
         <p className="mt-3 text-sm text-[#14151F]/70">{ex.note}</p>
       </div>
       <div className="rounded-2xl bg-white p-6 text-[#14151F]">
-        <h2 className="text-[1.75rem] leading-[1.12]">{ex.dayTitle}</h2>
+        <h2 className="text-[1.75rem] leading-[1.12]">{tm(ex.dayTitle)}</h2>
         <ol className="mt-4 space-y-3">
           {ex.day.map((d, i) => <li key={d.step} className="flex gap-3 leading-relaxed"><span className="font-extrabold text-primary">{i + 1}</span><span><span className="font-bold">{d.step}.</span> {d.text}</span></li>)}
         </ol>

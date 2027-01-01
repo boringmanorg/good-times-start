@@ -5,6 +5,7 @@
  * monospace page for silent Chrome printing on a computer, so both print identically.
  * Pure functions: no DOM, no database.
  */
+import { tm } from "@/lib/tm";
 import { gstModeOf, exemptionNote } from "./billing-config";
 import type { Kot, Order, RestaurantSettings } from "./types";
 import { discountSkipsSome } from "./billing";
@@ -52,7 +53,7 @@ const PAY: Record<string, string> = { cash: "Cash", upi: "UPI", card: "Card", pl
 /** Thermal printers print ASCII; swap the few characters menus and names use. */
 export function plain(text: string): string {
   return text
-    .replace(/₹/g, "Rs.").replace(/[×✕]/g, "x").replace(/[–—]/g, "-").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/…/g, "...")
+    .replace(/₹/g, "Rs.").replace(/™/g, "(TM)").replace(/[×✕]/g, "x").replace(/[–—]/g, "-").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/…/g, "...")
     .normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^\x20-\x7E]/g, "");
 }
 
@@ -113,7 +114,7 @@ export function billSlip(order: Order, settings: RestaurantSettings, layout: Pap
   const exempt = Boolean(order.tax?.exempt);
   const composition = gstModeOf(settings) === "composition";
 
-  const name = settings.name || "Restaurant";
+  const name = tm(settings.name || "Restaurant");
   center(name, { bold: true, size: plain(name).length <= cols / 2 ? "big" : "tall" });
   if (settings.legalName && settings.legalName !== settings.name) center(settings.legalName);
   if (settings.address) center(settings.address);
@@ -183,8 +184,8 @@ export function billSlip(order: Order, settings: RestaurantSettings, layout: Pap
   const due = order.status === "held" ? order.total : order.payments.filter((p) => p.mode === "credit").reduce((s, p) => s + p.amount, 0);
   const qr = settings.upiVpa && order.status !== "void" && due > 0 ? "upi" : undefined;
   L.push({ text: "" });
-  center(settings.billFooter || "Thank you! Visit again.");
-  center(order.source === "waiter" ? "Printed through XTSY Waiter" : "Billed with XTSY POS");
+  center(tm(settings.billFooter || "Thank you! Visit again."));
+  center(order.source === "waiter" ? "Printed via XTSY™ Waiter" : "Billed with XTSY™ POS");
   if (qr) { L.push({ text: "" }); L.push({ text: `Scan to pay Rs.${money(due)} by UPI`, align: "center", bold: true }); }
   return { paper, lines: fitLines(L, cols), qr, endFeedMm, marginMm, cols };
 }

@@ -1,3 +1,4 @@
+import { tm } from "@/lib/tm";
 import { createFileRoute } from "@tanstack/react-router";
 import { BlogCard } from "@/components/site/BlogCard";
 import { ContextLinks } from "@/components/site/ContextLinks";
@@ -39,7 +40,7 @@ function Blogs() {
         </section>
         {BLOG_TOPICS.map((t) => (
           <section key={t.id} id={t.id} className="scroll-mt-24 pt-14">
-            <h2 className="text-3xl leading-[1.1] md:text-4xl">{t.title}</h2>
+            <h2 className="text-3xl leading-[1.1] md:text-4xl">{tm(t.title)}</h2>
             <p className="mt-2 max-w-[60ch] text-muted-foreground">{t.intro}</p>
             <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {BLOG_LINKS.filter((b) => b.topic === t.id).map((b) => <li key={b.url}><BlogCard blog={b} /></li>)}

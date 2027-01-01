@@ -19,7 +19,7 @@ function About() {
       answer={<>XTSY POS is restaurant billing software made by <strong>XTSY Ventures Private Limited</strong>. It covers the counter, the floor and the owner's reports, and the XTSY team sets it up remotely for restaurants anywhere in India.</>}
       related={[{ href: "/restaurant-pos", label: "Restaurant POS: features, demos and plans" }, { href: "/guides/gst-on-restaurant-bills", label: "Guide: GST on restaurant bills" }, { href: "/tools/food-cost-calculator", label: "Free food cost calculator" }]}
     >
-      <h2>XTSY POS at a glance</h2>
+      <h2>XTSY™ POS at a glance</h2>
       <table>
         <tbody>
           <tr><th scope="row">Product</th><td>XTSY POS, also written POS by XTSY</td></tr>

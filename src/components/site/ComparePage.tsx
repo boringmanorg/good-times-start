@@ -1,3 +1,4 @@
+import { tm } from "@/lib/tm";
 import { COMPETITORS } from "@/lib/landing-pages";
 import type { PublicPlan } from "@/lib/plans";
 import { yearlyPrice } from "@/lib/plans";
@@ -46,16 +47,16 @@ export function ComparePage({ which, plans, faq }: { which: "zoho" | "petpooja";
       <h2>Side by side</h2>
       <div className="overflow-x-auto">
         <table>
-          <thead><tr><th scope="col">What to check</th><th scope="col">XTSY POS</th><th scope="col">{c.name}</th></tr></thead>
+          <thead><tr><th scope="col">What to check</th><th scope="col">XTSY™ POS</th><th scope="col">{c.name}</th></tr></thead>
           <tbody>{rows.map(([k, a, b]) => <tr key={k}><th scope="row" className="font-semibold">{k}</th><td>{a}</td><td>{b}</td></tr>)}</tbody>
         </table>
       </div>
       <h2>{c.name} is the better pick when</h2>
       <ul>{better.map((b) => <li key={b}>{b}</li>)}</ul>
-      <h2>XTSY POS is the better pick when</h2>
+      <h2>XTSY™ POS is the better pick when</h2>
       <ul>{ours.map((b) => <li key={b}>{b}</li>)}</ul>
       <h2>Questions</h2>
-      {faq.map((f) => <div key={f.q}><h3>{f.q}</h3><p>{f.a}</p></div>)}
+      {faq.map((f) => <div key={f.q}><h3>{tm(f.q)}</h3><p>{f.a}</p></div>)}
     </GuidePage>
   );
 }

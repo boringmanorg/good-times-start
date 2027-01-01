@@ -1,3 +1,4 @@
+import { tm } from "@/lib/tm";
 import { INSTAGRAM_URL } from "@/lib/site-schema";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -58,7 +59,7 @@ function SiteHeader({ enquireHref }: { enquireHref: string }) {
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
         <Link to="/" className="flex items-center gap-2.5">
           <img src={logo} alt="" width={34} height={34} className="brightness-0 invert" />
-          <span><span className="font-brand block text-[24px] leading-none">XTSY POS</span><span className="block text-[10.5px] font-semibold text-[#F7F1E3]/80">POS by XTSY™</span></span>
+          <span><span className="font-brand block text-[24px] leading-none">XTSY™ POS</span><span className="block text-[10.5px] font-semibold text-[#F7F1E3]/80">POS by XTSY™</span></span>
         </Link>
         <nav className="hidden items-center gap-6 text-[15px] font-medium lg:flex" aria-label="Website">
           <ModelMenu />
@@ -152,8 +153,8 @@ export function SiteSection({ id, eyebrow, title, intro, children, tone = "plain
   return (
     <section id={id} className={cn("scroll-mt-24 px-4 py-16 md:py-24", tone === "sand" && "bg-[#EFE7D4]", tone === "ink" && "bg-[#14151F] text-[#F7F1E3]")}>
       <div className="mx-auto max-w-6xl">
-        {eyebrow ? <p className={cn("xt-eyebrow", tone === "ink" ? "text-[#D8AE55]" : "text-primary")}>{eyebrow}</p> : null}
-        <h2 className="mt-1 text-[2rem] leading-[1.08] md:text-5xl">{title}</h2>
+        {eyebrow ? <p className={cn("xt-eyebrow", tone === "ink" ? "text-[#D8AE55]" : "text-primary")}>{tm(eyebrow)}</p> : null}
+        <h2 className="mt-1 text-[2rem] leading-[1.08] md:text-5xl">{tm(title)}</h2>
         {intro ? <p className={cn("mt-4 max-w-[60ch]", tone === "ink" ? "text-[#F7F1E3]/75" : "text-muted-foreground")}>{intro}</p> : null}
         <div className="mt-10">{children}</div>
       </div>
@@ -167,7 +168,7 @@ export function ClosingCta({ title, text, href, label }: { title: string; text: 
     <section className="border-t border-[#D8AE55]/40 bg-[#14151F] px-4 py-16 text-[#F7F1E3] md:py-20">
       <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 md:flex-row md:items-end md:justify-between">
         <div>
-          <h2 className="text-[2.1rem] leading-[1.08] md:text-5xl">{title}</h2>
+          <h2 className="text-[2.1rem] leading-[1.08] md:text-5xl">{tm(title)}</h2>
           <p className="mt-3 max-w-[48ch] text-[#F7F1E3]/75">{text}</p>
         </div>
         <a href={href} className="inline-flex min-h-12 shrink-0 items-center rounded-full bg-primary px-7 font-extrabold text-primary-foreground hover:opacity-90">{label}</a>
@@ -181,7 +182,7 @@ function SiteFooter() {
     <footer className="dark border-t-2 border-[#D8AE55] bg-[#14151F] text-[#F7F1E3]">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 text-sm sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
-          <p className="font-brand text-3xl leading-none">XTSY POS</p>
+          <p className="font-brand text-3xl leading-none">XTSY™ POS</p>
           <p className="mt-2 font-bold text-primary">Bill. Serve. Binge.</p>
           <p className="mt-4 text-muted-foreground">XTSY Ventures Private Limited</p>
           <p className="mt-1"><a href="mailto:admin@xtsy.one" className="font-semibold text-primary hover:underline">admin@xtsy.one</a></p>
@@ -200,9 +201,9 @@ function SiteFooter() {
           </ul>
         </div>
         <div>
-          <p className="font-bold">XTSY</p>
+          <p className="font-bold">XTSY™</p>
           <ul className="mt-3 space-y-2 text-muted-foreground">
-            <li><Link to="/about/{-$sub}" className="hover:text-foreground">About XTSY POS</Link></li>
+            <li><Link to="/about/{-$sub}" className="hover:text-foreground">About XTSY™ POS</Link></li>
             <li><a href={INSTAGRAM_URL} target="_blank" rel="me noreferrer" className="hover:text-foreground">Instagram @posbyxtsy</a></li>
           </ul>
         </div>
@@ -221,7 +222,7 @@ function SiteFooter() {
           </ul>
         </div>
       </div>
-      <div className="border-t border-[#14151F]/10 px-4 py-5 text-center text-xs text-muted-foreground">© {new Date().getFullYear()} XTSY Ventures Private Limited · Made with <span role="img" aria-label="love" className="text-[#ff375f]">❤️</span> by XTSY</div>
+      <div className="border-t border-[#14151F]/10 px-4 py-5 text-center text-xs text-muted-foreground">© {new Date().getFullYear()} XTSY Ventures Private Limited · Made with <span role="img" aria-label="love" className="text-[#ff375f]">❤️</span> by XTSY™</div>
     </footer>
   );
 }

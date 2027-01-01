@@ -1,3 +1,4 @@
+import { tm } from "@/lib/tm";
 import { LogOut, MessageCircle, PauseCircle } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -28,7 +29,7 @@ export function SubscriptionExpired({ plan, admin, restaurantName }: { plan: Ent
       <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 text-center">
         <img src={logo} alt="" width={40} height={40} className="mx-auto rounded-[10px]" />
         <PauseCircle className="mx-auto mt-4 size-10 text-warning" aria-hidden="true" />
-        <h1 className="font-brand mt-3 text-3xl">{paused ? "Subscription paused" : "Subscription expired"}</h1>
+        <h1 className="font-brand mt-3 text-3xl">{tm(paused ? "Subscription paused" : "Subscription expired")}</h1>
         <p className="mt-1 text-sm font-semibold text-warning">{subscriptionText(plan)}</p>
         <p className="mt-3 text-sm text-muted-foreground">
           {restaurantName} is paused until the renewal is recorded by XTSY.

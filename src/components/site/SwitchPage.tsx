@@ -1,3 +1,4 @@
+import { tm } from "@/lib/tm";
 import { COMPETITORS } from "@/lib/landing-pages";
 import { whatsappLink, type PublicPlan } from "@/lib/plans";
 import { GST_RECORDS, RENEW_GUIDE_PATH, SWITCH_OFFER, SWITCH_PAGES, SWITCH_WHATSAPP, switchPrice, switchSaving, type SwitchPage as Page } from "@/lib/switch-pages";
@@ -38,13 +39,13 @@ export function SwitchPage({ page, plans }: { page: Page; plans: PublicPlan[] })
       related={[{ href: RENEW_GUIDE_PATH, label: "Before you renew your POS: a checklist" }, ...others.map((o) => ({ href: o.path, label: `${o.from} alternative` })), { href: "/guides/best-restaurant-pos-india", label: "Best restaurant billing software in India: compared" }]}
       sources={[c.source, GST_RECORDS, { href: "https://www.posbyxtsy.club/restaurant-pos", label: "XTSY POS Restaurant POS plans" }]}
     >
-      <h2>How {page.from} and XTSY POS differ</h2>
+      <h2>How {page.from} and XTSY™ POS differ</h2>
       <ul>{page.differences.map((d) => <li key={d}>{d}</li>)}</ul>
 
       <h2>Side by side</h2>
       <div className="overflow-x-auto">
         <table>
-          <thead><tr><th scope="col">What to check</th><th scope="col">XTSY POS</th><th scope="col">{c.name}</th></tr></thead>
+          <thead><tr><th scope="col">What to check</th><th scope="col">XTSY™ POS</th><th scope="col">{c.name}</th></tr></thead>
           <tbody>{rows.map(([k, a, b]) => <tr key={k}><th scope="row" className="font-semibold">{k}</th><td>{a}</td><td>{b}</td></tr>)}</tbody>
         </table>
       </div>
@@ -57,7 +58,7 @@ export function SwitchPage({ page, plans }: { page: Page; plans: PublicPlan[] })
       <p><a href={whatsappLink(SWITCH_WHATSAPP(page.from))} target="_blank" rel="noopener noreferrer">Ask for the switch offer on WhatsApp</a></p>
 
       <h2>Questions</h2>
-      {page.faq.map((f) => <div key={f.q}><h3>{f.q}</h3><p>{f.a}</p></div>)}
+      {page.faq.map((f) => <div key={f.q}><h3>{tm(f.q)}</h3><p>{f.a}</p></div>)}
     </GuidePage>
   );
 }

@@ -1,3 +1,4 @@
+import { tm } from "@/lib/tm";
 import { useState } from "react";
 import { Check, X } from "lucide-react";
 import { BillingToggle } from "./BillingToggle";
@@ -55,7 +56,7 @@ function PlanBill({ model, plan: p, before, billing, onPick }: { model: SiteMode
         <p className="text-xs">{model.name.toUpperCase()}</p>
         {p.highlight ? <p className="-rotate-3 rounded border-2 border-[#A12444] px-1.5 text-[11px] font-bold text-[#A12444]">EVERY FEATURE</p> : null}
       </div>
-      <h3 className="mt-1 text-[2rem] leading-none" style={{ fontFamily: "var(--font-brand)" }}>{p.name}</h3>
+      <h3 className="mt-1 text-[2rem] leading-none" style={{ fontFamily: "var(--font-brand)" }}>{tm(p.name)}</h3>
       {p.tagline ? <p className="mt-1.5 text-xs leading-snug">{p.tagline}</p> : null}
       {bestFor(p.id) ? <p className="mt-2 text-xs leading-snug"><span className="font-bold">BEST FOR:</span> {bestFor(p.id)}</p> : null}
       {rule}
@@ -86,7 +87,7 @@ function PricesOnRequest({ model, onPick }: { model: SiteModel; onPick: () => vo
     <div className="max-w-md">
       <Slip>
         <p className="text-xs">{model.name.toUpperCase()}</p>
-        <h3 className="mt-1 text-[2rem] leading-none" style={{ fontFamily: "var(--font-brand)" }}>{model.status === "soon" ? "Launch prices" : "Pilot prices"}</h3>
+        <h3 className="mt-1 text-[2rem] leading-none" style={{ fontFamily: "var(--font-brand)" }}>{tm(model.status === "soon" ? "Launch prices" : "Pilot prices")}</h3>
         <p className="mt-1.5 text-xs leading-snug">{model.status === "soon" ? "Set before launch. Join the waitlist and you hear them first." : "Pilot properties are set up by the XTSY team. Prices are published here once the plans are live."}</p>
         {rule}
         <ul className="space-y-1 text-[13px]">{model.features.slice(0, 5).map((f) => <li key={f.title}>{f.title}{f.state ? ` (${f.state.toLowerCase()})` : ""}</li>)}</ul>

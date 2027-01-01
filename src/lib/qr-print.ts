@@ -3,6 +3,7 @@
  * counter standee. Builds a self-contained HTML page that prints on A4.
  * Pure except for QR image generation, so the layout rules are tested.
  */
+import { tm } from "@/lib/tm";
 import { brandPalette, contrastRatio, type Branding } from "./marketing-logic";
 
 export type PrintDesign = "tent" | "sticker" | "poster" | "standee";
@@ -83,7 +84,7 @@ function qrBlock(card: PrintCard, logo: string, size: string): string {
 
 function face(card: PrintCard, o: PrintOptions, logo: string, qrSize: string): string {
   return `
-    <div class="brandbar">${logo ? `<img class="logo" src="${logo}" alt="" />` : ""}<div><div class="name">${escapeHtml(o.restaurant)}</div>${o.brand.tagline ? `<div class="tag">${escapeHtml(o.brand.tagline)}</div>` : ""}${o.address ? `<div class="addr">${escapeHtml(o.address)}</div>` : ""}</div></div>
+    <div class="brandbar">${logo ? `<img class="logo" src="${logo}" alt="" />` : ""}<div><div class="name">${brandName(o.restaurant)}</div>${o.brand.tagline ? `<div class="tag">${escapeHtml(o.brand.tagline)}</div>` : ""}${o.address ? `<div class="addr">${escapeHtml(o.address)}</div>` : ""}</div></div>
     <div class="body">
       <div class="headline">${escapeHtml(o.headline)}</div>
       ${qrBlock(card, logo, qrSize)}
@@ -112,7 +113,7 @@ export function buildPrintSheet(design: PrintDesign, cards: PrintCard[], o: Prin
         ${cover ? `<div class="cover"><img src="${cover}" alt="" /></div>` : `<div class="cover plain"></div>`}
         <div class="pbody">
           ${logo ? `<img class="plogo" src="${logo}" alt="" />` : ""}
-          <div class="pname">${escapeHtml(o.restaurant)}</div>
+          <div class="pname">${brandName(o.restaurant)}</div>
           ${o.brand.tagline ? `<div class="tag">${escapeHtml(o.brand.tagline)}</div>` : ""}
           <div class="headline big">${escapeHtml(o.headline)}</div>
           ${o.offer ? `<div class="offer">${escapeHtml(o.offer)}</div>` : ""}
@@ -178,8 +179,8 @@ export const XT = { sand: "#F4EFE8", cream: "#FAF7F2", line: "#E4D9C8", ink: "#1
 /** The xtsy.one brand line, set on an ink strap at the foot of every XTSY print. */
 export const XT_STRAP = "Travel. Sleep. Binge. Work. Explore. Repeat.";
 const strap = () => `<div class="strap">${XT_STRAP}</div>`;
-/** "XTSY" in a name gets its registered mark, as on xtsy.one. */
-const brandName = (name: string) => escapeHtml(name).replace(/\bXTSY\b/, "XTSY<sup>®</sup>");
+/** "XTSY" in a name gets its trademark sign, as on xtsy.one. */
+const brandName = (name: string) => escapeHtml(tm(name)).replace(/™/g, "<sup>™</sup>");
 
 /** A ridge of pines, drawn as one SVG strip (deterministic so prints match the preview). */
 function pines(fill: string, back: string): string {
@@ -343,7 +344,7 @@ function noirFace(card: PrintCard, o: PrintOptions, logo: string, qrSize: string
   const [name, by] = noirName(o.restaurant, o.brand.tagline);
   const handles = [handleFrom(o.brand.links?.instagram), o.brand.whatsapp ? `WhatsApp +${o.brand.whatsapp}` : ""].filter(Boolean);
   return `<div class="nname">${escapeHtml(name)}</div>
-    ${by ? `<div class="nby">${escapeHtml(by)}</div>` : ""}
+    ${by ? `<div class="nby">${brandName(by)}</div>` : ""}
     ${o.address ? `<div class="addr">${escapeHtml(o.address)}</div>` : ""}
     <div class="nqr" style="width:${qrSize};height:${qrSize}"><img class="code" src="${card.qr}" alt="" />${logo ? `<span class="badge"><img src="${logo}" alt="" /></span>` : ""}</div>
     <div class="nhead">${escapeHtml(o.headline)}</div>

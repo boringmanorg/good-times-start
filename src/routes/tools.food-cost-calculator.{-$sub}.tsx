@@ -1,3 +1,4 @@
+import { tm } from "@/lib/tm";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
@@ -87,7 +88,7 @@ function FoodCostTool() {
       </ol>
 
       <h2>Frequently asked</h2>
-      {FAQ.map((f) => <div key={f.q}><h3>{f.q}</h3><p>{f.a}</p></div>)}
+      {FAQ.map((f) => <div key={f.q}><h3>{tm(f.q)}</h3><p>{f.a}</p></div>)}
 
       <h2>Do it for the whole menu</h2>
       <p>XTSY POS Pro keeps a recipe for every dish and portion, prices it from your own approved purchase bills, and shows food cost, margin and how each dish sells, with a “try a price” check before you change the menu.</p>

@@ -1,3 +1,4 @@
+import { tm } from "@/lib/tm";
 import { createFileRoute } from "@tanstack/react-router";
 import { GuidePage } from "@/components/site/GuidePage";
 import { COMPETITORS } from "@/lib/landing-pages";
@@ -70,14 +71,14 @@ function RenewGuide() {
         <li>Bill one full service on the new system, then let the old plan end.</li>
       </ol>
 
-      <h2>Switching to XTSY POS: {SWITCH_OFFER.monthsOfService} months for the price of {SWITCH_OFFER.monthsPaid}</h2>
+      <h2>Switching to XTSY™ POS: {SWITCH_OFFER.monthsOfService} months for the price of {SWITCH_OFFER.monthsPaid}</h2>
       <p>If your current plan ends within {SWITCH_OFFER.endsWithinMonths} months, take XTSY POS yearly and get {SWITCH_FREE_MONTHS} months free. The XTSY team sets up your outlet with you.</p>
       <ul>{SWITCH_TERMS.map((t) => <li key={t}>{t}</li>)}</ul>
       <p><a href={whatsappLink(SWITCH_WHATSAPP("my current POS"))} target="_blank" rel="noopener noreferrer">Ask for the switch offer on WhatsApp</a></p>
       <p>Switching from a named system: {SWITCH_PAGES.map((p, i) => <span key={p.path}>{i ? ", " : ""}<a href={p.path}>{p.from}</a></span>)}.</p>
 
       <h2>Questions</h2>
-      {FAQ.map((f) => <div key={f.q}><h3>{f.q}</h3><p>{f.a}</p></div>)}
+      {FAQ.map((f) => <div key={f.q}><h3>{tm(f.q)}</h3><p>{f.a}</p></div>)}
     </GuidePage>
   );
 }

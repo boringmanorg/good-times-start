@@ -1,3 +1,4 @@
+import { tm } from "@/lib/tm";
 import { ORDER_TYPE_LABEL } from "@/lib/order-type-label";
 import { useEffect, useState } from "react";
 import { placeName } from "@/lib/table-logic";
@@ -42,7 +43,7 @@ export function Receipt({ order }: { order: Order }) {
   return (
     <div className="mx-auto w-full max-w-xs bg-white p-4 font-sans text-xs leading-snug text-black">
       <div className="text-center">
-        <div className="text-base font-extrabold">{settings.name || "Restaurant"}</div>
+        <div className="text-base font-extrabold">{tm(settings.name || "Restaurant")}</div>
         {settings.legalName && settings.legalName !== settings.name ? <div>{settings.legalName}</div> : null}
         {settings.address ? <div className="whitespace-pre-line">{settings.address}</div> : null}
         {settings.phone ? <div>Phone {settings.phone}</div> : null}
@@ -101,8 +102,8 @@ export function Receipt({ order }: { order: Order }) {
         </div>
       ) : null}
       <div className="mt-3 text-center">
-        <div>{settings.billFooter || "Thank you! Visit again."}</div>
-        <div className="mt-1 text-[10px] text-black/60">{order.source === "waiter" ? "Printed through XTSY Waiter" : "Billed with XTSY POS"}</div>
+        <div>{tm(settings.billFooter || "Thank you! Visit again.")}</div>
+        <div className="mt-1 text-[10px] text-black/60">{order.source === "waiter" ? "Printed via XTSY™ Waiter" : "Billed with XTSY™ POS"}</div>
       </div>
     </div>
   );

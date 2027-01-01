@@ -14,7 +14,7 @@ export const INSTAGRAM_URL = "https://www.instagram.com/posbyxtsy/";
 export const SITE_ID = `${APP_ORIGIN}/#website`;
 export const SOFTWARE_ID = `${APP_ORIGIN}/#software`;
 const LOGO = `${APP_ORIGIN}/brand/xtsy-logo.png`;
-const SHARE_IMAGE = `${APP_ORIGIN}/og-xtsy-pos.png?v=3`;
+const SHARE_IMAGE = `${APP_ORIGIN}/og-xtsy-pos.png?v=4`;
 
 /** The company. Only public, already-published facts (website footer, policy pages, WhatsApp link). */
 export function organizationNode() {

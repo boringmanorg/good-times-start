@@ -1,3 +1,4 @@
+import { tm } from "@/lib/tm";
 import { updatedText } from "@/lib/sitemap-data";
 import { Check } from "lucide-react";
 import type { PublicPlan } from "@/lib/plans";
@@ -26,8 +27,8 @@ export function ModelPage({ model, plansByModel }: { model: SiteModel; plansByMo
         <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-10 lg:grid-cols-[1fr_1.05fr] lg:gap-14">
           <div>
             <p className="xt-eyebrow text-[#D8AE55]">{model.name} · {STATUS_LABEL[model.status]}</p>
-            <h1 className="mt-2 text-balance text-[2.4rem] leading-[1.06] text-[#F3DDA0] sm:text-5xl lg:text-6xl">{model.headline}</h1>
-            <p className="mt-3 text-xs text-[#F7F1E3]/75">Updated {updatedText(model.path)} · By the <a href="/about" className="underline underline-offset-2">XTSY POS team</a></p>
+            <h1 className="mt-2 text-balance text-[2.4rem] leading-[1.06] text-[#F3DDA0] sm:text-5xl lg:text-6xl">{tm(model.headline)}</h1>
+            <p className="mt-3 text-xs text-[#F7F1E3]/75">Updated {updatedText(model.path)} · By the <a href="/about" className="underline underline-offset-2">XTSY™ POS team</a></p>
             <p className="mt-5 max-w-[36rem] text-lg leading-relaxed text-[#F7F1E3]/85">{model.intro}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               {low !== undefined ? <a href="#plans" className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 font-extrabold text-primary-foreground hover:opacity-90">{`Plans from ₹${low.toLocaleString("en-IN")} a month`}</a> : null}

@@ -1,3 +1,4 @@
+import { tm } from "@/lib/tm";
 import type { ReactNode } from "react";
 import { useLocation } from "@tanstack/react-router";
 import { ContextLinks } from "./ContextLinks";
@@ -28,7 +29,7 @@ export function GuidePage({ eyebrow, title, checked, answer, children, related, 
     <SiteShell>
       <article className="mx-auto max-w-3xl px-4 py-12">
         <p className="xt-eyebrow text-primary">{eyebrow}</p>
-        <h1 className="mt-1 text-[2.3rem] leading-[1.08] md:text-5xl">{title}</h1>
+        <h1 className="mt-1 text-[2.3rem] leading-[1.08] md:text-5xl">{tm(title)}</h1>
         <DecoRule className="mt-5" />
         <p className="mt-3 text-sm text-muted-foreground">{byline} · Last checked {checked}</p>
         <div className="mt-8 rounded-2xl border-l-4 border-primary bg-white p-5 text-lg leading-relaxed text-[#14151F]">{answer}</div>

@@ -1,3 +1,4 @@
+import { tm } from "@/lib/tm";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { placeName } from "@/lib/table-logic";
 import { isRoomSection, roomOpen } from "@/lib/room-logic";
@@ -158,7 +159,7 @@ function Frame({ store, plain, children }: { store?: Storefront; plain?: Storefr
                 {brand.logo ? <img src={brand.logo} alt={`${store.name} logo`} width={64} height={64} className="size-16 shrink-0 rounded-2xl bg-white object-contain p-1 shadow-lg ring-2 ring-white/70" /> : null}
                 <div className="min-w-0">
                   {xtsy && brand.tagline ? <p className="xt-eyebrow text-[#e07a8b]">{brand.tagline}</p> : null}
-                  <h1 className={xtsy ? "mt-1 text-[3.1rem] leading-[0.92] text-[#f4efe8] sm:text-6xl" : "text-3xl font-extrabold leading-tight text-sidebar-foreground"}>{store.name}</h1>
+                  <h1 className={xtsy ? "mt-1 text-[3.1rem] leading-[0.92] text-[#f4efe8] sm:text-6xl" : "text-3xl font-extrabold leading-tight text-sidebar-foreground"}>{tm(store.name)}</h1>
                   {!xtsy && brand.tagline ? <p className="mt-0.5 text-sm font-medium text-sidebar-foreground/90">{brand.tagline}</p> : null}
                 </div>
               </div>
@@ -175,14 +176,14 @@ function Frame({ store, plain, children }: { store?: Storefront; plain?: Storefr
         <footer className="px-5 pt-10 text-center text-[11px] text-muted-foreground">
           {store && !here.find ? <p className="mb-3"><Link to="/order/$slug" params={{ slug: store.slug }} search={{ ...placeSearch(here), find: "1" }} className="text-xs font-bold text-primary underline">Already ordered? Find my order</Link></p> : null}
           {store?.fssai ? <p>FSSAI {store.fssai}</p> : null}
-          {ours ? <p className="xt-eyebrow mt-2 text-xs text-foreground">XTSY<sup>®</sup> · New Shillong</p> : null}
+          {ours ? <p className="xt-eyebrow mt-2 text-xs text-foreground">XTSY<sup>™</sup> · New Shillong</p> : null}
           {xtsy && (brand.links?.stays || brand.links?.voyage) ? (
             <p className="mt-3 flex flex-wrap justify-center gap-2">
-              {brand.links?.stays ? <a href={brand.links.stays} target="_blank" rel="noreferrer" className="rounded-full bg-[#1f2230] px-4 py-2 text-xs font-extrabold text-[#f4efe8]">Stay with XTSY</a> : null}
-              {brand.links?.voyage ? <a href={brand.links.voyage} target="_blank" rel="noreferrer" className="rounded-full border border-[#1f2230] px-4 py-2 text-xs font-extrabold text-[#1f2230]">XTSY Voyage</a> : null}
+              {brand.links?.stays ? <a href={brand.links.stays} target="_blank" rel="noreferrer" className="rounded-full bg-[#1f2230] px-4 py-2 text-xs font-extrabold text-[#f4efe8]">Stay with XTSY™</a> : null}
+              {brand.links?.voyage ? <a href={brand.links.voyage} target="_blank" rel="noreferrer" className="rounded-full border border-[#1f2230] px-4 py-2 text-xs font-extrabold text-[#1f2230]">Voyage by XTSY™</a> : null}
             </p>
           ) : null}
-          <p className="mt-1">Ordering by XTSY POS</p>
+          <p className="mt-1">Ordering by XTSY™ POS</p>
         </footer>
       </div>
     </div>
@@ -193,7 +194,7 @@ function Notice({ icon: Icon, title, body, action }: { icon: typeof Store; title
   return (
     <div className="mx-5 mt-8 rounded-2xl border border-border bg-card p-6 text-center">
       <Icon className="mx-auto size-8 text-primary" />
-      <h2 className="mt-3 text-lg font-bold">{title}</h2>
+      <h2 className="mt-3 text-lg font-bold">{tm(title)}</h2>
       <p className="mt-1 text-sm text-muted-foreground">{body}</p>
       {action ? <div className="mt-4">{action}</div> : null}
     </div>
@@ -376,7 +377,7 @@ function Menu({ store, channel, publicType, tableId, tableLabel, source, stay = 
                   return (
                     <li key={i.id} id={`dish-${i.id}`} className={`flex gap-3 p-3.5 transition-colors duration-700 ${off ? "opacity-60" : ""} ${flash === i.id ? "bg-primary-tint" : ""}`}>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-start gap-2"><span className="mt-1"><VegMark veg={i.veg} /></span><span className="font-semibold leading-snug">{i.name}</span></div>
+                        <div className="flex items-start gap-2"><span className="mt-1"><VegMark veg={i.veg} /></span><span className="font-semibold leading-snug">{tm(i.name)}</span></div>
                         {i.popular ? <span className="ml-5 mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-warning"><Star className="size-3" />{/bistro/i.test(store.name) ? "Bistro" : "House"} favourite</span> : null}
                         <p className="mt-0.5 pl-5 text-sm font-semibold text-primary">{priceLabel(i)}</p>
                         {i.description ? <p className="mt-1 line-clamp-2 pl-5 text-xs text-muted-foreground">{i.description}</p> : null}
@@ -728,7 +729,7 @@ function OrderStatus({ store, id, token, table, back }: { store: Storefront; id:
       <div className="rounded-2xl border border-border bg-card p-5">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{o.channel === "table" ? placeName(o.tableLabel ?? "") : o.orderType === "delivery" ? "Delivery order" : o.orderType === "dine-in" ? "Dine-in order" : "Pickup order"}</p>
         <div className="mt-1 flex items-end justify-between gap-3">
-          <h1 className="text-4xl font-extrabold tracking-tight">{o.code}</h1>
+          <h1 className="text-4xl font-extrabold tracking-tight">{tm(o.code)}</h1>
           {o.billNo ? <span className="text-xs text-muted-foreground">Bill {o.billNo}</span> : null}
         </div>
         <p className={`mt-2 text-base font-bold ${ended ? "text-destructive" : "text-primary"}`} role="status" aria-live="polite">{GUEST_STATUS_LABEL[o.status]}</p>
@@ -793,7 +794,7 @@ function StayConnected({ store, code }: { store: Storefront; code: string }) {
   if (!links.length && !brand.whatsapp) return null;
   return (
     <section className="mt-3 rounded-2xl border border-border bg-card p-5" aria-label="Stay connected">
-      <p className="font-bold">Enjoying {store.name}?</p>
+      <p className="font-bold">Enjoying {tm(store.name)}?</p>
       <p className="mt-0.5 text-sm text-muted-foreground">While you wait, say hello.</p>
       <div className="mt-3 grid grid-cols-2 gap-2">
         {brand.whatsapp ? (
