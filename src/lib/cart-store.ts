@@ -20,6 +20,9 @@ import { useRestaurantSettings } from "./use-settings";
 import { taxOptionsFor } from "./billing-config";
 import type { TaxOptions } from "./billing";
 import { useStaff } from "./staff";
+import { indiaToday } from "./front-desk/board";
+import { fillFrom, guestAt } from "./front-desk/room-guests";
+import { useRoomGuests } from "./front-desk/use-room-guests";
 import { getDeviceId } from "./terminal-actions";
 import { heldTable, holdByOther, withoutHold, type HeldBy } from "./table-hold";
 import { queueBillBookingCancellation } from "./booking-cancellation";
@@ -218,6 +221,21 @@ export function useCart(initialTableId?: string) {
 
   // Who else is taking this table's first order, if anyone.
   const liveTable = useLiveQuery(async () => (tableId ? getDb().restTables.get(tableId) : undefined), [tableId]);
+  // A room's table starts with the guest ZimmerStack has in that room (owner, 1 Jan 2027): once per
+  // guest and bill, so staff can still put another name.
+  const { guests: roomGuests, keepPhone } = useRoomGuests();
+  const roomGuest = useMemo(() => guestAt(roomGuests, liveTable, indiaToday()), [roomGuests, liveTable]);
+  const filledFor = useRef("");
+  useEffect(() => {
+    if (!draftReady || !roomGuest || liveTable?.id !== tableId) return;
+    const key = [loadTicket.current, roomGuest.booking, roomGuest.phone].join("|");
+    if (filledFor.current === key) return;
+    filledFor.current = key;
+    const next = fillFrom(roomGuest, customer, !!activeOrder || lines.length > 0);
+    if (!next) return;
+    setCustomer(next);
+    setGuestCount((n) => n ?? liveTable?.seats);
+  }, [draftReady, roomGuest, liveTable, tableId, activeOrder, customer, lines.length]);
   const [clock, setClock] = useState(() => Date.now());
   useEffect(() => { const t = window.setInterval(() => setClock(Date.now()), 30_000); return () => window.clearInterval(t); }, []);
   const hold: HeldBy | null = holdByOther(liveTable, myDevice, !!activeOrder, clock);
@@ -289,11 +307,12 @@ export function useCart(initialTableId?: string) {
         await db.orders.put(updated);
         await markDirty(["order", current.uid ?? ""]);
         void rememberCustomer(customer);
+        keepPhone(roomGuest, customer);
         setActiveOrder(updated);
       })();
     }, 350);
     return () => window.clearTimeout(timer);
-  }, [customer, guestCount, activeOrder, draftReady]);
+  }, [customer, guestCount, activeOrder, draftReady, roomGuest, keepPhone]);
 
   /** Add one of a dish, with an optional portion and add-ons, priced for the current order type. */
   const addItem = useCallback((item: MenuItem, variantId?: string, addonIds: string[] = []) => {
@@ -507,6 +526,7 @@ export function useCart(initialTableId?: string) {
       return null;
     }
     void rememberCustomer(customer);
+    keepPhone(roomGuest, customer);
     await db.transaction("rw", db.orders, db.kots, db.meta, async () => {
       const id = saved.id ?? Number(await db.orders.add(saved));
       saved.id = id;
@@ -540,7 +560,7 @@ export function useCart(initialTableId?: string) {
     setLines(merged);
     toast.success(`${kots.length} kitchen ticket${kots.length === 1 ? "" : "s"} sent`);
     return { kots, order: saved };
-  }, [activeOrder, customer, discountPct, finishTable, lines, orderType, pendingCancelLines, pendingKitchenLines, reservationId, serviceChargePct, tableId, tax, guestCount, user?.login, user?.restaurantId]);
+  }, [activeOrder, customer, discountPct, finishTable, lines, orderType, pendingCancelLines, pendingKitchenLines, reservationId, serviceChargePct, tableId, tax, guestCount, user?.login, user?.restaurantId, roomGuest, keepPhone]);
 
   const sendKitchen = useCallback(async (): Promise<Kot[]> => (await sendKitchenWithOrder())?.kots ?? [], [sendKitchenWithOrder]);
 
@@ -758,7 +778,7 @@ export function useCart(initialTableId?: string) {
 
   return {
     lines, orderType, setOrderType: changeOrderType, tableId, setTableId, discountPct, setDiscountPct, tax,
-    serviceChargePct, setServiceChargePct, customer, setCustomer, guestCount, setGuestCount, addItem, setQty, setNote, clear, totals,
+    roomGuest, serviceChargePct, setServiceChargePct, customer, setCustomer, guestCount, setGuestCount, addItem, setQty, setNote, clear, totals,
     settle, settlePart, cancelOrder, sendKitchen, pendingKitchenLines, pendingCancelLines, cancelSince, activeOrder, openOrder, restoreLine,
     hold, takeOver,
   };

@@ -43,6 +43,9 @@ import { signInPath } from "@/lib/login-doors";
 import { SILENT_PARAMS, silent } from "@/lib/silent-route";
 import { WAITER_OFFLINE, useOnline, waiterOnline } from "@/lib/use-online";
 import { mergeTables, moveTable } from "@/lib/table-actions";
+import { indiaToday } from "@/lib/front-desk/board";
+import { guestAt } from "@/lib/front-desk/room-guests";
+import { useRoomGuests } from "@/lib/front-desk/use-room-guests";
 import { kotWhen } from "@/lib/dashboard-logic";
 
 export const Route = createFileRoute("/waiter/{-$sub}")({
@@ -99,6 +102,7 @@ function WaiterApp() {
 
   const floor = useLiveQuery(deviceFloor, [], []);
   const tables = withReservations(floor, bookings.rows, Date.now());
+  const { guests: roomGuests } = useRoomGuests();
   const printStatus = useLiveQuery(async () => ({ pending: await getDb().meta.where('key').startsWith('counterPrint:').count(), error: (await getDb().meta.get('counterPrintError'))?.value }), [], { pending: 0, error: undefined });
   const sections = useMemo(() => { const used = [...new Set(tables.map((t) => t.section))]; return [...["Rooms", "Dine-in"].filter((s) => used.includes(s)), ...used.filter((s) => s !== "Rooms" && s !== "Dine-in").sort()]; }, [tables]);
 
@@ -144,6 +148,7 @@ function WaiterApp() {
                     <span className="mt-1 text-[11px] font-semibold opacity-80">
                       {(t.status === "occupied" || t.status === "billed") && t.qrTotal && !t.runningTotal ? `QR ${formatINR(t.qrTotal, 0)} · ${minutes(t.since)}` : t.status === "occupied" || t.status === "billed" ? `${formatINR(t.runningTotal, 0)}${t.qrTotal ? ` + QR ${formatINR(t.qrTotal, 0)}` : ""} · ${minutes(t.since)}` : t.status === "reserved" ? "Reserved" : <><Users className="inline size-3" /> {t.seats}</>}
                     </span>
+                    {guestAt(roomGuests, t, indiaToday()) ? <span className="mt-0.5 max-w-full truncate px-1 text-[11px] font-semibold">{guestAt(roomGuests, t, indiaToday())?.guest}</span> : null}
                     {t.status === "billed" ? <Bell className="absolute right-1.5 top-1.5 size-3.5" aria-hidden="true" /> : null}
                     {holdLabel(t, Date.now()) ? <span className="mt-0.5 max-w-full truncate px-1 text-[10px] font-semibold opacity-90">{holdLabel(t, Date.now())}</span> : null}
                   </button>
@@ -324,7 +329,7 @@ function OrderPad({ tableId, onBack }: { tableId: string; onBack: () => void }) 
         </div>
         <div className="px-3 pb-2">
           <GuestDetailsFields customer={cart.customer} setCustomer={cart.setCustomer} guestCount={cart.guestCount}
-            setGuestCount={cart.setGuestCount} orderType="dine-in" tableSeats={table?.seats} />
+            setGuestCount={cart.setGuestCount} orderType="dine-in" tableSeats={table?.seats} roomGuest={cart.roomGuest} />
         </div>
         <ul className="flex-1 space-y-2 overflow-y-auto px-3">
           {cart.lines.length === 0 ? <li className="py-10 text-center text-sm text-muted-foreground">Tap dishes to start this table's order</li> : null}

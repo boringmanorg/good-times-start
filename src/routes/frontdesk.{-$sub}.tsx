@@ -1,9 +1,16 @@
-import { useState, type ReactNode } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { useMemo, useState, type ReactNode } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
 import { BedDouble, RefreshCw } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { FrontDesk } from "@/components/front-desk/FrontDesk";
 import { Button } from "@/components/ui/button";
+import { deviceFloor } from "@/lib/floor-data";
+import { can } from "@/lib/permissions";
+import { isRoomSection } from "@/lib/room-logic";
+import { roomCode } from "@/lib/front-desk/room-guests";
+import { useRoomGuests } from "@/lib/front-desk/use-room-guests";
 import { useFrontDeskBoard } from "@/lib/front-desk/use-board";
 import { isAdmin, useModelProfile, useStaff } from "@/lib/staff";
 import { SILENT_PARAMS } from "@/lib/silent-route";
@@ -26,6 +33,26 @@ function FrontDeskPage() {
   const allowed = isAdmin(user) || user?.role === "cashier";
   const [past, setPast] = useState(false);
   const desk = useFrontDeskBoard(allowed && rooms ? user?.restaurantId : null, past);
+  const navigate = useNavigate();
+  const { guests } = useRoomGuests();
+  const floor = useLiveQuery(deviceFloor, []);
+  const { bills, tables } = useMemo(() => {
+    const bills = new Map<string, number>(),
+      tables = new Map<string, string>();
+    for (const t of floor ?? []) {
+      const code = isRoomSection(t.section) ? roomCode(t.label) : null;
+      if (!code) continue;
+      tables.set(code, t.id);
+      const sum = (t.status === "free" ? 0 : t.runningTotal) + (t.qrTotal ?? 0);
+      if (sum > 0) bills.set(code, sum);
+    }
+    return { bills, tables };
+  }, [floor]);
+  const order = (code: string) => {
+    const table = tables.get(code);
+    if (table) void navigate({ to: "/", search: { table } });
+    else toast.error(`Room ${code} isn't on the restaurant's floor plan. Add it under Tables.`);
+  };
   return (
     <AppShell>
       <div className="mx-auto max-w-[100rem] p-4 lg:p-6">
@@ -42,6 +69,9 @@ function FrontDeskPage() {
             live={desk.live}
             refresh={() => void desk.refetch()}
             busy={desk.busy}
+            bills={bills}
+            phoneOf={(b) => guests.find((g) => g.booking === b)?.phone ?? null}
+            order={can(user, "bill.create") ? order : undefined}
             past={{
               ask: () => setPast(true),
               opening: desk.pastOpening,

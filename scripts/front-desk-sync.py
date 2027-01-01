@@ -96,13 +96,14 @@ for (b, a, r), v in have.items():
     groups.setdefault((b, v[0], a, v[1], v[2], v[3], v[4]), []).append(r)
 put = [[k[0], k[1], sorted(rs), *k[2:]] for k, rs in sorted(groups.items(), key=lambda g: (g[0][2], g[0][0]))]
 types = [{"id": t["roomTypeId"], "name": t["roomType"], "sold": t["soldAs"], "rooms": [r[1] for r in t["rows"]]} for t in rooms["roomTypes"]]
-closed = {}
+closed, states = {}, {}
 for t in rooms["roomTypes"]:
     for r in t["rows"]:
         m = re.search(r"until (\d{4}-\d{2}-\d{2})", r[6] or "")
         if m and m.group(1) > today: closed[r[1]] = m.group(1)
+        if r[2] not in ("vacant and ready", "occupied"): states[r[1]] = r[2]
 body = {"v": 3, "read": dt.datetime.fromtimestamp(min(read_at), IST).isoformat(timespec="seconds"), "hotel": rooms["hotel"],
-        "types": types, "closed": closed, "put": put, "drop": drop}
+        "types": types, "closed": closed, "states": states, "put": put, "drop": drop}
 text = json.dumps(body, ensure_ascii=False, separators=(",", ":"))
 assert "$fd$" not in text
 print("select public.front_desk_put('%s', $fd$%s$fd$, '%s');" % (restaurant, text, hashlib.md5(text.encode()).hexdigest()))

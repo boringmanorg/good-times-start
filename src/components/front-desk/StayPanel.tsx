@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { dayLabel, rupees, type Board } from "@/lib/front-desk/board";
 import type { Booking } from "@/lib/front-desk/live";
@@ -9,11 +10,20 @@ export function StayPanel({
   board,
   booking: b,
   close,
+  phone,
+  order,
 }: {
   board: Board;
   booking: Booking | null;
   close: () => void;
+  phone: string | null;
+  order?: ((code: string) => void) | undefined;
 }) {
+  const now =
+    b?.state === "in"
+      ? b.parts.find((p) => p.arrives <= board.day && p.leaves >= board.day)
+      : undefined;
+  const rooms = now?.rooms.filter((r) => !r.startsWith("?")) ?? [];
   return (
     <Dialog open={!!b} onOpenChange={(v) => !v && close()}>
       <DialogContent className="max-w-md">
@@ -39,6 +49,7 @@ export function StayPanel({
                   ["Check-in", dayLabel(b.arrives)],
                   ["Check-out", dayLabel(b.leaves)],
                   ["Nights", String(b.nights)],
+                  ...(phone ? [["Mobile", phone] as const] : []),
                 ] as const
               ).map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-6">
@@ -58,6 +69,18 @@ export function StayPanel({
                 {b.balance > 0 ? rupees(b.balance) : "Paid"}
               </span>
             </div>
+            {order && rooms.length ? (
+              <div>
+                <p className="mb-1.5 text-sm text-muted-foreground">Restaurant bill for</p>
+                <div className="flex flex-wrap gap-2">
+                  {rooms.map((r) => (
+                    <Button key={r} variant="secondary" size="sm" onClick={() => order(r)}>
+                      Room {r}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </>
         ) : null}
       </DialogContent>

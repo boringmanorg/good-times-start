@@ -31,6 +31,8 @@ export interface Board {
   nights: string[];
   types: RoomType[];
   closed: Record<string, string>;
+  /** What a free room waits for, like "needs cleaning", as of `made`. */
+  states: Record<string, string>;
   stays: Stay[];
 }
 
@@ -81,6 +83,7 @@ export function parseBoard(raw: unknown, today: string): Board | null {
       addDays(today, i - DAYS_EACH_WAY),
     ),
     types: (house["types"] as Omit<RoomType, "free">[]).map((t) => ({ ...t, free: [] })),
+    states: isObj(house["states"]) ? (house["states"] as Record<string, string>) : {},
     closed: isObj(house["closed"]) ? (house["closed"] as Record<string, string>) : {},
     stays,
   };

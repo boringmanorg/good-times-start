@@ -8,7 +8,7 @@ export interface ZsBooking {
   stayStatus: string;
   channel: { otaName: string };
   stay: { checkIn: string; checkOut: string };
-  guest: { fullName: string };
+  guest: { fullName: string; phone?: string | null };
   rooms: { roomTypeId: number; checkIn: string; checkOut: string; status: string }[];
   amounts: { currency: string; total: number; balanceDue: number; receivedCurrency?: string };
   createdAt: string;
@@ -34,6 +34,8 @@ export interface Row {
   total: number | null;
   booked_at: string;
   changed_at: string;
+  /** Only an Indian mobile, and only when the owner lets ZimmerStack send it. */
+  phone: string | null;
 }
 export interface Hotel {
   restaurant_id: string;
@@ -74,7 +76,11 @@ const state = (s: string): Row["state"] =>
         ? "out"
         : "due";
 
-/** What the Front Desk keeps of a booking: no phone, no email, no notes. */
+const mobile = (p?: string | null) => {
+  const d = (p ?? "").replace(/\D/g, "").replace(/^(0|91|0091)(?=\d{10}$)/, "");
+  return /^[6-9]\d{9}$/.test(d) ? d : null;
+};
+/** What the Front Desk keeps of a booking: no email, no notes; the mobile so nobody is asked twice. */
 export function rowOf(b: ZsBooking, occurredAt = b.updatedAt): Row {
   const live = b.rooms.filter((r) => !GONE.test(r.status));
   const rupees = b.amounts.currency === "INR" && !b.amounts.receivedCurrency;
@@ -92,6 +98,7 @@ export function rowOf(b: ZsBooking, occurredAt = b.updatedAt): Row {
     total: rupees ? b.amounts.total : null,
     booked_at: b.createdAt,
     changed_at: occurredAt > b.updatedAt ? occurredAt : b.updatedAt,
+    phone: mobile(b.guest.phone),
   };
 }
 /** The booking inside an event, or null for any other kind of event. */

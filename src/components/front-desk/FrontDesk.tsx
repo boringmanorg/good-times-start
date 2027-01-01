@@ -12,11 +12,12 @@ import type { SheetKind } from "@/lib/front-desk/sheets";
 import { cn } from "@/lib/utils";
 import { DayBar } from "./DayBar";
 import { DayGuests } from "./DayGuests";
+import { HouseView } from "./HouseView";
 import { SheetView } from "./SheetView";
 import { StayBoard } from "./StayBoard";
 import { StayPanel } from "./StayPanel";
 
-type View = "board" | "day" | "print";
+type View = "house" | "board" | "day" | "print";
 const PMS_BOARD = "https://pms.zimmerstack.com/app/booking/board";
 const clock = (iso: string, withDay: boolean) =>
   new Date(iso).toLocaleString("en-IN", {
@@ -27,7 +28,7 @@ const clock = (iso: string, withDay: boolean) =>
   });
 
 /**
- * The Front Desk: a four-day booking board, a day's check-outs and check-ins, and the sheets to print.
+ * The Front Desk: the whole hotel today room by room, a four-day booking board, a day's check-outs and check-ins, and the sheets to print.
  * View only (owner, 1 Jan 2027): it reads what ZimmerStack has and sends nothing back.
  */
 export function FrontDesk({
@@ -36,6 +37,9 @@ export function FrontDesk({
   refresh,
   busy,
   past,
+  bills,
+  phoneOf,
+  order,
 }: {
   board: Board;
   live: Live;
@@ -43,9 +47,14 @@ export function FrontDesk({
   busy: boolean;
   /** The days before yesterday are read only when somebody goes there. */
   past: { ask: () => void; opening: boolean; failed: boolean };
+  /** Open restaurant bills by room or bed code. */
+  bills: ReadonlyMap<string, number>;
+  phoneOf: (booking: number) => string | null;
+  /** Opens the restaurant bill of a room or bed; missing where this login can't bill. */
+  order?: ((code: string) => void) | undefined;
 }) {
   const today = full.day;
-  const [view, setView] = useState<View>("board");
+  const [view, setView] = useState<View>("house");
   const [sheet, setSheet] = useState<SheetKind>("housekeeping");
   const [day, setDayState] = useState(today);
   const [opened, setOpened] = useState<number | null>(null);
@@ -109,7 +118,8 @@ export function FrontDesk({
           if (v === "print") refresh();
         }}
         options={[
-          { value: "board", label: "Board" },
+          { value: "house", label: "Rooms now" },
+          { value: "board", label: "Calendar" },
           { value: "day", label: "Check-outs & check-ins" },
           { value: "print", label: "Print" },
         ]}
@@ -135,7 +145,9 @@ export function FrontDesk({
             : "Opening the earlier days…"}
         </p>
       ) : null}
-      {view === "board" ? (
+      {view === "house" ? (
+        <HouseView board={board} bills={bills} open={setOpened} />
+      ) : view === "board" ? (
         <StayBoard board={board} from={day} setFrom={setDay} open={setOpened} />
       ) : (
         <>
@@ -184,7 +196,13 @@ export function FrontDesk({
           )}
         </>
       )}
-      <StayPanel board={board} booking={booking} close={() => setOpened(null)} />
+      <StayPanel
+        board={board}
+        booking={booking}
+        close={() => setOpened(null)}
+        phone={booking ? phoneOf(booking.booking) : null}
+        order={order}
+      />
     </>
   );
 }

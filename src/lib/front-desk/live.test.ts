@@ -36,6 +36,7 @@ const board: Board = {
       free: [1, 3, 4],
     },
   ],
+  states: {},
   closed: { "4D": "2030-01-02" },
   stays: [
     {

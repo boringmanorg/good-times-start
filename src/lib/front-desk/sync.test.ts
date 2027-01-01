@@ -57,19 +57,23 @@ function fake(pages: { items: ZsEvent[]; more: boolean; nextAfter: number }[], f
 const hotel = { restaurant_id: "r", hotel_id: 295, last_sequence: 0 };
 
 describe("front-desk-sync", () => {
-  it("keeps the stay and the money, and no contact details", () => {
-    const r = rowOf({
-      ...booking(),
-      guest: { fullName: " Asha Rao ", phone: "99", email: "a@b" } as never,
-    });
-    expect(r).toMatchObject({
+  it("keeps the stay, the money and an Indian mobile, and no email", () => {
+    const phone = (p: string) =>
+      rowOf({ ...booking(), guest: { fullName: " Asha Rao ", phone: p, email: "a@b" } as never });
+    expect(phone("+91 98765 43210")).toMatchObject({
       guest: "Asha Rao",
       via: "Airbnb",
       state: "due",
       balance: 100,
+      phone: "9876543210",
       rooms: [[1, "2030-01-02", "2030-01-03"]],
     });
-    expect(JSON.stringify(r)).not.toMatch(/99|a@b/);
+    expect([phone("+44 20 7946 0000").phone, phone("").phone, rowOf(booking()).phone]).toEqual([
+      null,
+      null,
+      null,
+    ]);
+    expect(JSON.stringify(phone("x"))).not.toMatch(/a@b/);
   });
   it("reads every way a stay can stand", () => {
     const s = (o: Partial<ZsBooking>) => rowOf(booking(o)).state;

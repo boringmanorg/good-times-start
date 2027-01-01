@@ -32,6 +32,9 @@ import { BillPrintButton } from "@/components/BillPrintButton";
 import { reportOrders } from "@/lib/report-orders";
 import { hasBillNumber, shortBillNo } from "@/lib/bill-numbering";
 import { SILENT_PARAMS } from "@/lib/silent-route";
+import { indiaToday } from "@/lib/front-desk/board";
+import { guestAt } from "@/lib/front-desk/room-guests";
+import { useRoomGuests } from "@/lib/front-desk/use-room-guests";
 import { useFirstSyncDone } from "@/lib/use-first-sync";
 
 export const Route = createFileRoute("/tables/{-$sub}")({
@@ -212,6 +215,8 @@ function TablesPage() {
   const model = useModelProfile();
   const counterFirst = model.startsOn === "counter";
   const counterTypes = counterFirst ? [...COUNTER_TYPES].sort((a, b) => (a.v === model.counterType ? -1 : b.v === model.counterType ? 1 : 0)) : COUNTER_TYPES;
+  const { guests: roomGuests } = useRoomGuests();
+  const guestOf = (t: RestaurantTable) => guestAt(roomGuests, t, indiaToday())?.guest;
   const openBill = async (t: (typeof tables)[number]) => {
     try {
       if (t.booking && t.status === "reserved") await startReservationOrder(t.booking);
@@ -323,7 +328,7 @@ function TablesPage() {
             <h2 className="mb-3 text-base font-bold">{sec}</h2>
             <div className="grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
               {groupTables(visibleTables.filter((t) => t.section === sec).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))).map((g) => g.length > 1 && !editing ? (
-                <TableGroup key={g[0]?.id} tables={g} onPick={(t) => (canBill ? openBill(t) : setSelected(t))} />
+                <TableGroup key={g[0]?.id} tables={g} guestOf={guestOf} onPick={(t) => (canBill ? openBill(t) : setSelected(t))} />
               ) : g.map((t) => (
                 <div key={t.id} className="relative h-full min-w-0">
                 <button type="button" aria-label={`Table ${t.label}${t.status === "free" ? "" : `, ${STATUS[t.status].label}`}`}
@@ -331,6 +336,7 @@ function TablesPage() {
                   className={`relative flex h-full min-h-40 w-full flex-col items-center justify-center rounded-lg border-2 p-3 text-center transition-colors hover:border-primary ${STATUS[t.status].cls}`}>
                   <span className="max-w-full break-words text-base font-extrabold leading-snug">{t.label}</span>
                   <span className="flex items-center gap-1 text-xs text-muted-foreground"><Users className="size-3" />{t.seats}</span>
+                  {guestOf(t) ? <span className="mt-1 max-w-full truncate text-sm font-semibold">{guestOf(t)}</span> : null}
                   {t.settledAt !== undefined ? <span className="mt-1 text-xs font-semibold leading-relaxed text-success">Settled · <span className="inline-block whitespace-nowrap">{new Date(t.settledAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span></span> : null}
                   {t.cancelledAt !== undefined ? <span className="mt-1 text-xs font-semibold leading-relaxed text-muted-foreground">Last order cancelled by restaurant</span> : null}
                   {t.closedWithoutPaymentAt !== undefined ? <span className="mt-1 text-xs font-semibold leading-relaxed text-muted-foreground">Last bill closed without payment</span> : null}
@@ -394,7 +400,7 @@ function groupTables<T extends RestaurantTable>(list: T[]): T[][] {
 
 const RANK: Record<TableStatus, number> = { free: 0, reserved: 1, occupied: 2, billed: 3 };
 
-function TableGroup<T extends RestaurantTable & { runningTotal: number; booking?: import("@/lib/reservations").Reservation }>({ tables, onPick }: { tables: T[]; onPick: (t: T) => void }) {
+function TableGroup<T extends RestaurantTable & { runningTotal: number; booking?: import("@/lib/reservations").Reservation }>({ tables, onPick, guestOf }: { tables: T[]; onPick: (t: T) => void; guestOf: (t: T) => string | undefined }) {
   const firstTable = tables[0], lastTable = tables[tables.length - 1];
   if (!firstTable || !lastTable) return null;
   const first = firstTable.label, last = lastTable.label;
@@ -406,12 +412,13 @@ function TableGroup<T extends RestaurantTable & { runningTotal: number; booking?
       <span className="max-w-full break-words text-base font-extrabold leading-snug">{first}–{last.slice(-1)}</span>
       <span className="text-xs leading-relaxed text-muted-foreground">{busy.length}/{tables.length} busy{total ? <span className="inline-block whitespace-nowrap"> · {formatINR(total, 0)}</span> : null}</span>
       {tables.some((t) => t.booking) ? <span className="text-xs font-semibold text-primary">{tables.filter((t) => t.booking).length} booked</span> : null}
+      {tables.some(guestOf) ? <span className="text-xs text-muted-foreground">{tables.filter(guestOf).length} of {tables.length} beds with guests</span> : null}
       <span className="mt-1 text-[11px] font-semibold text-primary">Choose table ▾</span>
       <select aria-label={`Choose a table from ${first} to ${last}`} value=""
         onChange={(e) => { const t = tables.find((x) => x.id === e.target.value); if (t) onPick(t); }}
         className="absolute inset-0 cursor-pointer opacity-0">
         <option value="" disabled>Choose a table</option>
-        {tables.map((t) => <option key={t.id} value={t.id}>{t.label} — {STATUS[t.status].label}{t.booking ? ` · ${new Date(t.booking.arrival_at).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}{t.runningTotal ? ` · ${formatINR(t.runningTotal, 0)}` : ""}</option>)}
+        {tables.map((t) => <option key={t.id} value={t.id}>{t.label}{guestOf(t) ? ` · ${guestOf(t)}` : ""} — {STATUS[t.status].label}{t.booking ? ` · ${new Date(t.booking.arrival_at).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}{t.runningTotal ? ` · ${formatINR(t.runningTotal, 0)}` : ""}</option>)}
       </select>
     </label>
   );

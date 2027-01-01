@@ -5,12 +5,14 @@ import { getDb } from "@/lib/db";
 import { rememberCustomer } from "@/lib/customer-actions";
 import { guestDiscount, guestMatches } from "@/lib/customer-logic";
 import type { Customer, OrderType } from "@/lib/types";
+import { dayLabel } from "@/lib/front-desk/board";
+import { sameGuest, type RoomGuest } from "@/lib/front-desk/room-guests";
 import { cn } from "@/lib/utils";
 
 type GuestDetails = { name?: string; phone?: string; gstin?: string };
 
 export function GuestDetailsFields({
-  customer, setCustomer, guestCount, setGuestCount, orderType, tableSeats,
+  customer, setCustomer, guestCount, setGuestCount, orderType, tableSeats, roomGuest,
 }: {
   customer: GuestDetails;
   setCustomer: (value: GuestDetails) => void;
@@ -18,6 +20,8 @@ export function GuestDetailsFields({
   setGuestCount: (value: number | undefined) => void;
   orderType: OrderType;
   tableSeats?: number | undefined;
+  /** Who ZimmerStack has in this room, when the table is a room. */
+  roomGuest?: RoomGuest | null | undefined;
 }) {
   const [customMode, setCustomMode] = useState(false);
   const [open, setOpen] = useState(false);
@@ -117,6 +121,19 @@ export function GuestDetailsFields({
             onChange={(e) => setGuestCount(e.target.value ? Number(e.target.value) : undefined)}
             className="mt-0.5 h-8 w-full rounded-md border border-input bg-background px-2 text-xs tabular-nums" />
         </label>
+      ) : null}
+      {roomGuest ? (
+        sameGuest(roomGuest, customer) ? (
+          <p role="status" className="text-[11px] text-muted-foreground">
+            <span className="font-semibold text-success">In-house guest</span> until {dayLabel(roomGuest.leaves)}.
+            {phoneDigits.length === 10 ? null : <span className="font-semibold text-warning"> ZimmerStack has no mobile. Enter it once, it stays for the whole stay.</span>}
+          </p>
+        ) : (
+          <button type="button" className="text-left text-[11px] font-semibold text-primary underline-offset-2 hover:underline"
+            onClick={() => setCustomer({ name: roomGuest.guest, ...(roomGuest.phone ? { phone: roomGuest.phone } : {}) })}>
+            {roomGuest.guest} is staying here. Use this guest
+          </button>
+        )
       ) : null}
       {known && (known.priority || guestDiscount(known) || known.note) ? (
         <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
