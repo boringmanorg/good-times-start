@@ -159,7 +159,8 @@ function PurchaseForm({ materials, suppliers, purchase, onDone }: { materials: M
   const [reference, setReference] = useState(purchase?.reference ?? "");
   const [purchaseDate, setPurchaseDate] = useState(dayKey(purchase?.at ?? Date.now()));
   type PurchaseRow = { key: string; materialId: string; qty: string; cost: string; newItem?: { name: string; unit: StockUnit; standardPrice: string } };
-  const [rows, setRows] = useState<PurchaseRow[]>(purchase ? purchase.items.map((i) => ({ key: newUid(), materialId: i.materialId, qty: String(i.qty), cost: String(i.unitCost ?? 0) })) : [{ key: newUid(), materialId: materials[0]?.id ?? "", qty: "", cost: String(materials[0]?.costPerUnit ?? 0) }]);
+  const standardCost = (m: Material | undefined) => m?.costPerUnit === undefined ? "" : String(m.costPerUnit);
+  const [rows, setRows] = useState<PurchaseRow[]>(purchase ? purchase.items.map((i) => ({ key: newUid(), materialId: i.materialId, qty: String(i.qty), cost: String(i.unitCost ?? 0) })) : [{ key: newUid(), materialId: materials[0]?.id ?? "", qty: "", cost: standardCost(materials[0]) }]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const parsed = rows.map((r) => ({ materialId: r.materialId, qty: num(r.qty), unitCost: num(r.cost) }));
@@ -229,7 +230,7 @@ function PurchaseForm({ materials, suppliers, purchase, onDone }: { materials: M
                 <label className="block text-sm font-medium">Standard price / {unit}<input aria-label="New item standard price" placeholder="Same as unit price" inputMode="decimal" value={row.newItem.standardPrice} onChange={(e) => update({ newItem: { name: row.newItem?.name ?? "", unit: row.newItem?.unit ?? "kg", standardPrice: e.target.value } })} className={inputClass} /></label>
               </div> : null}
               <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2 sm:grid-cols-[minmax(0,1fr)_5rem_6rem_auto]">
-              {!row.newItem ? <label className="col-span-3 block min-w-0 text-sm font-medium sm:col-span-1">Item<Dropdown ariaLabel="Item" className="mt-1" value={row.materialId} onChange={(materialId) => update({ materialId, cost: String(materials.find((m) => m.id === materialId)?.costPerUnit ?? 0) })} placeholder="Choose item"
+              {!row.newItem ? <label className="col-span-3 block min-w-0 text-sm font-medium sm:col-span-1">Item<Dropdown ariaLabel="Item" className="mt-1" value={row.materialId} onChange={(materialId) => update({ materialId, cost: standardCost(materials.find((m) => m.id === materialId)) })} placeholder="Choose item"
                 options={[...materials.map((m) => ({ value: m.id, label: m.name, hint: m.unit })), ...(purchase?.items ?? []).filter((i) => !materials.some((m) => m.id === i.materialId)).map((i) => ({ value: i.materialId, label: i.name ?? "Deleted item", hint: i.unit ?? "" }))]} />
               </label> : <span className="hidden text-sm font-semibold sm:block">New item</span>}
               <label className="block min-w-0 text-sm font-medium">Quantity{unit ? ` (${unit})` : ""}<input aria-label="Quantity" inputMode="decimal" value={row.qty} onChange={(e) => update({ qty: e.target.value })} className={inputClass} /></label>
@@ -240,7 +241,7 @@ function PurchaseForm({ materials, suppliers, purchase, onDone }: { materials: M
           );
         })}
       </div>
-      <div className="flex gap-2"><Button type="button" size="sm" variant="ghost" onClick={() => setRows([...rows, { key: newUid(), materialId: materials[0]?.id ?? "", qty: "", cost: String(materials[0]?.costPerUnit ?? 0) }])}><Plus />Add line</Button>
+      <div className="flex gap-2"><Button type="button" size="sm" variant="ghost" onClick={() => setRows([...rows, { key: newUid(), materialId: materials[0]?.id ?? "", qty: "", cost: standardCost(materials[0]) }])}><Plus />Add line</Button>
       {!purchase ? <Button type="button" size="sm" variant="outline" onClick={() => setRows([...rows.filter((r) => r.materialId || r.qty), { key: newUid(), materialId: newUid(), qty: "", cost: "", newItem: { name: "", unit: "kg", standardPrice: "" } }])}><Plus />New item</Button> : null}</div>
       <PurchasePayments total={total} rows={payRows} onRows={setPayRows} roundOff={roundOff} onRoundOff={setRoundOff} />
       {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
@@ -438,7 +439,7 @@ function StockPage() {
     ) : null}
     <Segmented ariaLabel="Purchase view" stretch value={tab} onChange={(t) => { setTab(t); setBillFilter("all"); }} options={[...(admin ? [{ value: "spend" as const, label: "Spend" }] : []), { value: "items", label: "Items" }, { value: "purchases", label: "Purchases" }, ...(can(user, "stock.count") ? [{ value: "count" as const, label: "Stock count" }] : [])]}/>
 
-    {tab === "items" ? <PurchaseItemsList items={listed} entries={entries} suppliers={suppliers} onEdit={admin ? (m) => void editItem(m) : undefined} /> : null}
+    {tab === "items" ? <PurchaseItemsList items={listed} entries={entries} suppliers={suppliers} showStandardPrice={admin} onEdit={admin ? (m) => void editItem(m) : undefined} /> : null}
 
     {tab === "spend" && admin ? <PurchaseSpendDashboard entries={entries} suppliers={suppliers} materials={materials} ledger={ledger} /> : null}
     {tab === "purchases" ? <div className="mt-4 space-y-4">

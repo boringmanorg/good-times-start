@@ -2,7 +2,7 @@ import { getDeviceId } from "./terminal-actions";
 import { supabase } from "@/lib/supabase-app";
 import { flushOfflineClaims, freshRestaurantNumber } from "@/lib/restaurant-numbering";
 import { SyncScheduler } from "./sync-scheduler";
-import { startTerminalSignals } from "./terminal-signal";
+import { broadcastSyncAll, startTerminalSignals } from "./terminal-signal";
 import type { Json } from "@/integrations/supabase/types";
 import {
   applyEntryToLevels,
@@ -44,7 +44,8 @@ import { clearHeldCopy, sendHeldCopies } from "@/lib/held-bills";
 import { readRememberedStaff } from "@/lib/staff-cache";
 import { repairedSettlementPayments } from "./payment-logic";
 import { computeTotals } from "./billing";
-import { PRIVATE_ACCOUNTS_CACHE } from "./private-local-data";
+import { PRIVATE_ACCOUNTS_CACHE, PRIVATE_COSTING_CACHE, scrubCostingCache } from "./private-local-data";
+import { materialForRole, menuForRole } from "./costing-privacy";
 import { syncDeletedGuests } from "./deleted-guests";
 
 // Backwards-compatible exports for existing sync consumers and tests. New shell code imports
@@ -811,6 +812,8 @@ export async function fetchBillFromCloud(billUid: string): Promise<boolean> {
 
 async function applyRemote(rows: RemoteRow[]): Promise<void> {
   const db = getDb();
+  const rememberedRole = readRememberedStaff()?.role;
+  const settings = await getSettings();
   // The outbox is read inside the same transaction, so a local edit can't slip in between the check and the write.
   await db.transaction(
     "rw",
@@ -839,8 +842,7 @@ async function applyRemote(rows: RemoteRow[]): Promise<void> {
       const heldBack = new Set((await readHeld()).map(([k, r]) => outboxKey(k, r)));
       for (const row of rows) {
         if (!isKind(row.kind)) continue;
-        const role = readRememberedStaff()?.role;
-        if ((row.kind === "ledger" || row.kind === "day_close") && role && role !== "owner" && role !== "manager") continue;
+        if ((row.kind === "ledger" || row.kind === "day_close") && rememberedRole && rememberedRole !== "owner" && rememberedRole !== "manager") continue;
         const key = outboxKey(row.kind, row.record_id);
         // Local edits that haven't been pushed yet win; they'll be pushed against their recorded base version.
         // Records awaiting a staff conflict decision keep this device's copy on screen.
@@ -868,7 +870,7 @@ async function applyRemote(rows: RemoteRow[]): Promise<void> {
             break;
           case "menu":
             if (row.deleted) await db.menu.delete(id);
-            else if (isMenuPayload(payload)) await db.menu.put({ ...payload, id });
+            else if (isMenuPayload(payload)) await db.menu.put({ ...menuForRole(payload, rememberedRole, settings), id });
             break;
           case "table":
             if (row.deleted) await db.restTables.delete(id);
@@ -927,7 +929,7 @@ async function applyRemote(rows: RemoteRow[]): Promise<void> {
           }
           case "material":
             if (row.deleted) await db.materials.delete(id);
-            else if (isMaterialPayload(payload)) await db.materials.put({ ...payload, id });
+            else if (isMaterialPayload(payload)) await db.materials.put({ ...materialForRole(payload, rememberedRole, settings), id });
             break;
           case "supplier":
             if (row.deleted) await db.suppliers.delete(id);
@@ -1086,6 +1088,60 @@ async function pull(restaurantId: string): Promise<void> {
     const keep = [...seen].filter((k) => k.slice(k.lastIndexOf("@") + 1) >= windowFrom).slice(-2000);
     await db.meta.put({ key: PULL_SEEN, value: JSON.stringify(keep) });
   }
+  await pullOperationalRecords(restaurantId);
+}
+
+type OperationalCursor = { at: string; kind: string; id: string; seen?: string[] };
+const operationalCursorKey = (restaurantId: string) => `operationalPull:${restaurantId}`;
+
+/**
+ * Non-admin devices cannot select menu/material rows directly: their payloads may contain recipes
+ * and standard costs. This security-definer read returns the same records, cleaned unless the
+ * outlet explicitly turned Dish costing On for the bill desk. A separate cursor keeps the normal
+ * bill pull from skipping these rows and keeps their traffic out of every other device's sync.
+ */
+async function pullOperationalRecords(restaurantId: string): Promise<void> {
+  const role = readRememberedStaff()?.role;
+  if (!role || role === "unknown" || role === "owner" || role === "manager") return;
+  const db = getDb();
+  const raw = (await db.meta.get(operationalCursorKey(restaurantId)))?.value;
+  let cursor: OperationalCursor | null = null;
+  if (typeof raw === "string") {
+    try { const parsed = JSON.parse(raw) as OperationalCursor; if (typeof parsed.at === "string" && typeof parsed.kind === "string" && typeof parsed.id === "string") cursor = parsed; } catch { cursor = null; }
+  }
+  const seen = new Set<string>(cursor?.seen ?? []);
+  const overlap = cursor ? pullStartFrom(cursor.at) ?? cursor.at : null;
+  let after = overlap;
+  let afterKind = "";
+  let afterId = "";
+  let newest = cursor;
+  const rpc = supabase.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message?: string; code?: string } | null }>;
+  for (;;) {
+    const { data, error } = await rpc("staff_operational_records", {
+      _restaurant: restaurantId, _after: after, _after_kind: afterKind, _after_id: afterId, _limit: PULL_PAGE,
+    });
+    // An older cloud has no restriction either, so its ordinary member read remains the fallback.
+    if (error && isMissingRpc(error)) return;
+    if (error) throw error;
+    const page = (Array.isArray(data) ? data : []) as RemoteRow[];
+    const fresh = page.filter((row) => !seen.has(seenKey(row)));
+    if (fresh.length) await applyRemote(fresh);
+    for (const row of page) {
+      seen.add(seenKey(row));
+      if (!newest || row.updated_at > newest.at || (row.updated_at === newest.at && `${row.kind}:${row.record_id}` > `${newest.kind}:${newest.id}`))
+        newest = { at: row.updated_at, kind: row.kind, id: row.record_id };
+    }
+    if (page.length < PULL_PAGE) break;
+    const last = page[page.length - 1]!;
+    after = last.updated_at;
+    afterKind = last.kind;
+    afterId = last.record_id;
+  }
+  if (newest) {
+    const windowFrom = pullStartFrom(newest.at) ?? newest.at;
+    const keep = [...seen].filter((key) => key.slice(key.lastIndexOf("@") + 1) >= windowFrom).slice(-2000);
+    await db.meta.put({ key: operationalCursorKey(restaurantId), value: JSON.stringify({ ...newest, seen: keep }) });
+  }
 }
 
 const HISTORY_RETRY_MS = 6 * 60 * 60_000;
@@ -1124,6 +1180,39 @@ async function restorePrivateAccounts(restaurantId: string): Promise<void> {
   await db.transaction("rw", db.meta, async () => {
     if ((await db.meta.get(PRIVATE_ACCOUNTS_CACHE))?.value === state)
       await db.meta.put({ key: PRIVATE_ACCOUNTS_CACHE, value: "ready" });
+  });
+}
+
+/** Refill recipes and standard costs after an admin signs back into a shared device. */
+async function restorePrivateCosting(restaurantId: string): Promise<void> {
+  const role = readRememberedStaff()?.role;
+  if (role !== "owner" && role !== "manager") return;
+  const db = getDb();
+  const state = (await db.meta.get(PRIVATE_COSTING_CACHE))?.value;
+  if (state === undefined || state === "ready") return;
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error(NOT_SIGNED_IN_TO_CLOUD);
+  for (const kind of ["menu", "material"] as const) {
+    let after = "";
+    for (;;) {
+      const { data, error } = await supabase.from("restaurant_records")
+        .select(versionedServer === false ? "kind,record_id,payload,deleted,updated_at" : "kind,record_id,payload,deleted,updated_at,version")
+        .eq("restaurant_id", restaurantId).eq("kind", kind)
+        .gt("record_id", after).order("record_id", { ascending: true }).limit(PULL_PAGE);
+      if (error) throw error;
+      const rows = (data ?? []) as unknown as RemoteRow[];
+      const currentRole = readRememberedStaff()?.role;
+      if (currentRole !== "owner" && currentRole !== "manager") return;
+      if ((await db.meta.get(PRIVATE_COSTING_CACHE))?.value !== state) return;
+      if (!rows.length) break;
+      await applyRemote(rows);
+      after = rows[rows.length - 1]!.record_id;
+      if (rows.length < PULL_PAGE) break;
+    }
+  }
+  await db.transaction("rw", db.meta, async () => {
+    if ((await db.meta.get(PRIVATE_COSTING_CACHE))?.value === state)
+      await db.meta.put({ key: PRIVATE_COSTING_CACHE, value: "ready" });
   });
 }
 
@@ -1247,7 +1336,10 @@ async function syncOnce(restaurantId: string): Promise<void> {
     pushError = error;
   }
   await pull(restaurantId);
+  // Role-policy changes can revoke costing without changing the menu/material rows themselves.
+  await scrubCostingCache(readRememberedStaff()?.role);
   await restorePrivateAccounts(restaurantId);
+  await restorePrivateCosting(restaurantId);
   await continueClosedBills(restaurantId);
   await healConflicts(restaurantId);
   await reportSyncHealth(restaurantId).catch(() => undefined);
@@ -1334,11 +1426,16 @@ export function syncCloudData(restaurantId: string): Promise<void> {
  */
 export function startLiveSync(restaurantId: string): () => void {
   let stopped = false;
+  let operationalChange = false;
   const scheduler = new SyncScheduler(
     async () => {
       if (typeof navigator !== "undefined" && !navigator.onLine) throw new Error("offline");
       try {
         await syncCloudData(restaurantId);
+        if (operationalChange) {
+          operationalChange = false;
+          void broadcastSyncAll("records");
+        }
       } catch (error) {
         await saveSyncError(error);
         throw error;
@@ -1352,9 +1449,10 @@ export function startLiveSync(restaurantId: string): () => void {
   );
 
   // Kitchen tickets push at once so the kitchen screen updates instantly; offline they stay in the outbox until "online" fires.
-  const stopLocal = onLocalChange((kinds) =>
-    scheduler.request(kinds.includes("kot") || kinds.includes("order") ? 0 : 250),
-  );
+  const stopLocal = onLocalChange((kinds) => {
+    if (kinds.some((kind) => kind === "menu" || kind === "material")) operationalChange = true;
+    scheduler.request(kinds.includes("kot") || kinds.includes("order") ? 0 : 250);
+  });
   const wake = () => scheduler.request(0);
   const onOnline = () => {
     void requeueHeldRecords().finally(wake);

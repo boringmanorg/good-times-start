@@ -17,7 +17,7 @@ export const APP_UPDATE_FOUND_EVENT = "xtsy:app-update-found";
 /** Another terminal asked everyone to sync (screens refresh their non-record data, e.g. Bookings). */
 export const REMOTE_SYNC_EVENT = "xtsy:remote-sync";
 
-export type SyncAllReason = "manual" | "update";
+export type SyncAllReason = "manual" | "update" | "records";
 export interface SignalTransport { send: (payload: { reason: SyncAllReason; at: number }) => Promise<unknown> }
 
 let transport: SignalTransport | null = null;

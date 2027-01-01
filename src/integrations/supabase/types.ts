@@ -2155,6 +2155,28 @@ export type Database = {
         Returns: Json
       }
       slugify: { Args: { _text: string }; Returns: string }
+      staff_costing_open: { Args: { _restaurant: string }; Returns: boolean }
+      staff_operational_records: {
+        Args: {
+          _after?: string
+          _after_id?: string
+          _after_kind?: string
+          _limit?: number
+          _restaurant: string
+        }
+        Returns: {
+          deleted: boolean
+          kind: string
+          payload: Json
+          record_id: string
+          updated_at: string
+          version: number
+        }[]
+      }
+      staff_safe_record_payload: {
+        Args: { _kind: string; _payload: Json }
+        Returns: Json
+      }
       terminal_is_blocked: {
         Args: { _device: string; _restaurant_id: string }
         Returns: boolean

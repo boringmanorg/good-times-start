@@ -105,6 +105,74 @@ describe("multi-device sync", () => {
     expect(await on("shared", async () => (await db.getDb().ledger.get("old-expense"))?.amount)).toBe(300);
   });
 
+  it("gives staff a working menu without recipes or standard costs, and restores them for an admin", async () => {
+    const fullDish: MenuItem = {
+      ...dish("costed"), recipe: [{ materialId: "paneer", qty: 0.2 }],
+      variants: [{ id: "full", name: "Full", price: 180, recipe: [{ materialId: "paneer", qty: 0.3 }] }],
+      addons: [{ id: "extra", name: "Extra", price: 30, recipe: [{ materialId: "butter", qty: 0.02 }] }],
+    };
+    await on("owner", async () => {
+      await db.getDb().menu.put(fullDish);
+      await db.getDb().materials.put({ id: "paneer", name: "Paneer", unit: "kg", lowStockLevel: 1, costPerUnit: 300 });
+      await db.markDirty(["menu", "costed"], ["material", "paneer"]);
+    });
+    rememberedRole = "owner";
+    await syncNow("owner");
+
+    rememberedRole = "cashier";
+    server.fakeServer.staffOnly.add("counter");
+    await syncNow("counter");
+    const staffDish = await on("counter", () => db.getDb().menu.get("costed"));
+    expect(staffDish?.price).toBe(100);
+    expect(staffDish?.variants?.[0]?.price).toBe(180);
+    expect(staffDish?.recipe).toBeUndefined();
+    expect(staffDish?.variants?.[0]?.recipe).toBeUndefined();
+    expect(staffDish?.addons?.[0]?.recipe).toBeUndefined();
+    expect((await on("counter", () => db.getDb().materials.get("paneer")))?.costPerUnit).toBeUndefined();
+
+    // Turning the explicit cashier costing permission off must scrub an already populated cache,
+    // even when the cloud has no newer menu or material row to return.
+    await on("counter", async () => {
+      await db.getDb().meta.put({ key: "restaurantSettings", value: JSON.stringify({ name: "Test", rolePolicy: { cashier: { actions: { dishCosting: "on" } } } }) });
+    });
+    server.fakeServer.costingOpen = true;
+    await syncNow("counter");
+    // The local role policy and the cloud's policy agree while the permission is On.
+    await on("counter", async () => {
+      await db.getDb().menu.put(fullDish);
+      await db.getDb().materials.put({ id: "paneer", name: "Paneer", unit: "kg", lowStockLevel: 1, costPerUnit: 300 });
+    });
+    await on("counter", async () => {
+      await db.getDb().meta.put({ key: "restaurantSettings", value: JSON.stringify({ name: "Test", rolePolicy: { cashier: { actions: { dishCosting: "off" } } } }) });
+    });
+    server.fakeServer.costingOpen = false;
+    await syncNow("counter");
+    expect((await on("counter", () => db.getDb().menu.get("costed")))?.recipe).toBeUndefined();
+    expect((await on("counter", () => db.getDb().materials.get("paneer")))?.costPerUnit).toBeUndefined();
+
+    // A device that was staff-only from the start must also refill the full records for an owner.
+    server.fakeServer.staffOnly.delete("counter");
+    rememberedRole = "owner";
+    await syncNow("counter");
+    expect((await on("counter", () => db.getDb().menu.get("costed")))?.recipe).toHaveLength(1);
+    expect((await on("counter", () => db.getDb().materials.get("paneer")))?.costPerUnit).toBe(300);
+
+    // A shared device that previously held the admin's full copy is scrubbed on role change,
+    // then the owner gets the complete records back through the normal direct read.
+    const privacy = await import("@/lib/private-local-data");
+    await on("shared", async () => {
+      await db.getDb().menu.put(fullDish);
+      await db.getDb().materials.put({ id: "paneer", name: "Paneer", unit: "kg", lowStockLevel: 1, costPerUnit: 300 });
+      await privacy.preparePrivateCache("cashier");
+    });
+    expect((await on("shared", () => db.getDb().menu.get("costed")))?.recipe).toBeUndefined();
+    expect((await on("shared", () => db.getDb().materials.get("paneer")))?.costPerUnit).toBeUndefined();
+    rememberedRole = "owner";
+    await syncNow("shared");
+    expect((await on("shared", () => db.getDb().menu.get("costed")))?.recipe).toHaveLength(1);
+    expect((await on("shared", () => db.getDb().materials.get("paneer")))?.costPerUnit).toBe(300);
+  });
+
   it("delivers a KOT sent at the counter to the kitchen screen, linked to the kitchen's copy of the bill", async () => {
     await on("counter", () => addOrder(order("o-0001"), [{ uid: "k-1", orderUid: "o-0001", billNo: "C1/26-27/0001", station: "Tandoor", kind: "order", lines: [{ name: "Naan", qty: 2 }], status: "new", createdAt: 1 }]));
     await syncNow("counter");
@@ -558,6 +626,7 @@ describe("multi-device sync", () => {
     await syncNow("cashier");
 
     server.fakeServer.staffOnly.add("cashier");
+    rememberedRole = "cashier";
     await on("cashier", async () => {
       await db.saveSettings({ name: "Renamed by cashier" });
       await db.getDb().menu.put(dish("d1", 150)); // price change

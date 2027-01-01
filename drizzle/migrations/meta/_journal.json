@@ -484,6 +484,13 @@
       "when": 1798802886961,
       "tag": "0068_deleted_record_privacy_jan1",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1798810530572,
+      "tag": "0069_costing_record_privacy_jan1",
+      "breakpoints": true
     }
   ]
 }

@@ -13,8 +13,8 @@ const shortDate = (at: number) => new Date(at).toLocaleDateString("en-IN", { day
 const dateText = (at: number) => new Date(at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
 /** Every purchase item with its latest price (and change), average price, quantity, bills and amount; opens to its purchase lines. */
-export function PurchaseItemsList({ items, entries, suppliers, onEdit }: {
-  items: Material[]; entries: StockEntry[]; suppliers: { id: string; name: string }[]; onEdit?: ((m: Material) => void) | undefined;
+export function PurchaseItemsList({ items, entries, suppliers, onEdit, showStandardPrice = true }: {
+  items: Material[]; entries: StockEntry[]; suppliers: { id: string; name: string }[]; onEdit?: ((m: Material) => void) | undefined; showStandardPrice?: boolean;
 }) {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<Sort>("spend");
@@ -52,7 +52,7 @@ export function PurchaseItemsList({ items, entries, suppliers, onEdit }: {
                   <span className="tabular-nums">{formatINR(insight.lastPrice)}/{m.unit}</span>
                   <Change pct={insight.changePct} />
                   {insight.averagePrice !== undefined && insight.previousPrice !== undefined ? <span className="block text-xs text-muted-foreground">avg {formatINR(insight.averagePrice)}</span> : null}
-                </> : <span className="text-muted-foreground">Standard {formatINR(m.costPerUnit ?? 0)}/{m.unit}</span>}
+                </> : showStandardPrice ? <span className="text-muted-foreground">Standard {formatINR(m.costPerUnit ?? 0)}/{m.unit}</span> : <span className="text-muted-foreground">Price not shown</span>}
               </span>
               <span className="col-start-2 row-start-3 text-xs text-muted-foreground sm:col-start-auto sm:row-start-auto sm:text-right sm:text-sm sm:text-foreground">
                 {totals.bills ? <>{formatQty(totals.qty, m.unit)}<span className="ml-1 text-xs text-muted-foreground sm:block sm:ml-0">{totals.bills} {totals.bills === 1 ? "bill" : "bills"}</span></> : "—"}

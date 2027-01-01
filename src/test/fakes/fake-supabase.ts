@@ -1,4 +1,5 @@
 import { fakeDevices } from "./fake-dexie";
+import { withoutMaterialCosting, withoutMenuCosting } from "@/lib/costing-privacy";
 
 /**
  * In-memory stand-in for the restaurant_records table and the bits of the
@@ -34,6 +35,8 @@ export const fakeServer = {
   /** Like the records read policy: staff logins can't read bills closed elsewhere (over 2 h ago). */
   staffCantReadClosed: false,
   privateDeleted: false,
+  /** Like the role policy: the bill desk may hold full costing records only when explicitly On. */
+  costingOpen: false,
   /** Devices whose role can't change restaurant settings (cashier, captain, kitchen). */
   staffOnly: new Set<string>(),
   /** Like migration 0012: bills, tickets and stock made before this moment are refused. */
@@ -73,6 +76,7 @@ export const fakeServer = {
     this.refuseBills = new Set<string>();
     this.staffCantReadClosed = false;
     this.privateDeleted = false;
+    this.costingOpen = false;
     this.staffOnly.clear();
     this.launchedAt = null;
     this.requests = { upsert: 0, select: 0, rowsReturned: 0, rpc: 0 };
@@ -186,6 +190,7 @@ function isClosedRow(r: ServerRow): boolean {
   return r.kind === "order" && (status === "settled" || status === "void");
 }
 function readable(r: ServerRow): boolean {
+  if (fakeServer.staffOnly.has(fakeDevices.current) && (r.kind === "menu" || r.kind === "material")) return false;
   if (fakeServer.privateDeleted && r.deleted) return false;
   return !(fakeServer.staffCantReadClosed && fakeServer.staffOnly.has(fakeDevices.current) && isClosedRow(r));
 }
@@ -289,6 +294,23 @@ export const supabase = {
   channel() { const c = { on: () => c, subscribe: () => c }; return c; },
   async removeChannel() { return "ok"; },
   async rpc(name?: string, args?: { _restaurant_id: string; _units: { rows: (InRow & { base_version: number | null })[] }[] }) {
+    if (name === "staff_operational_records") {
+      if (fakeServer.offline) return { data: null, error: offlineError };
+      const a = args as unknown as { _restaurant: string; _after?: string | null; _after_kind?: string; _after_id?: string; _limit?: number };
+      const after = a._after ? new Date(a._after).toISOString() : null;
+      const data = [...fakeServer.rows.values()]
+        .filter((r) => r.restaurant_id === a._restaurant && (r.kind === "menu" || r.kind === "material") && !r.deleted)
+        .filter((r) => !after || `${r.updated_at}|${r.kind}|${r.record_id}` > `${after}|${a._after_kind ?? ""}|${a._after_id ?? ""}`)
+        .sort((a, b) => a.updated_at.localeCompare(b.updated_at) || a.kind.localeCompare(b.kind) || a.record_id.localeCompare(b.record_id))
+        .slice(0, Math.min(Math.max(a._limit ?? 500, 1), 500))
+        .map((r) => ({
+          kind: r.kind, record_id: r.record_id, deleted: r.deleted, updated_at: r.updated_at, version: r.version ?? 1,
+          payload: fakeServer.costingOpen ? structuredClone(r.payload) : r.kind === "menu"
+            ? withoutMenuCosting(structuredClone(r.payload) as never)
+            : withoutMaterialCosting(structuredClone(r.payload) as never),
+        }));
+      return { data, error: null };
+    }
     if (name === "deleted_record_notices") {
       if (fakeServer.offline) return { data: null, error: offlineError };
       const a = args as unknown as { _restaurant: string; _since?: string; _offset: number };

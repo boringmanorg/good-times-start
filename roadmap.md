@@ -4,8 +4,9 @@
 - [x] Prevent repeat gift-card redemptions, cross-outlet campaign changes and forged invitation issuers; apply the safeguards to the scanned Cloud copy.
 - [x] Hide removed record contents from non-admins and sync content-free deletion notices; preserve administrator recovery and unsent local edits.
 - [x] All 1,147 application tests, isolated PostgreSQL security checks and the build pass; marked four selected grouped issues fixed and left the dish-cost issue open, with no other findings changed.
-- [ ] Dish-cost confidentiality needs owner approval: separate protected recipes/cost data from the menu and purchase records needed by staff, including cached copies on shared devices.
-- [ ] Verify 20270101120000_selected_security_fixes.sql and 20270101121000_deleted_record_privacy.sql on the separate live outlet database after push; no live deployment connection is available here.
+- [x] Keep recipe quantities and standard ingredient costs behind the admin/costing permission: staff receive cleaned menu/material records, shared-device caches are scrubbed, and admins can restore full records.
+- [x] Cloud policy and cleaned staff-read function verified; isolated PostgreSQL checks, focused sync/cache tests and the production build pass.
+- [ ] Verify 20270101120000_selected_security_fixes.sql, 20270101121000_deleted_record_privacy.sql and 20270101122000_costing_record_privacy.sql on the separate live outlet database after push; no live deployment connection is available here.
 
 ## Selected security fixes — 26 Dec 2026
 - [x] Prevent finished QR orders reopening; restrict staff team reads; hide deleted guest records while syncing digest-only deletions; reject invitations whose issuer was removed, demoted or disabled.
