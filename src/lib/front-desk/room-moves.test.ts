@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Order, RestaurantTable } from "../types";
 import type { RoomGuest } from "./room-guests";
-import { planMoves, stayFor } from "./room-moves";
+import { planMoves, stayFor, unpaidAfterCheckout } from "./room-moves";
 
 const guest = (room: string, booking = 7, state: "in" | "due" = "in"): RoomGuest => ({
   room,
@@ -98,6 +98,18 @@ describe("bills follow their guest", () => {
       [table("5B", "occupied"), table("1", "occupied")],
     );
     expect(then).toMatchObject([{ uid: "b", auto: null, options: [{ room: "1", kind: "join" }] }]);
+  });
+  it("keeps a checked-out guest's bill open and named until it is paid", () => {
+    const b = bill("a", "5A", ["5A"], { customer: { name: "Asha Rao", phone: "9876543210" } });
+    expect(planMoves([b], [guest("5A", 8)], floor)).toEqual([]);
+    expect(unpaidAfterCheckout([b], [guest("5A", 8)], floor)).toMatchObject([
+      { uid: "a", label: "Room 5A", guest: "Asha Rao", total: 420, now: "Ben Roy" },
+    ]);
+    expect(unpaidAfterCheckout([b], [guest("6", 8)], floor)[0]?.now).toBeNull();
+    expect(unpaidAfterCheckout([b], [guest("5A")], floor)).toEqual([]);
+    // Between two rooms: still a guest of the house.
+    expect(unpaidAfterCheckout([b], [guest("1", 7, "due")], floor)).toEqual([]);
+    expect(unpaidAfterCheckout([{ ...b, status: "settled" }], [guest("6", 8)], floor)).toEqual([]);
   });
   it("a QR bill moves beside a staff bill, and the staff bill beside a QR one", () => {
     const qr = bill("q", "5A", ["5A"], { source: "qr" } as Partial<Order>),

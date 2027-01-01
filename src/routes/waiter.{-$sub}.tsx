@@ -329,7 +329,7 @@ function OrderPad({ tableId, onBack, onMoved }: { tableId: string; onBack: () =>
         </div>
         <div className="px-3 pb-2">
           <GuestDetailsFields customer={cart.customer} setCustomer={cart.setCustomer} guestCount={cart.guestCount}
-            setGuestCount={cart.setGuestCount} orderType="dine-in" tableSeats={cart.activeOrder?.stay ? Math.max(table?.seats ?? 1, cart.guestCount ?? 1) : table?.seats} roomGuest={cart.roomGuest} />
+            setGuestCount={cart.setGuestCount} orderType="dine-in" tableSeats={cart.activeOrder?.stay ? Math.max(table?.seats ?? 1, cart.guestCount ?? 1) : table?.seats} roomGuest={cart.roomGuest} othersBill={!!cart.activeOrder?.stay && !!cart.roomGuest && cart.activeOrder.stay.booking !== cart.roomGuest.booking} />
         </div>
         <ul className="flex-1 space-y-2 overflow-y-auto px-3">
           {cart.lines.length === 0 ? <li className="py-10 text-center text-sm text-muted-foreground">Tap dishes to start this table's order</li> : null}

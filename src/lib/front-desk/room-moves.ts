@@ -113,3 +113,45 @@ export function planMoves(
   }
   return out;
 }
+
+export interface LeftBill {
+  uid: string;
+  tableId: string;
+  label: string;
+  qr: boolean;
+  guest: string;
+  phone: string;
+  total: number;
+  /** Who ZimmerStack has in that room now, if anybody. */
+  now: string | null;
+}
+/**
+ * Open bills whose guest has checked out of ZimmerStack (owner, 1 Jan 2027: a bill ends only when it is
+ * paid). Nothing here closes, frees or hides anything: it only names what is still to collect.
+ */
+export function unpaidAfterCheckout(
+  bills: readonly Order[],
+  guests: readonly RoomGuest[],
+  tables: readonly RestaurantTable[],
+): LeftBill[] {
+  const byId = new Map(tables.map((t) => [t.id, t]));
+  return bills.flatMap((b): LeftBill[] => {
+    const t = b.tableId ? byId.get(b.tableId) : undefined;
+    if (b.status !== "held" || !b.stay || !b.uid || !t || !b.lines.length || b.total <= 0)
+      return [];
+    if (guests.some((g) => g.booking === b.stay!.booking)) return [];
+    const code = roomCode(t.label);
+    return [
+      {
+        uid: b.uid,
+        tableId: t.id,
+        label: t.label,
+        qr: b.source === "qr",
+        guest: b.customer?.name?.trim() || "Guest",
+        phone: b.customer?.phone ?? "",
+        total: b.total,
+        now: guests.find((g) => g.room === code && g.state === "in")?.guest ?? null,
+      },
+    ];
+  });
+}

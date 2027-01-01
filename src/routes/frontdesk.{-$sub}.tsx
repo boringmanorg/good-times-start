@@ -7,6 +7,8 @@ import { AppShell } from "@/components/AppShell";
 import { MoveLog } from "@/components/front-desk/MoveLog";
 import { FrontDesk } from "@/components/front-desk/FrontDesk";
 import { Button } from "@/components/ui/button";
+import { getDb } from "@/lib/db";
+import { unpaidAfterCheckout } from "@/lib/front-desk/room-moves";
 import { deviceFloor } from "@/lib/floor-data";
 import { can } from "@/lib/permissions";
 import { isRoomSection } from "@/lib/room-logic";
@@ -35,7 +37,18 @@ function FrontDeskPage() {
   const [past, setPast] = useState(false);
   const desk = useFrontDeskBoard(allowed && rooms ? user?.restaurantId : null, past);
   const navigate = useNavigate();
-  const { guests } = useRoomGuests();
+  const { guests, ready } = useRoomGuests();
+  const held = useLiveQuery(
+    async () => ({
+      bills: await getDb().orders.where("status").equals("held").toArray(),
+      tables: await getDb().restTables.toArray(),
+    }),
+    [],
+  );
+  const left = useMemo(
+    () => (ready && held ? unpaidAfterCheckout(held.bills, guests, held.tables) : []),
+    [ready, held, guests],
+  );
   const floor = useLiveQuery(deviceFloor, []);
   const { bills, tables } = useMemo(() => {
     const bills = new Map<string, number>(),
@@ -44,11 +57,13 @@ function FrontDeskPage() {
       const code = isRoomSection(t.section) ? roomCode(t.label) : null;
       if (!code) continue;
       tables.set(code, t.id);
-      const sum = (t.status === "free" ? 0 : t.runningTotal) + (t.qrTotal ?? 0);
+      // A bill of somebody who left is listed by name, never under the room's next guest.
+      const gone = left.filter((b) => b.tableId === t.id).reduce((n, b) => n + b.total, 0);
+      const sum = (t.status === "free" ? 0 : t.runningTotal) + (t.qrTotal ?? 0) - gone;
       if (sum > 0) bills.set(code, sum);
     }
     return { bills, tables };
-  }, [floor]);
+  }, [floor, left]);
   const order = (code: string) => {
     const table = tables.get(code);
     if (table) void navigate({ to: "/", search: { table } });
@@ -71,6 +86,10 @@ function FrontDeskPage() {
             refresh={(quiet) => void desk.sync(quiet)}
             busy={desk.syncing}
             bills={bills}
+            left={left}
+            openLeft={(b) =>
+              void navigate({ to: "/", search: b.qr ? { bill: b.uid } : { table: b.tableId } })
+            }
             phoneOf={(b) => guests.find((g) => g.booking === b)?.phone ?? null}
             log={user?.restaurantId ? <MoveLog restaurantId={user.restaurantId} /> : null}
             order={can(user, "bill.create") ? order : undefined}

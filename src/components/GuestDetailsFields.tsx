@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 type GuestDetails = { name?: string; phone?: string; gstin?: string };
 
 export function GuestDetailsFields({
-  customer, setCustomer, guestCount, setGuestCount, orderType, tableSeats, roomGuest,
+  customer, setCustomer, guestCount, setGuestCount, orderType, tableSeats, roomGuest, othersBill,
 }: {
   customer: GuestDetails;
   setCustomer: (value: GuestDetails) => void;
@@ -22,6 +22,8 @@ export function GuestDetailsFields({
   tableSeats?: number | undefined;
   /** Who ZimmerStack has in this room, when the table is a room. */
   roomGuest?: RoomGuest | null | undefined;
+  /** The open bill is another booking's: its guest is no longer in this room. */
+  othersBill?: boolean | undefined;
 }) {
   const [customMode, setCustomMode] = useState(false);
   const [open, setOpen] = useState(false);
@@ -122,7 +124,11 @@ export function GuestDetailsFields({
             className="mt-0.5 h-8 w-full rounded-md border border-input bg-background px-2 text-xs tabular-nums" />
         </label>
       ) : null}
-      {roomGuest ? (
+      {roomGuest && othersBill ? (
+        <p role="alert" className="rounded-md border border-gold bg-gold/15 px-2 py-1.5 text-xs font-semibold text-warning">
+          This is {customer.name?.trim() || "the earlier guest"}'s unpaid bill. {roomGuest.guest} is in this room now: settle this bill before taking their order.
+        </p>
+      ) : roomGuest ? (
         sameGuest(roomGuest, customer) ? (
           <p role="status" className="text-[11px] text-muted-foreground">
             <span className="font-semibold text-success">In-house guest</span> until {dayLabel(roomGuest.leaves)}.

@@ -1,11 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { formatINR } from "@/lib/billing";
 import { getDb } from "@/lib/db";
-import { planMoves, type Move, type Target } from "@/lib/front-desk/room-moves";
+import {
+  planMoves,
+  unpaidAfterCheckout,
+  type Move,
+  type Target,
+} from "@/lib/front-desk/room-moves";
 import { runMove } from "@/lib/front-desk/room-moves-run";
 import { useRoomGuests } from "@/lib/front-desk/use-room-guests";
 import { isAdmin, useModelProfile, useStaff } from "@/lib/staff";
@@ -22,7 +28,8 @@ export function RoomBillMover() {
 }
 
 function Mover({ restaurantId }: { restaurantId: string }) {
-  const { guests } = useRoomGuests();
+  const { guests, ready } = useRoomGuests();
+  const navigate = useNavigate();
   const client = useQueryClient();
   const floor = useLiveQuery(async () => {
     const db = getDb();
@@ -76,6 +83,43 @@ function Mover({ restaurantId }: { restaurantId: string }) {
   });
 
   const ask = moves.find((m) => !m.auto && !later.includes(`${m.uid}|${m.rooms.join()}`));
+  const left =
+    ready && floor
+      ? unpaidAfterCheckout(floor.bills, guests, floor.tables).find((b) => !later.includes(b.uid))
+      : undefined;
+  if (!ask && left)
+    return (
+      <section
+        role="alertdialog"
+        aria-label="Food bill not paid"
+        className="fixed inset-x-3 bottom-20 z-50 mx-auto max-w-md rounded-2xl border-2 border-gold bg-popover p-4 text-popover-foreground shadow-2xl lg:bottom-6"
+      >
+        <p className="text-base font-bold">{left.guest} has checked out with a food bill open</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {left.label}'s bill of {formatINR(left.total, 0)} is not paid. It stays open until it is.
+          {left.now
+            ? ` ${left.now} is in ${left.label} now: settle this one before their first order.`
+            : ""}
+          {left.phone ? ` Mobile ${left.phone}.` : ""}
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button
+            onClick={() => {
+              setLater((l) => [...l, left.uid]);
+              void navigate({
+                to: "/",
+                search: left.qr ? { bill: left.uid } : { table: left.tableId },
+              });
+            }}
+          >
+            Open the bill
+          </Button>
+          <Button variant="ghost" onClick={() => setLater((l) => [...l, left.uid])}>
+            Later
+          </Button>
+        </div>
+      </section>
+    );
   if (!ask) return null;
   return (
     <section

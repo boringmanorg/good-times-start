@@ -44,6 +44,8 @@ async function load(rid: string): Promise<RoomGuest[]> {
 /** Who is in every room now, for outlets with rooms. Works offline from the last reading. */
 export function useRoomGuests(): {
   guests: RoomGuest[];
+  /** The rooms were really read: an empty answer before that says nothing about who left. */
+  ready: boolean;
   keepPhone: (g: RoomGuest | null, who: Who) => void;
 } {
   const { user } = useStaff();
@@ -74,5 +76,5 @@ export function useRoomGuests(): {
     },
     [rid, client],
   );
-  return { guests: q.data ?? NONE, keepPhone };
+  return { guests: q.data ?? NONE, ready: !!q.data?.length, keepPhone };
 }

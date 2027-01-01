@@ -5,10 +5,11 @@ import { Segmented } from "@/components/Segmented";
 import { Button } from "@/components/ui/button";
 import hostelLogo from "@/assets/hostel-logo.png?url";
 import { playBookingChime, unlockBookingAudio } from "@/lib/booking-alert-audio";
-import { addDays, dayLabel, typeName, type Board } from "@/lib/front-desk/board";
+import { addDays, dayLabel, rupees, typeName, type Board } from "@/lib/front-desk/board";
 import { FRESH_MINUTES, minutesOld } from "@/lib/front-desk/desk";
 import { categories, inCategory, type Category } from "@/lib/front-desk/house";
 import { bookings, deskChanges, isLive, withLive, type Live } from "@/lib/front-desk/live";
+import type { LeftBill } from "@/lib/front-desk/room-moves";
 import type { SheetKind } from "@/lib/front-desk/sheets";
 import { cn } from "@/lib/utils";
 import { DayBar } from "./DayBar";
@@ -42,6 +43,8 @@ export function FrontDesk({
   phoneOf,
   order,
   log,
+  left = [],
+  openLeft,
 }: {
   board: Board;
   live: Live;
@@ -57,6 +60,9 @@ export function FrontDesk({
   order?: ((code: string) => void) | undefined;
   /** Bills that followed their guests, under the rooms. */
   log?: ReactNode;
+  /** Open food bills of guests who have checked out. */
+  left?: LeftBill[];
+  openLeft?: ((b: LeftBill) => void) | undefined;
 }) {
   const today = full.day;
   const [view, setView] = useState<View>("house");
@@ -178,6 +184,33 @@ export function FrontDesk({
       ) : null}
       {view === "house" ? (
         <>
+          {left.length ? (
+            <section className="mb-4 overflow-hidden rounded-xl border-2 border-gold bg-card">
+              <h2 className="bg-gold/15 px-4 py-2.5 text-base font-bold">
+                Checked out, food bill not paid: {rupees(left.reduce((n, b) => n + b.total, 0))}
+              </h2>
+              <ul className="divide-y divide-border">
+                {left.map((b) => (
+                  <li
+                    key={b.uid}
+                    className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-sm"
+                  >
+                    <span className="font-bold">{b.guest}</span>
+                    <span>{b.label}</span>
+                    {b.phone ? <span className="tabular-nums">{b.phone}</span> : null}
+                    <span className="ml-auto text-base font-bold tabular-nums">
+                      {rupees(b.total)}
+                    </span>
+                    {order && openLeft ? (
+                      <Button size="sm" onClick={() => openLeft(b)}>
+                        Open the bill
+                      </Button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           <HouseView board={part} bills={bills} open={setOpened} />
           {log}
         </>

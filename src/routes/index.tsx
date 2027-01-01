@@ -355,7 +355,7 @@ function PosPage() {
           </div>
           <div className="text-xs text-muted-foreground">{cart.activeOrder ? `${billLabel(cart.activeOrder)}, opened ${since(cart.activeOrder.createdAt)}${since(cart.activeOrder.createdAt) === "just now" ? "" : " ago"}` : "New bill"}</div>
           <GuestDetailsFields customer={cart.customer} setCustomer={cart.setCustomer} guestCount={cart.guestCount}
-            setGuestCount={cart.setGuestCount} orderType={cart.orderType} tableSeats={cart.activeOrder?.stay ? Math.max(currentTable?.seats ?? 1, cart.guestCount ?? 1) : currentTable?.seats} roomGuest={cart.roomGuest} />
+            setGuestCount={cart.setGuestCount} orderType={cart.orderType} tableSeats={cart.activeOrder?.stay ? Math.max(currentTable?.seats ?? 1, cart.guestCount ?? 1) : currentTable?.seats} roomGuest={cart.roomGuest} othersBill={!!cart.activeOrder?.stay && !!cart.roomGuest && cart.activeOrder.stay.booking !== cart.roomGuest.booking} />
           {guestDetailsIssue ? <p className="mt-1 text-[10px] text-destructive" role="status">{guestDetailsIssue}</p> : null}
         </div>
         {cart.activeOrder && canCancel ? (
