@@ -1,0 +1,46 @@
+import { useDeferredValue, useRef, useState } from "react";
+import { Printer } from "lucide-react";
+import { pageWidth, type PaperWidth } from "@/lib/slip-maker";
+
+const PAPERS: [PaperWidth, string][] = [["58", "58 mm roll"], ["80", "80 mm roll"], ["a5", "A5 page"]];
+
+/** The live slip beside a free maker, with the paper choice and the print button. The slip is the same page that prints. */
+export function SlipPreview({ html, paper, onPaper, title, onPrinted }: { html: string; paper: PaperWidth; onPaper: (p: PaperWidth) => void; title: string; onPrinted?: () => void }) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [height, setHeight] = useState(420);
+  const shown = useDeferredValue(html);
+  const measure = () => {
+    const slip = frame.current?.contentDocument?.querySelector(".s");
+    if (slip) setHeight(Math.ceil(slip.getBoundingClientRect().height) + 4);
+  };
+  const print = () => {
+    // A roll has no page length: give the page the slip's own height, so no blank paper feeds out.
+    const mm = Math.ceil((height * 25.4) / 96) + 4;
+    const page = paper === "a5" ? html : html.replace(`${pageWidth(paper)} 200mm`, `${pageWidth(paper)} ${Math.max(mm, 60)}mm`);
+    const w = window.open("", "_blank");
+    if (w) {
+      w.document.write(page);
+      w.document.close();
+      w.focus();
+      w.setTimeout(() => w.print(), 150);
+    } else frame.current?.contentWindow?.print();
+    onPrinted?.();
+  };
+  return (
+    <div>
+      <fieldset className="flex flex-wrap items-center gap-2 text-sm">
+        <legend className="mb-1.5 font-semibold">Paper</legend>
+        {PAPERS.map(([id, label]) => (
+          <label key={id} className={`cursor-pointer rounded-full border px-3 py-1.5 font-semibold has-[:focus-visible]:outline-2 ${paper === id ? "border-[#A12444] bg-[#A12444] text-white" : "border-[#958a78] bg-white"}`}>
+            <input type="radio" name="paper" className="sr-only" checked={paper === id} onChange={() => onPaper(id)} />{label}
+          </label>
+        ))}
+      </fieldset>
+      <div className="mt-3 max-h-[640px] overflow-auto rounded-xl border border-[#14151F]/15 bg-[#e9e4da] p-3">
+        <iframe ref={frame} title={title} srcDoc={shown} onLoad={measure} style={{ height, width: pageWidth(paper) }} className="mx-auto block max-w-none border-0 bg-white" />
+      </div>
+      <button type="button" onClick={print} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#A12444] px-5 py-3 font-bold text-white"><Printer className="size-4" />Print or save as PDF</button>
+      <p className="mt-2 text-xs text-[#14151F]/70">To get a PDF, choose “Save as PDF” as the printer. Nothing you type is sent anywhere or kept.</p>
+    </div>
+  );
+}

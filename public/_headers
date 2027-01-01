@@ -12,6 +12,8 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /og-xtsy-pos.png
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/downloads/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /favicon.png
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /sw.js

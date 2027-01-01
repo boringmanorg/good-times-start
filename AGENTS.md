@@ -790,6 +790,7 @@ turned solid (orange text on solid orange, solid red alerts). Fixed at build tim
 
 ## SEO / AEO pages (10 Dec 2026)
 - New pages: /about, /guides/gst-on-restaurant-bills, /tools/food-cost-calculator, plus /llms.txt. Use `pageHead()` (site-head.ts) and `GuidePage` for new guides: answer box first, author line, last-checked date, sources.
+- Free makers (1 Jan 2027): `/tools/restaurant-bill-maker` and `/tools/kot-format`. Sums and the printable slip live in `src/lib/slip-maker.ts` (pure, tested), the preview and print button in `SlipPreview`. Nothing typed is sent or stored. Excel formats are in `public/downloads/`. "What is a KOT" stays the guide's search phrase; the tool's is "KOT format".
 - A new public path must be added to ALL of: site-boundary WEBSITE, cache-policy PUBLIC_PAGES, site-config PASS_THROUGH, public-paths isPublicPath, robots ALLOW, sitemap SITEMAP (with its real last-changed date), and llms.txt.
 - Coming-soon model pages are `noindex, follow` until their status is "live"; the sitemap lists only live pages, always on www.
 - GST facts must cite the notification/circular; re-check dates before changing rates.

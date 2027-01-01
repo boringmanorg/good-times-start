@@ -58,6 +58,8 @@ ${keyFacts()}
 - [XTSY POS vs Zoho POS](${origin}/compare/xtsy-pos-vs-zoho-pos)
 
 ## Free tools and guides
+- [Restaurant bill maker with GST](${origin}/tools/restaurant-bill-maker): make and print a GST bill on 58 mm, 80 mm or A5 paper, or download the bill format in Excel
+- [KOT format](${origin}/tools/kot-format): make and print a kitchen order ticket, or download blank tickets in Excel
 - [Food cost calculator](${origin}/tools/food-cost-calculator): dish cost, food cost % and suggested menu price
 - [What is a KOT?](${origin}/guides/what-is-a-kot): meaning, what is printed on one, KOT vs bill, a worked example
 - [GST on restaurant bills](${origin}/guides/gst-on-restaurant-bills): 5% vs 18%, specified premises, Swiggy/Zomato section 9(5), composition scheme

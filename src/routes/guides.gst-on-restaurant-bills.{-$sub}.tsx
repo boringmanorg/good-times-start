@@ -24,7 +24,7 @@ function GstGuide() {
       title="GST on restaurant bills"
       checked="10 December 2026"
       answer={<>Most restaurants in India charge <strong>5% GST</strong> on food (2.5% CGST + 2.5% SGST) and <strong>cannot claim input tax credit</strong>. A restaurant inside a hotel that counts as <strong>“specified premises”</strong> charges <strong>18% with input tax credit</strong>. Orders placed on Swiggy or Zomato are taxed by the platform, not the restaurant.</>}
-      related={[{ href: "/tools/food-cost-calculator", label: "Food cost calculator: price a dish with and without 5% GST" }, { href: "/restaurant-pos", label: "Restaurant POS: GST bills and GSTR-1 export" }]}
+      related={[{ href: "/tools/restaurant-bill-maker", label: "Free restaurant bill maker with GST" }, { href: "/tools/food-cost-calculator", label: "Food cost calculator: price a dish with and without 5% GST" }, { href: "/restaurant-pos", label: "Restaurant POS: GST bills and GSTR-1 export" }]}
       sources={[
         { href: "https://taxguru.in/goods-and-service-tax/faqs-restaurant-service-supplied-specified-premises.html", label: "FAQs on restaurant service at specified premises (Notifications 11/2017-CTR and 05/2025-CTR)" },
         { href: "https://www.gstcouncil.gov.in/sites/default/files/2024-06/circular-167-2021-gst.pdf", label: "CBIC Circular 167/23/2021-GST: restaurant service through e-commerce operators" },

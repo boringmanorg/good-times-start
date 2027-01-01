@@ -25,6 +25,8 @@ export const SITEMAP: { path: string; modified: string }[] = [
   { path: "/pos/hotel-restaurant", modified: "2026-12-28" },
   { path: "/pos/hostel-cafe", modified: "2026-12-29" },
   { path: "/pos/multi-outlet", modified: "2026-12-28" },
+  { path: "/tools/restaurant-bill-maker", modified: "2027-01-01" },
+  { path: "/tools/kot-format", modified: "2027-01-01" },
   { path: "/tools/food-cost-calculator", modified: "2026-12-28" },
   { path: "/guides/gst-on-restaurant-bills", modified: "2026-12-28" },
   { path: "/blogs", modified: "2026-12-28" },

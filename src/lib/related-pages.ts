@@ -25,6 +25,8 @@ export const RELATED_GROUPS: { name: string; links: [href: string, label: string
     ["/guides/what-is-a-kot", "What is a KOT?"],
     ["/guides/before-you-renew-your-pos", "Before you renew your POS: a checklist"],
     ["/guides/gst-on-restaurant-bills", "GST on restaurant bills"],
+    ["/tools/restaurant-bill-maker", "Free restaurant bill maker with GST"],
+    ["/tools/kot-format", "Free KOT format and KOT maker"],
     ["/tools/food-cost-calculator", "Free food cost calculator"],
     ["/blogs", "Blogs: sell direct, keep your regulars"],
   ] },

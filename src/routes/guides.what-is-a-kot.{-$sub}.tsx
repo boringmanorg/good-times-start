@@ -25,7 +25,7 @@ function Kot() {
       title="What is a KOT?"
       checked="26 December 2026"
       answer={<><strong>KOT means Kitchen Order Ticket.</strong> It is the slip, printed or on a screen, that tells the kitchen what to cook, how many and for which table. It carries no prices. The guest&apos;s bill is made later from all the KOTs sent for that table.</>}
-      related={[{ href: "/guides/gst-on-restaurant-bills", label: "GST on restaurant bills" }, { href: "/restaurant-billing-software", label: "Restaurant billing software" }, { href: "/pos/small-restaurant", label: "POS for small restaurants" }, { href: "/guides/restaurant-billing-software-price-india", label: "Restaurant billing software prices in India" }]}
+      related={[{ href: "/tools/kot-format", label: "Free KOT format: make, print or download" }, { href: "/guides/gst-on-restaurant-bills", label: "GST on restaurant bills" }, { href: "/restaurant-billing-software", label: "Restaurant billing software" }, { href: "/pos/small-restaurant", label: "POS for small restaurants" }, { href: "/guides/restaurant-billing-software-price-india", label: "Restaurant billing software prices in India" }]}
     >
       <h2>What is written on a KOT</h2>
       <ul>

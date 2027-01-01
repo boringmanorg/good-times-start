@@ -70,6 +70,8 @@ import { Route as PosSmallRestaurantChar123SubChar125RouteImport } from './route
 import { Route as PosStreetFoodChar123SubChar125RouteImport } from './routes/pos.street-food.{-$sub}'
 import { Route as RestaurantLoginChar123SubChar125RouteImport } from './routes/restaurant.login.{-$sub}'
 import { Route as ToolsFoodCostCalculatorChar123SubChar125RouteImport } from './routes/tools.food-cost-calculator.{-$sub}'
+import { Route as ToolsKotFormatChar123SubChar125RouteImport } from './routes/tools.kot-format.{-$sub}'
+import { Route as ToolsRestaurantBillMakerChar123SubChar125RouteImport } from './routes/tools.restaurant-bill-maker.{-$sub}'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -415,6 +417,18 @@ const ToolsFoodCostCalculatorChar123SubChar125Route =
     path: '/tools/food-cost-calculator/{-$sub}',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ToolsKotFormatChar123SubChar125Route =
+  ToolsKotFormatChar123SubChar125RouteImport.update({
+    id: '/tools/kot-format/{-$sub}',
+    path: '/tools/kot-format/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ToolsRestaurantBillMakerChar123SubChar125Route =
+  ToolsRestaurantBillMakerChar123SubChar125RouteImport.update({
+    id: '/tools/restaurant-bill-maker/{-$sub}',
+    path: '/tools/restaurant-bill-maker/{-$sub}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -478,6 +492,8 @@ export interface FileRoutesByFullPath {
   '/pos/street-food/{-$sub}': typeof PosStreetFoodChar123SubChar125Route
   '/restaurant/login/{-$sub}': typeof RestaurantLoginChar123SubChar125Route
   '/tools/food-cost-calculator/{-$sub}': typeof ToolsFoodCostCalculatorChar123SubChar125Route
+  '/tools/kot-format/{-$sub}': typeof ToolsKotFormatChar123SubChar125Route
+  '/tools/restaurant-bill-maker/{-$sub}': typeof ToolsRestaurantBillMakerChar123SubChar125Route
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -541,6 +557,8 @@ export interface FileRoutesByTo {
   '/pos/street-food/{-$sub}': typeof PosStreetFoodChar123SubChar125Route
   '/restaurant/login/{-$sub}': typeof RestaurantLoginChar123SubChar125Route
   '/tools/food-cost-calculator/{-$sub}': typeof ToolsFoodCostCalculatorChar123SubChar125Route
+  '/tools/kot-format/{-$sub}': typeof ToolsKotFormatChar123SubChar125Route
+  '/tools/restaurant-bill-maker/{-$sub}': typeof ToolsRestaurantBillMakerChar123SubChar125Route
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -605,6 +623,8 @@ export interface FileRoutesById {
   '/pos/street-food/{-$sub}': typeof PosStreetFoodChar123SubChar125Route
   '/restaurant/login/{-$sub}': typeof RestaurantLoginChar123SubChar125Route
   '/tools/food-cost-calculator/{-$sub}': typeof ToolsFoodCostCalculatorChar123SubChar125Route
+  '/tools/kot-format/{-$sub}': typeof ToolsKotFormatChar123SubChar125Route
+  '/tools/restaurant-bill-maker/{-$sub}': typeof ToolsRestaurantBillMakerChar123SubChar125Route
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -670,6 +690,8 @@ export interface FileRouteTypes {
     | '/pos/street-food/{-$sub}'
     | '/restaurant/login/{-$sub}'
     | '/tools/food-cost-calculator/{-$sub}'
+    | '/tools/kot-format/{-$sub}'
+    | '/tools/restaurant-bill-maker/{-$sub}'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -733,6 +755,8 @@ export interface FileRouteTypes {
     | '/pos/street-food/{-$sub}'
     | '/restaurant/login/{-$sub}'
     | '/tools/food-cost-calculator/{-$sub}'
+    | '/tools/kot-format/{-$sub}'
+    | '/tools/restaurant-bill-maker/{-$sub}'
   id:
     | '__root__'
     | '/'
@@ -796,6 +820,8 @@ export interface FileRouteTypes {
     | '/pos/street-food/{-$sub}'
     | '/restaurant/login/{-$sub}'
     | '/tools/food-cost-calculator/{-$sub}'
+    | '/tools/kot-format/{-$sub}'
+    | '/tools/restaurant-bill-maker/{-$sub}'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -860,6 +886,8 @@ export interface RootRouteChildren {
   PosStreetFoodChar123SubChar125Route: typeof PosStreetFoodChar123SubChar125Route
   RestaurantLoginChar123SubChar125Route: typeof RestaurantLoginChar123SubChar125Route
   ToolsFoodCostCalculatorChar123SubChar125Route: typeof ToolsFoodCostCalculatorChar123SubChar125Route
+  ToolsKotFormatChar123SubChar125Route: typeof ToolsKotFormatChar123SubChar125Route
+  ToolsRestaurantBillMakerChar123SubChar125Route: typeof ToolsRestaurantBillMakerChar123SubChar125Route
 }
 
 declare module '@tanstack/react-router' {
@@ -1291,6 +1319,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToolsFoodCostCalculatorChar123SubChar125RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tools/kot-format/{-$sub}': {
+      id: '/tools/kot-format/{-$sub}'
+      path: '/tools/kot-format/{-$sub}'
+      fullPath: '/tools/kot-format/{-$sub}'
+      preLoaderRoute: typeof ToolsKotFormatChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/restaurant-bill-maker/{-$sub}': {
+      id: '/tools/restaurant-bill-maker/{-$sub}'
+      path: '/tools/restaurant-bill-maker/{-$sub}'
+      fullPath: '/tools/restaurant-bill-maker/{-$sub}'
+      preLoaderRoute: typeof ToolsRestaurantBillMakerChar123SubChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1375,6 +1417,9 @@ const rootRouteChildren: RootRouteChildren = {
   RestaurantLoginChar123SubChar125Route: RestaurantLoginChar123SubChar125Route,
   ToolsFoodCostCalculatorChar123SubChar125Route:
     ToolsFoodCostCalculatorChar123SubChar125Route,
+  ToolsKotFormatChar123SubChar125Route: ToolsKotFormatChar123SubChar125Route,
+  ToolsRestaurantBillMakerChar123SubChar125Route:
+    ToolsRestaurantBillMakerChar123SubChar125Route,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
