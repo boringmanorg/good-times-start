@@ -470,6 +470,20 @@
       "when": 1798308104821,
       "tag": "0066_owner_self_points",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1798802807883,
+      "tag": "0067_selected_security_fixes_jan1",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1798802886961,
+      "tag": "0068_deleted_record_privacy_jan1",
+      "breakpoints": true
     }
   ]
 }

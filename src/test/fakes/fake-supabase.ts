@@ -33,6 +33,7 @@ export const fakeServer = {
   refuseBills: new Set<string>(),
   /** Like the records read policy: staff logins can't read bills closed elsewhere (over 2 h ago). */
   staffCantReadClosed: false,
+  privateDeleted: false,
   /** Devices whose role can't change restaurant settings (cashier, captain, kitchen). */
   staffOnly: new Set<string>(),
   /** Like migration 0012: bills, tickets and stock made before this moment are refused. */
@@ -71,6 +72,7 @@ export const fakeServer = {
     this.heldBills.clear();
     this.refuseBills = new Set<string>();
     this.staffCantReadClosed = false;
+    this.privateDeleted = false;
     this.staffOnly.clear();
     this.launchedAt = null;
     this.requests = { upsert: 0, select: 0, rowsReturned: 0, rpc: 0 };
@@ -184,6 +186,7 @@ function isClosedRow(r: ServerRow): boolean {
   return r.kind === "order" && (status === "settled" || status === "void");
 }
 function readable(r: ServerRow): boolean {
+  if (fakeServer.privateDeleted && r.deleted) return false;
   return !(fakeServer.staffCantReadClosed && fakeServer.staffOnly.has(fakeDevices.current) && isClosedRow(r));
 }
 
@@ -286,6 +289,17 @@ export const supabase = {
   channel() { const c = { on: () => c, subscribe: () => c }; return c; },
   async removeChannel() { return "ok"; },
   async rpc(name?: string, args?: { _restaurant_id: string; _units: { rows: (InRow & { base_version: number | null })[] }[] }) {
+    if (name === "deleted_record_notices") {
+      if (fakeServer.offline) return { data: null, error: offlineError };
+      const a = args as unknown as { _restaurant: string; _since?: string; _offset: number };
+      const data = [...fakeServer.rows.values()]
+        .filter((r) => r.restaurant_id === a._restaurant && r.deleted && r.kind !== "customer" && !["ledger", "day_close"].includes(r.kind))
+        .filter((r) => !a._since || r.updated_at >= a._since)
+        .sort((a, b) => a.updated_at.localeCompare(b.updated_at) || a.kind.localeCompare(b.kind) || a.record_id.localeCompare(b.record_id))
+        .slice(a._offset, a._offset + 500)
+        .map(({ kind, record_id, updated_at, version }) => ({ kind, record_id, updated_at, version: version ?? 1 }));
+      return { data, error: null };
+    }
     if (name === "closed_bill_facts") {
       if (fakeServer.offline) return { data: null, error: offlineError };
       const a = args as unknown as { _restaurant: string; _ids: string[] };

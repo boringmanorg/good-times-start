@@ -11,6 +11,7 @@ import {
   getSettings,
   markDirty,
   onLocalChange,
+  unsentKeys,
   type OutboxEntry,
 } from "@/lib/db";
 import { deductInventory } from "@/lib/inventory";
@@ -965,9 +966,42 @@ async function applyRemote(rows: RemoteRow[]): Promise<void> {
 const PULL_SEEN = "pullSeen";
 const seenKey = (r: { kind: string; record_id: string; updated_at: string }) => `${r.kind}:${r.record_id}@${r.updated_at}`;
 
+/** Removed payloads stay private; the normal apply path consumes content-free tombstones. */
+async function pullDeletedRecords(restaurantId: string): Promise<void> {
+  const role = readRememberedStaff()?.role;
+  if (role === "owner" || role === "manager") return; // Admins already read full tombstones.
+  const db = getDb();
+  const key = `deletedRecords:${restaurantId}`;
+  const stored = (await db.meta.get(key))?.value;
+  const cursor = typeof stored === "string" ? stored : null;
+  const since = cursor ? pullStartFrom(cursor) ?? cursor : null;
+  let offset = 0;
+  let newest = cursor;
+  let blocked = false;
+  for (;;) {
+    const { data, error } = await supabase.rpc("deleted_record_notices", {
+      _restaurant: restaurantId, _offset: offset, ...(since ? { _since: since } : {}),
+    });
+    if (error?.code === "PGRST202") return; // Rollout: older servers still return normal tombstones.
+    if (error) throw error;
+    const rows = data ?? [];
+    if (!rows.length) break;
+    await applyRemote(rows.map((row) => ({ ...row, payload: {}, deleted: true })));
+    await db.transaction("rw", db.meta, db.outbox, async () => {
+      const pending = new Set(await unsentKeys());
+      if (rows.some((row) => pending.has(`${row.kind}:${row.record_id}`))) blocked = true;
+    });
+    for (const row of rows) if (!newest || row.updated_at > newest) newest = row.updated_at;
+    offset += rows.length;
+  }
+  // Revisit any skipped local change even after its timestamp leaves the overlap window.
+  if (newest && !blocked) await db.meta.put({ key, value: newest });
+}
+
 async function pull(restaurantId: string): Promise<void> {
   const db = getDb();
   await syncDeletedGuests(restaurantId);
+  await pullDeletedRecords(restaurantId);
   const stored = (await db.meta.get("pullCursor"))?.value;
   const cursor = typeof stored === "string" && stored ? stored : null;
   const storedSeen = (await db.meta.get(PULL_SEEN))?.value;

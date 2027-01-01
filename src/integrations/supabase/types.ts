@@ -1735,6 +1735,15 @@ export type Database = {
           updated_at: string
         }[]
       }
+      deleted_record_notices: {
+        Args: { _offset?: number; _restaurant: string; _since?: string }
+        Returns: {
+          kind: string
+          record_id: string
+          updated_at: string
+          version: number
+        }[]
+      }
       enqueue_counter_print: {
         Args: {
           _id: string

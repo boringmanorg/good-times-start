@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, CheckCircle2, Gift, Search, Ticket } from "lucide-react";
 import { toast } from "sonner";
@@ -47,6 +47,7 @@ export function GiftCards({ accountId, outlets, mine, me, admin, enabled }: { ac
   });
 
   const [code, setCode] = useState(""); const [found, setFound] = useState<GiftCard | null>(null); const [take, setTake] = useState(""); const [billNo, setBillNo] = useState("");
+  const spendReference = useRef<string | null>(null);
   const lookup = () => {
     const c = cards.data?.cards.find((x) => x.code === normaliseCode(code)) ?? null;
     setFound(c); setTake("");
@@ -54,11 +55,13 @@ export function GiftCards({ accountId, outlets, mine, me, admin, enabled }: { ac
   };
   const redeem = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.rpc("redeem_gift_card", { _restaurant: mine!, _code: found!.code, _amount: Number(take), _bill_no: billNo });
+      // Retain the same reference after an uncertain response, never debit twice on retry.
+      spendReference.current ??= billNo.trim() || `SPEND/${crypto.randomUUID()}`;
+      const { data, error } = await supabase.rpc("redeem_gift_card", { _restaurant: mine!, _code: found!.code, _amount: Number(take), _bill_no: spendReference.current });
       if (error) throw error;
       return data as unknown as GiftCard;
     },
-    onSuccess: (c) => { toast.success(`${formatINR(Number(take))} taken · ${formatINR(c.balance)} left`); setFound(c); setTake(""); setBillNo(""); refresh(); },
+    onSuccess: (c) => { toast.success(`${formatINR(Number(take))} taken · ${formatINR(c.balance)} left`); spendReference.current = null; setFound(c); setTake(""); setBillNo(""); refresh(); },
     onError: (e) => toast.error(errText(e)),
   });
   const confirm = useMutation({

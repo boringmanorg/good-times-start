@@ -677,6 +677,35 @@ describe("multi-device sync", () => {
     expect(await on("waiter", () => db.getDb().menu.get("gone"))).toBeUndefined();
   });
 
+  it("removes cached dishes through content-free notices when deleted payloads are hidden", async () => {
+    await on("counter", async () => { await db.getDb().menu.put(dish("private-gone")); await db.markDirty(["menu", "private-gone"]); });
+    await syncNow("counter");
+    await syncNow("waiter");
+    expect(await on("waiter", () => db.getDb().menu.get("private-gone"))).toBeTruthy();
+    await on("counter", async () => { await db.getDb().menu.delete("private-gone"); await db.markDirty(["menu", "private-gone"]); });
+    await syncNow("counter");
+    server.fakeServer.privateDeleted = true;
+    await syncNow("waiter");
+    expect(await on("waiter", () => db.getDb().menu.get("private-gone"))).toBeUndefined();
+    expect(await on("waiter", async () => (await db.getDb().meta.get(`deletedRecords:${R}`))?.value)).toBeTruthy();
+  });
+
+  it("keeps queued local edits and retries skipped deletion notices after the upload problem is resolved", async () => {
+    await on("waiter", async () => { await db.getDb().menu.put(dish("pending-gone")); await db.markDirty(["menu", "pending-gone"]); });
+    server.fakeServer.insertAt({ restaurant_id: R, kind: "menu", record_id: "pending-gone", payload: { name: "Removed" }, deleted: true, version: 2 }, server.fakeServer.now);
+    server.fakeServer.privateDeleted = true;
+    server.fakeServer.pushBroken = true;
+    server.fakeServer.versioned = true;
+    await expect(syncNow("waiter")).rejects.toBeTruthy();
+    expect(await on("waiter", () => db.getDb().menu.get("pending-gone"))).toBeTruthy();
+    expect(await on("waiter", async () => (await db.getDb().meta.get(`deletedRecords:${R}`))?.value)).toBeUndefined();
+    // Simulate the user resolving this unsent edit by accepting the cloud's removal.
+    await on("waiter", () => db.getDb().outbox.delete("menu:pending-gone"));
+    server.fakeServer.pushBroken = false;
+    await syncNow("waiter");
+    expect(await on("waiter", () => db.getDb().menu.get("pending-gone"))).toBeUndefined();
+  });
+
   it("keeps both bills when two counters settle at the same moment", async () => {
     await on("counter-1", () => addOrder(order("o-1001", { status: "settled", billNo: "C1/26-27/0001" })));
     await on("counter-2", () => addOrder(order("o-2001", { status: "settled", billNo: "C2/26-27/0001" })));
