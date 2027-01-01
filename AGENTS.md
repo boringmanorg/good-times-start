@@ -9,6 +9,8 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
+> **Publishing is OFF (owner, 1 Jan 2027, 6:30 pm: "stop auto publish for now until i turn on").** Push finished, tested work to `main` so it shows in Lovable, but do not publish / deploy until the owner says to turn publishing on again. This replaces the standing publish approval of 25 Dec 2026. Database changes that the published app depends on still need the owner's yes.
+
 - Use the app-only BillPrintButton for saved-bill controls to share authorization and designated-counter routing; keep it out of the consumer-safe library barrel because it depends on staff sessions and POS records.
 
 - Keep Orders in a fixed-height dialog with stationary filters and an internally scrolling list; render history previews within their selected row so opening receipts does not resize or recenter the window.
@@ -1053,7 +1055,7 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 
 ## Front Desk: room calendar and the day's printed lists (owner, 1 Jan 2027)
 - Screen `/restaurant/front-desk` (internal `/frontdesk`; the nav test wants letters only), in POS Manager and POS Billdesk for outlets whose model has rooms (`modelProfile().rooms`), for owner, managers and Reception. Read-only: bookings, check-ins and payments stay in the hotel's own system (ZimmerStack). It is not the PMS removed on 3 Dec; a live PMS link is the owner's next step.
-- Data: one board a day in `front_desk_boards` (migration 20270101190000; RLS: owner/manager/cashier; guest names and balances; kept 7 days), written only through `front_desk_save(_restaurant, _payload, _md5)`, which refuses a changed or old board. The 7 am job (a Claude scheduled task, no key in this app) reads ZimmerStack (front desk for 14 days, rooms, rooms on sale) and packs it with `scripts/front-desk-board.py`. A screen with an old board says so.
+- Data: one board a day in `front_desk_boards` (migration 20270101190000, applied 1 Jan 2027; RLS: owner/manager/cashier; guest names and balances; kept 7 days), written only through `front_desk_save(_restaurant, _payload, _md5)`, which refuses a changed or old board. The 7 am job (a Claude scheduled task, no key in this app) reads ZimmerStack (front desk for 14 days, rooms, rooms on sale) and packs it with `scripts/front-desk-board.py`. A screen with an old board says so.
 - Pure logic in `src/lib/front-desk/board.ts` (tested): a stay runs midday to midday; room change = same booking or guest name leaving one bed for another that day; same bed again = staying on, on neither list; a balance counts once per booking. Free counts are the hotel system's own.
 - Sheets (`sheets.ts` describes each once; `sheetHtml` prints, `sheet-pdf.ts` downloads): Housekeeping Check Out List (numbered, one box each for Cleaned and Damage, three lines for damages by hand), Today's Arrival List, seven-night Room Calendar. Owner's words: "Private room", "Room 4, Beds A, B", 10 AM, no notes. `assets/fonts/sheet*.ttf` are DejaVu cut to Latin plus the rupee sign.
 - This repository is public: never commit a board or a real guest's name; tests use invented guests.
