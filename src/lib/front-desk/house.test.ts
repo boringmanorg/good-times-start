@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseBoard } from "./board";
-import { houseTotals, roomCards, shows } from "./house";
+import { categories, houseTotals, inCategory, roomCards, shows } from "./house";
 import { withLive, NO_LIVE } from "./live";
 
 const day = "2030-01-02";
@@ -57,6 +57,40 @@ describe("the hotel today", () => {
       owing: 3,
       bills: 420,
     });
+  });
+  it("one category shows its own rooms and figures", () => {
+    const t = (id: number, name: string, sold: "room" | "bed", rooms: string[]) => ({
+      id,
+      name,
+      sold,
+      rooms,
+      free: [],
+    });
+    const b = {
+      ...board,
+      types: [
+        ...board.types.slice(0, 1),
+        t(3, "Suite", "room", ["9"]),
+        t(4, "Bed in 8 Bed Mixed Dormitory", "bed", ["8A", "8B"]),
+        t(5, "Bed in 6 Bed Standard Dormitory", "bed", ["3A"]),
+        t(6, "Bed in 4 Bed Female Dormitory", "bed", ["7A"]),
+      ],
+      closed: { "7A": "2030-02-01" },
+      stays: [
+        { ...board.stays[0]!, rooms: ["1", "8A"], state: "in" as const, leaves: "2030-01-09" },
+      ],
+    };
+    expect(categories(b).map((c) => c.value)).toEqual(["all", "private", "mixed", "standard"]);
+    expect(categories({ ...b, closed: {} }).at(-1)?.value).toBe("other");
+    const private_ = inCategory(b, "private"),
+      mixed = inCategory(b, "mixed");
+    expect([private_, mixed].map((x) => roomCards(x).map((c) => c.room))).toEqual([
+      ["1", "2", "9"],
+      ["8"],
+    ]);
+    expect(mixed.stays[0]?.rooms).toEqual(["8A"]);
+    expect(houseTotals(mixed, roomCards(mixed))).toMatchObject({ taken: 1, size: 2 });
+    expect(inCategory(b, "standard").stays).toEqual([]);
   });
   it("a figure shows only its rooms", () => {
     const all = cards.flatMap((c) => c.lines);

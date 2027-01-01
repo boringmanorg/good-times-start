@@ -7,6 +7,7 @@ import hostelLogo from "@/assets/hostel-logo.png?url";
 import { playBookingChime, unlockBookingAudio } from "@/lib/booking-alert-audio";
 import { addDays, dayLabel, typeName, type Board } from "@/lib/front-desk/board";
 import { FRESH_MINUTES, minutesOld } from "@/lib/front-desk/desk";
+import { categories, inCategory, type Category } from "@/lib/front-desk/house";
 import { bookings, deskChanges, isLive, withLive, type Live } from "@/lib/front-desk/live";
 import type { SheetKind } from "@/lib/front-desk/sheets";
 import { cn } from "@/lib/utils";
@@ -56,10 +57,15 @@ export function FrontDesk({
 }) {
   const today = full.day;
   const [view, setView] = useState<View>("house");
+  const [category, setCategory] = useState<Category>("all");
   const [sheet, setSheet] = useState<SheetKind>("housekeeping");
   const [day, setDayState] = useState(today);
   const [opened, setOpened] = useState<number | null>(null);
   const board = useMemo(() => withLive(full, live), [full, live]);
+  const choices = useMemo(() => categories(board), [board]);
+  // A category can close while it is chosen.
+  const chosen = choices.some((c) => c.value === category) ? category : "all";
+  const part = useMemo(() => inCategory(board, chosen), [board, chosen]);
   const age = minutesOld(full.made);
   const on = isLive(live);
   const notToday =
@@ -146,10 +152,31 @@ export function FrontDesk({
             : "Opening the earlier days…"}
         </p>
       ) : null}
+      {(view === "house" || view === "board") && choices.length > 2 ? (
+        <div role="radiogroup" aria-label="Room category" className="mb-4 flex flex-wrap gap-2">
+          {choices.map((c) => (
+            <button
+              key={c.value}
+              type="button"
+              role="radio"
+              aria-checked={chosen === c.value}
+              onClick={() => setCategory(c.value)}
+              className={cn(
+                "min-h-10 rounded-full border-2 px-4 text-sm font-semibold",
+                chosen === c.value
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card hover:border-primary",
+              )}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {view === "house" ? (
-        <HouseView board={board} bills={bills} open={setOpened} />
+        <HouseView board={part} bills={bills} open={setOpened} />
       ) : view === "board" ? (
-        <StayBoard board={board} from={day} setFrom={setDay} open={setOpened} />
+        <StayBoard board={part} from={day} setFrom={setDay} open={setOpened} />
       ) : (
         <>
           <div className="mb-3 flex flex-wrap items-center gap-2">

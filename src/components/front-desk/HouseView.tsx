@@ -49,8 +49,11 @@ export function HouseView({
   const [filter, setFilter] = useState<Filter>("all");
   const cards = useMemo(() => roomCards(board, bills), [board, bills]);
   const t = useMemo(() => houseTotals(board, cards), [board, cards]);
+  // One category shown: a single count, in its own unit.
+  const sold = new Set(board.types.map((x) => x.sold));
+  const kinds = sold.size > 1 ? null : sold.has("room") ? "private rooms" : "beds";
   const figures: [Filter, string, string, string][] = [
-    ["in", `${t.taken} of ${t.size}`, "Occupied", "rooms and beds"],
+    ["in", `${t.taken} of ${t.size}`, "Occupied", kinds ?? "rooms and beds"],
     ["out", String(t.out.left), "Still to check out", `of ${t.out.all} today, by ${CHECK_OUT_BY}`],
     [
       "coming",
@@ -58,7 +61,12 @@ export function HouseView({
       "Still to arrive",
       `of ${t.coming.all} today, from ${CHECK_IN_FROM}`,
     ],
-    ["free", `${t.freeRooms} + ${t.freeBeds}`, "Free tonight", "private rooms + beds"],
+    [
+      "free",
+      kinds ? String(t.freeRooms + t.freeBeds) : `${t.freeRooms} + ${t.freeBeds}`,
+      "Free tonight",
+      kinds ?? "private rooms + beds",
+    ],
     [
       "money",
       money(t.money),
@@ -121,22 +129,26 @@ export function HouseView({
             className="mb-2.5 break-inside-avoid overflow-hidden rounded-xl border border-border bg-card"
           >
             <header className="flex items-center gap-2 border-b border-border bg-secondary px-3 py-2">
-              {/* The heading font draws 1 like I: room numbers stay in the text font. */}
-              <h2
-                className="shrink-0 text-base font-bold"
-                style={{ fontFamily: "inherit", textTransform: "none", letterSpacing: 0 }}
-              >
-                Room {c.room}
-              </h2>
-              <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-                {typeName(c.type)}
-              </span>
+              <div className="min-w-0 flex-1">
+                {/* The heading font draws 1 like I: room numbers stay in the text font. */}
+                <h2
+                  className="text-base font-bold leading-tight"
+                  style={{ fontFamily: "inherit", textTransform: "none", letterSpacing: 0 }}
+                >
+                  Room {c.room}
+                </h2>
+                <p className="text-xs text-muted-foreground">{typeName(c.type)}</p>
+              </div>
               <Count card={c} />
             </header>
             <ul className="divide-y divide-border/70">
               {c.lines.map((l) => (
                 <li key={l.codes[0]}>
-                  <Row line={l} open={open} />
+                  <Row
+                    line={l}
+                    open={open}
+                    units={Math.max(...c.lines.map((x) => x.codes.length))}
+                  />
                 </li>
               ))}
             </ul>
@@ -184,18 +196,37 @@ function Count({ card: c }: { card: RoomCard }) {
   );
 }
 
-function Row({ line: l, open }: { line: Line; open: (booking: number) => void }) {
+function Row({
+  line: l,
+  open,
+  units,
+}: {
+  line: Line;
+  open: (booking: number) => void;
+  /** The most beds on one line of this room, so its names stand in one column without waste. */
+  units: number;
+}) {
   const s = l.stay;
   const look = MARK[l.mark];
   const body = (
     <>
-      <span className="flex w-[6.25rem] shrink-0 flex-wrap gap-1">
+      <span
+        className={cn(
+          "flex shrink-0 flex-wrap gap-1",
+          units > 2 ? "w-[6.25rem]" : units > 1 ? "w-[3.75rem]" : "min-w-7",
+        )}
+      >
         {l.codes.map((code) => (
           <Unit key={code} code={code} mark={l.mark} />
         ))}
       </span>
       <span className="min-w-0 flex-1">
-        <span className={cn("block truncate text-sm font-semibold", !s && look.text)}>
+        <span
+          className={cn(
+            "block text-sm font-semibold leading-snug [overflow-wrap:anywhere]",
+            !s && look.text,
+          )}
+        >
           {s
             ? s.guest
             : `${l.beds ? `${l.codes.length} ${l.codes.length === 1 ? "bed" : "beds"} ` : ""}${l.mark === "closed" ? "closed" : "free"}`.replace(

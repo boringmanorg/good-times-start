@@ -157,3 +157,48 @@ export function houseTotals(board: Board, cards: RoomCard[]): Totals {
     bills: cards.reduce((n, c) => n + c.lines.reduce((m, l) => m + l.bill, 0), 0),
   };
 }
+
+export type Category = "all" | "private" | "mixed" | "standard" | "other";
+/** The owner's categories: every private room together, then the dormitories by kind. */
+export const categoryOf = (t: RoomType): Exclude<Category, "all"> =>
+  t.sold === "room"
+    ? "private"
+    : /female|women|ladies/i.test(t.name)
+      ? "other"
+      : /mixed/i.test(t.name)
+        ? "mixed"
+        : /standard/i.test(t.name)
+          ? "standard"
+          : "other";
+const CATEGORY: Record<Category, string> = {
+  all: "All rooms",
+  private: "Private rooms",
+  mixed: "Mixed dormitory",
+  standard: "Standard dormitory",
+  other: "Other dormitories",
+};
+/** The choices to offer. A category whose rooms are all closed is left to "All rooms". */
+export function categories(board: Board): { value: Category; label: string }[] {
+  const open = new Set(
+    board.types
+      .filter((t) => t.rooms.some((r) => !((board.closed[r] ?? "") > board.day)))
+      .map(categoryOf),
+  );
+  return (["all", "private", "mixed", "standard", "other"] as const)
+    .filter((c) => c === "all" || open.has(c))
+    .map((value) => ({ value, label: CATEGORY[value] }));
+}
+/** The board with one category's rooms only, and of each stay only its part in them. */
+export function inCategory(board: Board, c: Category): Board {
+  if (c === "all") return board;
+  const types = board.types.filter((t) => categoryOf(t) === c);
+  const codes = new Set(types.flatMap((t) => [...t.rooms, `?${t.name}`]));
+  return {
+    ...board,
+    types,
+    stays: board.stays.flatMap((s) => {
+      const rooms = s.rooms.filter((r) => codes.has(r));
+      return rooms.length ? [{ ...s, rooms }] : [];
+    }),
+  };
+}
