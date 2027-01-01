@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { BedDouble, RefreshCw } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -9,10 +9,8 @@ import { isAdmin, useModelProfile, useStaff } from "@/lib/staff";
 import { SILENT_PARAMS } from "@/lib/silent-route";
 
 /**
- * Front Desk (owner, 1 Jan 2027): the rooms side of an outlet that also runs a hostel or hotel. The
- * calendar, rooms, guests, free rooms and the day's printed lists. The full board comes from the 7 am job;
- * booking site and website bookings are laid over it live (front-desk-sync). Read-only: bookings,
- * check-ins and payments stay in the hotel's own system.
+ * Front Desk (owner, 1 Jan 2027): the rooms side of an outlet that also runs a hostel or hotel. View
+ * only: bookings, check-ins, check-outs and payments stay in ZimmerStack, and nothing is sent to it.
  */
 export const Route = createFileRoute("/frontdesk/{-$sub}")({
   params: SILENT_PARAMS,
@@ -26,7 +24,8 @@ function FrontDeskPage() {
   const { user } = useStaff();
   const { rooms } = useModelProfile();
   const allowed = isAdmin(user) || user?.role === "cashier";
-  const query = useFrontDeskBoard(allowed && rooms ? user?.restaurantId : null);
+  const [past, setPast] = useState(false);
+  const desk = useFrontDeskBoard(allowed && rooms ? user?.restaurantId : null, past);
   return (
     <AppShell>
       <div className="mx-auto max-w-[100rem] p-4 lg:p-6">
@@ -35,25 +34,30 @@ function FrontDeskPage() {
             title="Front Desk is for outlets with rooms"
             text="The owner, managers and Reception of a hotel or hostel outlet can open it."
           />
-        ) : query.isPending ? (
+        ) : desk.opening ? (
           <p className="p-6 text-sm text-muted-foreground">Opening the room calendar…</p>
-        ) : query.data ? (
+        ) : desk.board ? (
           <FrontDesk
-            board={query.data.board}
-            live={query.data.live}
-            refresh={() => void query.refetch()}
-            busy={query.isFetching}
+            board={desk.board}
+            live={desk.live}
+            refresh={() => void desk.refetch()}
+            busy={desk.busy}
+            past={{
+              ask: () => setPast(true),
+              opening: desk.pastOpening,
+              failed: desk.pastFailed,
+            }}
           />
         ) : (
           <Empty
-            title={query.isError ? "The room calendar couldn't be opened" : "No room calendar yet"}
+            title={desk.failed ? "The room calendar couldn't be opened" : "No room calendar yet"}
             text={
-              query.isError
+              desk.failed
                 ? "Check the internet connection and try again."
-                : "It arrives every morning at 7 am, once your hotel's system is connected."
+                : "It arrives with the first update from your hotel's system."
             }
             action={
-              <Button variant="secondary" onClick={() => void query.refetch()}>
+              <Button variant="secondary" onClick={() => void desk.refetch()}>
                 <RefreshCw className="size-4" />
                 Try again
               </Button>

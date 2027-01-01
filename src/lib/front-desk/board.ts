@@ -1,7 +1,7 @@
 /**
- * Front Desk board (owner, 1 Jan 2027): the hotel's next two weeks as ZimmerStack holds them, packed
- * once a day by scripts/front-desk-board.py into front_desk_boards. This module is pure: it reads the
- * board and works out the calendar, the free rooms and the day's two lists. Tested in board.test.ts.
+ * Front Desk board (owner, 1 Jan 2027): the hotel's stays as ZimmerStack holds them, 90 days back and 90
+ * ahead, read through front_desk_read. This module is pure: it works out the calendar, the free rooms
+ * and the day's lists. Read-only: nothing here goes back to ZimmerStack. Tested in board.test.ts.
  */
 export type StayState = "in" | "out" | "due";
 export interface Stay {
@@ -19,12 +19,14 @@ export interface RoomType {
   name: string;
   sold: "room" | "bed";
   rooms: string[];
+  /** Free on each of the board's nights; filled in by withLive. */
   free: (number | null)[];
-  price: (number | null)[];
 }
 export interface Board {
   hotel: string;
+  /** Today in India. */
   day: string;
+  /** When ZimmerStack was last read in full. */
   made: string;
   nights: string[];
   types: RoomType[];
@@ -35,18 +37,20 @@ export interface Board {
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 
-/** The stored payload, or null when it isn't a board this version can read. */
-export function parseBoard(raw: unknown): Board | null {
+export const DAYS_EACH_WAY = 90;
+export const addDays = (d: string, n: number) =>
+  new Date(Date.parse(d) + n * 86_400_000).toISOString().slice(0, 10);
+
+/** What front_desk_read answers, as a board around `today`; null before the first reading. */
+export function parseBoard(raw: unknown, today: string): Board | null {
+  const house = isObj(raw) ? raw["house"] : null;
   if (
     !isObj(raw) ||
-    raw["v"] !== 1 ||
-    !Array.isArray(raw["stays"]) ||
-    !Array.isArray(raw["nights"]) ||
-    !Array.isArray(raw["types"])
+    !isObj(house) ||
+    !Array.isArray(house["types"]) ||
+    !Array.isArray(raw["stays"])
   )
     return null;
-  const nights = raw["nights"].filter((n): n is string => typeof n === "string" && DAY.test(n));
-  if (!nights.length || typeof raw["day"] !== "string") return null;
   const stays = (raw["stays"] as unknown[]).flatMap((s): Stay[] => {
     if (
       !Array.isArray(s) ||
@@ -59,28 +63,35 @@ export function parseBoard(raw: unknown): Board | null {
       {
         booking: Number(s[0]),
         guest: String(s[1]),
-        rooms: s[2].map(String),
+        // "?Bed in 6 Bed Dormitory#2" is the second bed still to be given
+        rooms: s[2].map((r) => String(r).replace(/^(\?.*)#\d+$/, "$1")),
         arrives: String(s[3]),
         leaves: String(s[4]),
         state: s[5] === "in" || s[5] === "out" ? s[5] : "due",
-        via: channel(String(s[6] ?? "")),
+        via: String(s[6] ?? ""),
         balance: Number(s[7]) || 0,
       },
     ];
   });
   return {
-    hotel: String(raw["hotel"] ?? ""),
-    day: raw["day"],
-    made: String(raw["made"] ?? ""),
-    nights,
-    types: raw["types"] as RoomType[],
-    closed: isObj(raw["closed"]) ? (raw["closed"] as Record<string, string>) : {},
+    hotel: String(house["hotel"] ?? ""),
+    day: today,
+    made: String(house["read_at"] ?? ""),
+    nights: Array.from({ length: DAYS_EACH_WAY * 2 + 1 }, (_, i) =>
+      addDays(today, i - DAYS_EACH_WAY),
+    ),
+    types: (house["types"] as Omit<RoomType, "free">[]).map((t) => ({ ...t, free: [] })),
+    closed: isObj(house["closed"]) ? (house["closed"] as Record<string, string>) : {},
     stays,
   };
 }
-
-const channel = (v: string) =>
-  v === "the desk" ? "Reception" : v === "the hotel's booking page" ? "Website" : v;
+/** The earlier days laid under the current ones; a stay in both is taken from the newer reading. */
+export function withPast(board: Board, past: Board | null | undefined): Board {
+  if (!past) return board;
+  const key = (s: Stay) => `${s.booking}|${s.arrives}`;
+  const known = new Set(board.stays.map(key));
+  return { ...board, stays: [...past.stays.filter((s) => !known.has(key(s))), ...board.stays] };
+}
 
 /** "4A" → room "4", bed "A". A room with no letter is a private room; "?…" has no room yet. */
 export function splitRoom(code: string): { room: string; bed: string } {
@@ -242,7 +253,7 @@ export function dayLists(board: Board, day: string): DayLists {
   };
 }
 
-/** One bar on the calendar. `start` and `end` are in days from the first night shown; a stay runs from the middle of one day to the middle of another. */
+/** One bar on the calendar. `start` and `end` are in days from the first night shown; a stay fills the columns of its nights: in on the 1st and out on the 2nd sits wholly under the 1st (owner, 1 Jan 2027). */
 export interface Bar {
   stay: Stay;
   start: number;
@@ -255,8 +266,8 @@ export function bars(board: Board, code: string, nights = board.nights): Bar[] {
   return board.stays
     .filter((s) => s.rooms.includes(code))
     .flatMap((stay): Bar[] => {
-      const a = nightsBetween(first, stay.arrives) + 0.5,
-        b = nightsBetween(first, stay.leaves) + 0.5;
+      const a = nightsBetween(first, stay.arrives),
+        b = nightsBetween(first, stay.leaves);
       if (b <= 0 || a >= nights.length) return [];
       return [
         {
@@ -270,12 +281,18 @@ export function bars(board: Board, code: string, nights = board.nights): Bar[] {
     })
     .sort((x, y) => x.start - y.start);
 }
-/** Nights a room is taken out of use: from the left edge up to (not including) the day it opens. */
-export function closedNights(board: Board, code: string, nights = board.nights): number {
-  const until = board.closed[code];
-  return until
-    ? Math.max(0, Math.min(nights.length, nightsBetween(nights[0] ?? board.day, until)))
-    : 0;
+/** Where a room is out of use among the nights shown: from today until the day it opens. The past isn't marked: when a block began isn't known. */
+export function closedSpan(
+  board: Board,
+  code: string,
+  nights = board.nights,
+): { start: number; end: number } | null {
+  const until = board.closed[code],
+    first = nights[0] ?? board.day;
+  if (!until) return null;
+  const start = Math.max(0, nightsBetween(first, board.day)),
+    end = Math.min(nights.length, nightsBetween(first, until));
+  return end > start ? { start, end } : null;
 }
 /** Stays whose room isn't given yet, for a line of their own under their type. */
 export const unplaced = (board: Board, type: RoomType) =>

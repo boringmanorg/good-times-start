@@ -7,7 +7,14 @@
  * off sale, so it shows here as a desk change (how many, which type, which nights) until the next full
  * board brings its name and bed.
  */
-import { nightsBetween, type Board, type RoomType, type Stay, type StayState } from "./board";
+import {
+  addDays,
+  nightsBetween,
+  type Board,
+  type RoomType,
+  type Stay,
+  type StayState,
+} from "./board";
 
 export interface LiveBooking {
   id: number;
@@ -28,14 +35,12 @@ export interface Live {
   free: FreeCounts | null;
   base: FreeCounts | null;
   checkedAt: string | null;
-  error: string | null;
 }
 export const NO_LIVE: Live = {
   bookings: [],
   free: null,
   base: null,
   checkedAt: null,
-  error: null,
 };
 
 /** Live means the free rooms were read in the last five minutes; the job runs every minute. */
@@ -107,13 +112,36 @@ export function withLive(board: Board, live: Live): Board {
         );
     }
   }
-  const types = live.free
-    ? board.types.map((t): RoomType => {
-        const f = live.free?.[t.id];
-        return f ? { ...t, free: board.nights.map((n, i) => f[n] ?? t.free[i] ?? null) } : t;
-      })
-    : board.types;
-  return { ...board, types, stays: stays.sort((a, b) => a.arrives.localeCompare(b.arrives)) };
+  return fillFree(
+    { ...board, stays: stays.sort((a, b) => a.arrives.localeCompare(b.arrives)) },
+    live.free,
+  );
+}
+
+/** Free rooms on every night: ZimmerStack's live count where there is one, else what the stays leave. */
+function fillFree(board: Board, live: FreeCounts | null): Board {
+  const first = board.nights[0] ?? board.day;
+  return {
+    ...board,
+    types: board.types.map((t) => {
+      const taken = board.nights.map(() => 0);
+      for (const s of board.stays) {
+        const n = s.rooms.filter((r) => r === `?${t.name}` || t.rooms.includes(r)).length;
+        if (!n) continue;
+        const from = Math.max(0, nightsBetween(first, s.arrives)),
+          to = Math.min(taken.length, nightsBetween(first, s.leaves));
+        for (let i = from; i < to; i++) taken[i]! += n;
+      }
+      return {
+        ...t,
+        free: board.nights.map((night, i) => {
+          const closed =
+            night < board.day ? 0 : t.rooms.filter((r) => (board.closed[r] ?? "") > night).length;
+          return live?.[t.id]?.[night] ?? Math.max(0, t.rooms.length - closed - taken[i]!);
+        }),
+      };
+    }),
+  };
 }
 
 /** Rooms or beds of a type with somebody in them on a night. Each waiting code counts for itself. */
@@ -151,7 +179,7 @@ export function deskChanges(board: Board, live: Live, today: string): DeskChange
         night < today || was === undefined || is === undefined
           ? 0
           : was - is - (takenOn(now, type, night) - takenOn(board, type, night));
-      const next = new Date(Date.parse(night) + 86_400_000).toISOString().slice(0, 10);
+      const next = addDays(night, 1);
       if (count > 0 && open?.count === count) open.to = next;
       else {
         open = count > 0 ? { type, count, from: night, to: next } : null;
@@ -162,138 +190,74 @@ export function deskChanges(board: Board, live: Live, today: string): DeskChange
   return out;
 }
 
-export interface NightTotals {
-  night: string;
-  taken: number;
-  free: number;
-  total: number;
-  full: number;
-}
-/** House totals for each night the board covers. */
-export function houseTotals(board: Board): NightTotals[] {
-  const total = board.types.reduce((n, t) => n + t.rooms.length, 0);
-  return board.nights.map((night, i) => {
-    const taken = board.types.reduce((n, t) => n + takenOn(board, t, night), 0);
-    return {
-      night,
-      taken,
-      total,
-      free: board.types.reduce((n, t) => n + (t.free[i] ?? 0), 0),
-      full: total ? Math.round((taken / total) * 100) : 0,
-    };
-  });
-}
-
 export type RoomNow = "occupied" | "arriving" | "free" | "closed";
-export interface RoomCard {
-  code: string;
-  type: RoomType;
-  now: RoomNow;
-  stay: Stay | null;
-  /** Somebody checked out of it today: housekeeping goes there first. */
-  leftToday: boolean;
-}
-/** Every room and bed as it stands today. */
-export function roomCards(board: Board, today: string): RoomCard[] {
-  return board.types.flatMap((type) =>
-    type.rooms.map((code): RoomCard => {
-      const here = board.stays.filter((s) => s.rooms.includes(code));
-      const inside = here.find((s) => s.state === "in" && s.arrives <= today && s.leaves >= today);
-      const due = here.find((s) => s.state === "due" && s.arrives <= today && s.leaves > today);
-      const until = board.closed[code];
-      return {
-        code,
-        type,
-        stay: inside ?? due ?? null,
-        now: inside ? "occupied" : due ? "arriving" : until && until > today ? "closed" : "free",
-        leftToday: !inside && here.some((s) => s.state === "out" && s.leaves === today),
-      };
-    }),
-  );
+/** How each room or bed stands today. */
+export function roomsNow(board: Board): Map<string, RoomNow> {
+  const today = board.day;
+  const now = new Map<string, RoomNow>();
+  for (const t of board.types)
+    for (const r of t.rooms) now.set(r, (board.closed[r] ?? "") > today ? "closed" : "free");
+  for (const s of board.stays) {
+    if (s.arrives > today || s.leaves < today) continue;
+    for (const r of s.rooms) {
+      if (!now.has(r)) continue;
+      if (s.state === "in") now.set(r, "occupied");
+      else if (s.state === "due" && s.leaves > today && now.get(r) !== "occupied")
+        now.set(r, "arriving");
+    }
+  }
+  return now;
 }
 
-export type GuestFilter =
-  "all" | "arriving" | "staying" | "leaving" | "left" | "upcoming" | "owing";
-export interface GuestLine {
+/** A whole booking, for its details card and for the day's lists. */
+export interface Booking {
   booking: number;
   guest: string;
   via: string;
-  rooms: string[];
+  /** Each part of the stay: more than one when the guest changes rooms. */
+  parts: { rooms: string[]; arrives: string; leaves: string }[];
   arrives: string;
   leaves: string;
   nights: number;
   balance: number;
   state: StayState;
 }
-/** One line per booking: everybody here today or still to come, and last whoever left today. */
-export function guestLines(board: Board, today: string): GuestLine[] {
+export function bookings(stays: Stay[]): Booking[] {
   const by = new Map<number, Stay[]>();
-  for (const s of board.stays) by.set(s.booking, [...(by.get(s.booking) ?? []), s]);
-  return [...by.values()]
-    .flatMap((stays): GuestLine[] => {
-      const all = [...stays].sort((a, b) => a.arrives.localeCompare(b.arrives));
-      const first = all[0]!;
-      const leaves = all.reduce((d, s) => (s.leaves > d ? s.leaves : d), first.leaves);
-      if (leaves < today) return [];
-      // After a room change, the rooms the guest has now; before arrival, the first ones; after
-      // check-out, the last ones.
-      const here = all.filter((s) => s.arrives <= today && s.leaves > today);
-      const rooms = here.length
-        ? here
-        : all.filter((s) =>
-            first.arrives > today ? s.arrives === first.arrives : s.leaves === leaves,
-          );
-      return [
-        {
-          booking: first.booking,
-          guest: first.guest,
-          via: first.via,
-          rooms: [...new Set(rooms.flatMap((s) => s.rooms.filter((r) => !r.startsWith("?"))))]
-            .sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
-            .concat(rooms.flatMap((s) => s.rooms.filter((r) => r.startsWith("?")))),
-          arrives: first.arrives,
-          leaves,
-          nights: nightsBetween(first.arrives, leaves),
-          balance: Math.max(...all.map((s) => s.balance)),
-          state: rooms.some((s) => s.state === "in") ? "in" : rooms[0]!.state,
-        },
-      ];
-    })
-    .sort(
-      (a, b) =>
-        Number(a.state === "out") - Number(b.state === "out") ||
-        a.arrives.localeCompare(b.arrives) ||
-        a.guest.localeCompare(b.guest),
-    );
+  for (const s of stays) by.set(s.booking, [...(by.get(s.booking) ?? []), s]);
+  return [...by.values()].map((all) => {
+    const first = all.reduce((a, s) => (s.arrives < a.arrives ? s : a));
+    const leaves = all.reduce((d, s) => (s.leaves > d ? s.leaves : d), first.leaves);
+    const parts: Booking["parts"] = [];
+    for (const s of [...all].sort((a, b) => a.arrives.localeCompare(b.arrives))) {
+      const same = parts.find((p) => p.arrives === s.arrives && p.leaves === s.leaves);
+      if (same) same.rooms.push(...s.rooms);
+      else parts.push({ rooms: [...s.rooms], arrives: s.arrives, leaves: s.leaves });
+    }
+    return {
+      booking: first.booking,
+      guest: first.guest,
+      via: first.via,
+      parts,
+      arrives: first.arrives,
+      leaves,
+      nights: nightsBetween(first.arrives, leaves),
+      balance: Math.max(...all.map((s) => s.balance)),
+      state: all.some((s) => s.state === "in")
+        ? "in"
+        : all.some((s) => s.state === "due")
+          ? "due"
+          : "out",
+    };
+  });
 }
-export function matchesFilter(g: GuestLine, f: GuestFilter, today: string): boolean {
-  switch (f) {
-    case "arriving":
-      return g.arrives <= today && g.state === "due";
-    case "staying":
-      return g.state === "in";
-    case "leaving":
-      return g.leaves === today && g.state !== "out";
-    case "left":
-      return g.state === "out";
-    case "upcoming":
-      return g.arrives > today;
-    case "owing":
-      return g.balance > 0;
-    default:
-      return true;
-  }
+/** Who leaves for good and who arrives on a day, those still to go or come first. */
+export function dayGuests(board: Board, day: string): { out: Booking[]; in: Booking[] } {
+  const all = bookings(board.stays);
+  const order = (done: (b: Booking) => boolean) => (a: Booking, b: Booking) =>
+    Number(done(a)) - Number(done(b)) || a.guest.localeCompare(b.guest);
+  return {
+    out: all.filter((b) => b.leaves === day).sort(order((b) => b.state === "out")),
+    in: all.filter((b) => b.arrives === day).sort(order((b) => b.state !== "due")),
+  };
 }
-export const matchesSearch = (g: GuestLine, q: string) => {
-  const w = person(q);
-  return !w || person(g.guest).includes(w) || g.rooms.some((r) => person(r) === w);
-};
-
-/** Live bookings made today in India, newest first. */
-export const bookedToday = (live: Live, today: string) =>
-  live.bookings
-    .filter(
-      (b) =>
-        new Date(Date.parse(b.bookedAt) + 5.5 * 3_600_000).toISOString().slice(0, 10) === today,
-    )
-    .sort((a, b) => b.bookedAt.localeCompare(a.bookedAt));

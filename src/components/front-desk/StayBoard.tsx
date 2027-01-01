@@ -1,10 +1,9 @@
-import { Fragment, useEffect, useState } from "react";
-import { BedDouble, ChevronLeft, ChevronRight } from "lucide-react";
-import { Segmented } from "@/components/Segmented";
-import { Button } from "@/components/ui/button";
+import { Fragment } from "react";
+import { BedDouble } from "lucide-react";
 import {
+  addDays,
   bars,
-  closedNights,
+  closedSpan,
   dayLabel,
   nightsBetween,
   typeName,
@@ -12,49 +11,40 @@ import {
   type Board,
   type Stay,
 } from "@/lib/front-desk/board";
-import { houseTotals, roomCards } from "@/lib/front-desk/live";
+import { roomsNow } from "@/lib/front-desk/live";
 import { STATE } from "@/lib/front-desk/look";
 import { cn } from "@/lib/utils";
+import { DayBar } from "./DayBar";
 
-type Range = 4 | 7 | 14;
-const LABEL = "sticky left-0 z-20 w-[6.5rem] shrink-0 border-r border-border sm:w-44";
+/** Always four days (owner, 1 Jan 2027); the arrows and the date move them. */
+export const DAYS = 4;
+const LABEL = "w-[4.75rem] shrink-0 border-r border-border sm:w-44";
 const NOW = {
   occupied: ["Occupied", "text-[#f5a623]"],
   arriving: ["Arriving", "text-[#8fb2ff]"],
   free: ["Free", "text-success"],
   closed: ["Closed", "text-muted-foreground"],
 } as const;
-const dayGone = () => ((Date.now() + 5.5 * 3_600_000) % 86_400_000) / 86_400_000;
-const plus = (d: string, n: number) =>
-  new Date(Date.parse(d) + n * 86_400_000).toISOString().slice(0, 10);
 
-/** The booking board: rooms down the side, days across, one bar for each stay. */
+/** The booking board: rooms down the side, four days across, each stay under the nights it is for. */
 export function StayBoard({
   board,
-  today,
+  from,
+  setFrom,
   open,
 }: {
   board: Board;
-  today: string;
+  from: string;
+  setFrom: (d: string) => void;
   open: (booking: number) => void;
 }) {
-  const [range, setRange] = useState<Range>(() =>
-    typeof window !== "undefined" && window.innerWidth < 640 ? 4 : 7,
-  );
-  const [from, setFrom] = useState(0);
-  const [gone, setGone] = useState(dayGone);
-  useEffect(() => {
-    const t = window.setInterval(() => setGone(dayGone()), 60_000);
-    return () => window.clearInterval(t);
-  }, []);
-  const size = board.nights.length;
-  const first = Math.min(from, Math.max(0, size - range));
-  const nights = board.nights.slice(first, first + range);
+  const today = board.day;
+  const at = Math.max(0, board.nights.indexOf(from));
+  const nights = board.nights.slice(at, at + DAYS);
   const n = nights.length;
-  const col = { minWidth: `${n * (range === 14 ? 5 : 6.5)}rem` };
-  const todayAt = nights.indexOf(today);
-  const house = houseTotals(board).slice(first, first + range);
-  const now = new Map(roomCards(board, today).map((r) => [r.code, r.now]));
+  // How a room stands is about today, so it shows only beside today.
+  const now = nights.includes(today) ? roomsNow(board) : new Map<string, keyof typeof NOW>();
+  const pc = (x: number) => `${(x / n) * 100}%`;
   const cells = nights.map((d) => (
     <div
       key={d}
@@ -64,11 +54,11 @@ export function StayBoard({
   ));
 
   const line = (key: string, label: string, code: string, only?: Stay) => {
-    const closed = closedNights(board, code, nights);
+    const closed = closedSpan(board, code, nights);
     const state = now.get(code);
     return (
       <div key={key} className="flex h-11 border-b border-border/60">
-        <div className={cn(LABEL, "flex items-center justify-between gap-2 bg-card px-3")}>
+        <div className={cn(LABEL, "flex items-center justify-between gap-2 px-3")}>
           <span className="truncate text-sm font-bold">{label}</span>
           {state ? (
             <span className={cn("hidden text-xs font-semibold sm:inline", NOW[state][1])}>
@@ -76,26 +66,20 @@ export function StayBoard({
             </span>
           ) : null}
         </div>
-        <div className="relative flex flex-1" style={col}>
+        <div className="relative flex min-w-0 flex-1">
           {cells}
           {closed ? (
             <div
-              className="absolute inset-y-1.5 left-0 flex items-center rounded-r-full px-3 text-xs text-muted-foreground"
+              className="absolute inset-y-1.5 flex items-center px-3 text-xs text-muted-foreground"
               style={{
-                width: `${(closed / n) * 100}%`,
+                left: pc(closed.start),
+                width: pc(closed.end - closed.start),
                 backgroundImage:
                   "repeating-linear-gradient(135deg, rgb(255 255 255 / 0.07) 0 6px, transparent 6px 12px)",
               }}
             >
               Closed
             </div>
-          ) : null}
-          {todayAt >= 0 ? (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 w-0.5 bg-destructive/80"
-              style={{ left: `${((todayAt + gone) / n) * 100}%` }}
-            />
           ) : null}
           {bars(board, code, nights)
             .filter((b) => !only || b.stay === only)
@@ -106,14 +90,14 @@ export function StayBoard({
                 onClick={() => open(b.stay.booking)}
                 aria-label={`${b.stay.guest}, ${label}, ${dayLabel(b.stay.arrives)} to ${dayLabel(b.stay.leaves)}, ${STATE[b.stay.state].label}${b.stay.balance > 0 ? ", balance due" : ""}`}
                 className={cn(
-                  "absolute inset-y-1.5 flex items-center gap-1.5 overflow-hidden whitespace-nowrap px-2.5 text-left text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-ring",
+                  "absolute inset-y-1.5 flex items-center gap-1.5 overflow-hidden whitespace-nowrap px-2 text-left text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-ring sm:px-3",
                   STATE[b.stay.state].bar,
                   b.cutLeft ? "border-l-0" : "rounded-l-full",
                   b.cutRight ? "border-r-0" : "rounded-r-full",
                 )}
                 style={{
-                  left: `calc(${(b.start / n) * 100}% + 2px)`,
-                  width: `calc(${((b.end - b.start) / n) * 100}% - 4px)`,
+                  left: `calc(${pc(b.start)} + ${b.cutLeft ? 0 : 4}px)`,
+                  width: `calc(${pc(b.end - b.start)} - ${(b.cutLeft ? 0 : 4) + (b.cutRight ? 0 : 5)}px)`,
                 }}
               >
                 {b.stay.balance > 0 && b.stay.state !== "out" ? (
@@ -122,11 +106,9 @@ export function StayBoard({
                   </span>
                 ) : null}
                 <span className="truncate">{b.stay.guest}</span>
-                {range < 14 && b.end - b.start > 0.6 ? (
-                  <span className="ml-auto hidden shrink-0 pl-1 text-[11px] font-medium opacity-75 md:inline">
-                    {nightsBetween(b.stay.arrives, b.stay.leaves)}N
-                  </span>
-                ) : null}
+                <span className="ml-auto hidden shrink-0 pl-1 text-[11px] font-medium opacity-75 md:inline">
+                  {nightsBetween(b.stay.arrives, b.stay.leaves)}N
+                </span>
               </button>
             ))}
         </div>
@@ -139,37 +121,16 @@ export function StayBoard({
       aria-label="Booking board"
       className="overflow-hidden rounded-xl border border-border bg-card"
     >
-      <div className="flex flex-wrap items-center gap-2 border-b border-border p-2.5">
-        <Button
-          variant="secondary"
-          size="icon"
-          aria-label="Earlier days"
-          disabled={first === 0}
-          onClick={() => setFrom(Math.max(0, first - range))}
-        >
-          <ChevronLeft className="size-5" />
-        </Button>
-        <p className="min-w-36 text-center text-sm font-bold" aria-live="polite">
-          {dayLabel(nights[0] ?? today).split(", ")[1]} to{" "}
-          {dayLabel(nights[n - 1] ?? today).split(", ")[1]}
-        </p>
-        <Button
-          variant="secondary"
-          size="icon"
-          aria-label="Later days"
-          disabled={first + range >= size}
-          onClick={() => setFrom(first + range)}
-        >
-          <ChevronRight className="size-5" />
-        </Button>
-        <Button
-          variant="secondary"
-          disabled={todayAt >= 0}
-          onClick={() => setFrom(Math.max(0, board.nights.indexOf(today)))}
-        >
-          Today
-        </Button>
-        <ul className="order-last flex w-full flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground lg:order-none lg:ml-4 lg:w-auto">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 border-b border-border p-2.5">
+        <DayBar
+          board={board}
+          day={from}
+          setDay={setFrom}
+          step={DAYS}
+          last={addDays(board.nights.at(-1) ?? today, 1 - DAYS)}
+          unit="days"
+        />
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           {(["in", "due", "out"] as const).map((k) => (
             <li key={k} className="flex items-center gap-1.5">
               <span className={cn("size-2.5 rounded-full", STATE[k].dot)} />
@@ -183,94 +144,66 @@ export function StayBoard({
             Balance due
           </li>
         </ul>
-        <Segmented<Range>
-          ariaLabel="Days shown"
-          className="ml-auto"
-          value={range}
-          onChange={setRange}
-          options={[
-            { value: 4, label: "4 days" },
-            { value: 7, label: "1 week" },
-            { value: 14, label: "2 weeks" },
-          ]}
-        />
       </div>
       <div
-        className="overflow-auto"
+        className="overflow-y-auto"
         style={{ maxHeight: "calc(100dvh - 13.5rem)", minHeight: "22rem" }}
         tabIndex={0}
         role="region"
         aria-label="Rooms and days"
       >
-        <div className="sticky top-0 z-30 flex border-b border-border bg-card">
-          <div className={cn(LABEL, "flex items-center bg-card px-3 text-sm font-bold")}>Room</div>
-          <div className="flex flex-1" style={col}>
-            {nights.map((d) => {
-              const [wd, rest] = dayLabel(d).split(", ");
-              return (
-                <div
-                  key={d}
-                  className={cn(
-                    "flex-1 border-r border-border/60 py-2 text-center leading-tight",
-                    d === today && "bg-primary text-primary-foreground",
-                  )}
-                >
-                  <div className="text-xs opacity-80">{d === today ? "Today" : wd}</div>
-                  <div className="text-sm font-bold tabular-nums">{rest}</div>
-                </div>
-              );
-            })}
-          </div>
+        <div className="sticky top-0 z-20 flex border-b border-border bg-card">
+          <div className={cn(LABEL, "flex items-center px-3 text-sm font-bold")}>Room</div>
+          {nights.map((d) => {
+            const [wd, rest] = dayLabel(d).split(", ");
+            return (
+              <div
+                key={d}
+                className={cn(
+                  "min-w-0 flex-1 border-r border-border/60 py-2 text-center leading-tight",
+                  d === today && "bg-primary text-primary-foreground",
+                )}
+              >
+                <div className="text-xs opacity-80">{d === today ? "Today" : wd}</div>
+                <div className="text-sm font-bold tabular-nums">{rest}</div>
+              </div>
+            );
+          })}
         </div>
         {board.types.map((t) => (
           <Fragment key={t.id}>
-            <div className="flex h-8 border-b border-border bg-secondary">
-              <div
-                className={cn(
-                  LABEL,
-                  "z-20 flex items-center gap-2 overflow-visible whitespace-nowrap border-r-0 bg-transparent px-3 text-xs font-bold text-primary",
-                )}
-              >
-                <BedDouble className="hidden size-4 shrink-0 sm:block" />
-                {typeName(t)}
-              </div>
-              <div className="flex-1" style={col} />
+            <div className="flex h-8 items-center gap-2 border-b border-border bg-secondary px-3 text-xs font-bold text-primary">
+              <BedDouble className="size-4 shrink-0" />
+              {typeName(t)}
             </div>
             {t.rooms.map((r) => line(r, r, r))}
             {unplaced(board, t)
-              .filter(
-                (s) => s.leaves > (nights[0] ?? "") && s.arrives < plus(nights[n - 1] ?? today, 1),
-              )
+              .filter((s) => s.leaves > (nights[0] ?? "") && s.arrives <= (nights[n - 1] ?? ""))
               .map((s) => {
                 const k = s.rooms.filter((r) => r === `?${t.name}`).length;
                 return line(
                   `x${s.booking}-${s.arrives}`,
-                  k > 1 ? `To give (${k})` : "To give",
+                  k > 1 ? `To give ${k}` : "To give",
                   `?${t.name}`,
                   s,
                 );
               })}
           </Fragment>
         ))}
-        <div className="sticky bottom-0 z-30 flex border-t border-border bg-raised">
-          <div className={cn(LABEL, "flex items-center bg-raised px-3 text-sm font-bold")}>
-            Free
-          </div>
-          <div className="flex flex-1" style={col}>
-            {house.map((x) => (
-              <div
-                key={x.night}
-                className="flex-1 border-r border-border/60 py-1.5 text-center leading-tight"
-              >
-                <div
-                  className={cn("text-sm font-bold tabular-nums", !x.free && "text-destructive")}
-                >
-                  {x.free}
-                </div>
-                <div className="text-[11px] text-muted-foreground tabular-nums">{x.full}% full</div>
-              </div>
-            ))}
-          </div>
+        <div className="sticky bottom-0 z-20 flex border-t border-border bg-raised">
+          <div className={cn(LABEL, "flex items-center px-3 text-sm font-bold")}>Free</div>
+          {nights.map((d, i) => (
+            <div
+              key={d}
+              className="min-w-0 flex-1 border-r border-border/60 py-2 text-center text-sm font-bold tabular-nums"
+            >
+              {d < today ? (
+                <span className="text-muted-foreground">–</span>
+              ) : (
+                board.types.reduce((sum, t) => sum + (t.free[at + i] ?? 0), 0)
+              )}
+            </div>
+          ))}
         </div>
       </div>
     </section>

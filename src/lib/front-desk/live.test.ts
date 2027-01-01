@@ -1,15 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { Board } from "./board";
 import {
-  bookedToday,
+  bookings,
+  dayGuests,
   deskChanges,
-  guestLines,
-  houseTotals,
   isLive,
-  matchesFilter,
-  matchesSearch,
   NO_LIVE,
-  roomCards,
+  roomsNow,
   takenOn,
   withLive,
   type Live,
@@ -30,7 +27,6 @@ const board: Board = {
       sold: "room",
       rooms: ["1", "6"],
       free: [0, 1, 2],
-      price: [1, 1, 1],
     },
     {
       id: 2,
@@ -38,7 +34,6 @@ const board: Board = {
       sold: "bed",
       rooms: ["4A", "4B", "4C", "4D"],
       free: [1, 3, 4],
-      price: [1, 1, 1],
     },
   ],
   closed: { "4D": "2030-01-02" },
@@ -161,6 +156,7 @@ describe("live bookings over the board", () => {
   it("shows the live free rooms", () => {
     const x = withLive(board, live({ free: { 2: { [T]: 0, "2030-01-02": 2 } } }));
     expect(x.types[1]!.free).toEqual([0, 2, 4]);
+    // no live count for the rooms: what the stays leave
     expect(x.types[0]!.free).toEqual([0, 1, 2]);
   });
 });
@@ -181,56 +177,62 @@ describe("bookings made at ZimmerStack's desk", () => {
 });
 
 describe("the other views", () => {
-  it("counts the house for each night", () => {
-    expect(houseTotals(board).map((n) => [n.taken, n.total, n.full])).toEqual([
-      [4, 6, 67],
-      [1, 6, 17],
-      [0, 6, 0],
+  it("counts free rooms from the stays when there is no live count, closed ones out", () => {
+    expect(withLive(board, NO_LIVE).types.map((t) => t.free)).toEqual([
+      [0, 1, 2],
+      [1, 4, 4],
     ]);
   });
-  it("knows each room as it stands", () => {
-    expect(
-      roomCards(board, T).map((r) => `${r.code} ${r.now}${r.leftToday ? " left" : ""}`),
-    ).toEqual([
+  it("knows each room as it stands today", () => {
+    expect([...roomsNow(board)].map((r) => r.join(" "))).toEqual([
       "1 occupied",
       "6 arriving",
-      "4A free left",
+      "4A free",
       "4B arriving",
       "4C arriving",
       "4D closed",
     ]);
   });
-  it("filters and finds guests", () => {
-    const g = guestLines(board, T);
-    const pick = (f: Parameters<typeof matchesFilter>[1]) =>
-      g.filter((x) => matchesFilter(x, f, T)).map((x) => x.booking);
-    expect([pick("staying"), pick("arriving").sort(), pick("left"), pick("owing")]).toEqual([
-      [10],
-      [11, 13],
-      [12],
-      [11],
-    ]);
-    expect(g.filter((x) => matchesSearch(x, "4b")).map((x) => x.booking)).toEqual([13]);
-    expect(g.filter((x) => matchesSearch(x, "CHIT")).map((x) => x.booking)).toEqual([12]);
-  });
-  it("gives a guest who changed rooms today the rooms they have now", () => {
+  it("lists a day's check-outs and check-ins, a room change being neither", () => {
     const moved: Board = {
       ...board,
       stays: [
-        { ...board.stays[0]!, rooms: ["1"], leaves: T, state: "out" },
-        { ...board.stays[0]!, rooms: ["4C", "4D"], arrives: T, leaves: "2030-01-03", state: "in" },
+        ...board.stays,
+        {
+          booking: 30,
+          guest: "Gita Das",
+          rooms: ["4D"],
+          arrives: "2029-12-30",
+          leaves: T,
+          state: "out",
+          via: "Reception",
+          balance: 0,
+        },
+        {
+          booking: 30,
+          guest: "Gita Das",
+          rooms: ["4A"],
+          arrives: T,
+          leaves: "2030-01-02",
+          state: "in",
+          via: "Reception",
+          balance: 0,
+        },
       ],
     };
-    expect(guestLines(moved, T)).toMatchObject([
-      { rooms: ["4C", "4D"], arrives: "2029-12-31", leaves: "2030-01-03", nights: 3, state: "in" },
+    const g = dayGuests(moved, T);
+    expect([g.out.map((b) => b.booking), g.in.map((b) => b.booking)]).toEqual([[12], [11, 13]]);
+    expect(bookings(moved.stays.filter((s) => s.booking === 30))).toMatchObject([
+      {
+        arrives: "2029-12-30",
+        leaves: "2030-01-02",
+        nights: 3,
+        state: "in",
+        parts: [{ rooms: ["4D"] }, { rooms: ["4A"] }],
+      },
     ]);
   });
-  it("lists today's bookings by the Indian day, and knows when the line is quiet", () => {
-    const late = b({ id: 1, bookedAt: "2029-12-31T18:45:00Z" }),
-      before = b({ id: 2, bookedAt: "2029-12-31T18:15:00Z" });
-    expect(bookedToday(live({ bookings: [before, late, b({})] }), T).map((x) => x.id)).toEqual([
-      20, 1,
-    ]);
+  it("knows when the line is quiet", () => {
     const at = Date.parse("2030-01-01T04:00:00Z");
     expect([
       isLive(live({ checkedAt: "2030-01-01T03:58:00Z" }), at),

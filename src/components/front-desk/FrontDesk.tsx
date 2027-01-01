@@ -1,21 +1,23 @@
-import { useEffect, useRef, useState } from "react";
-import { ExternalLink, Printer, RefreshCw } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ExternalLink, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Segmented } from "@/components/Segmented";
 import { Button } from "@/components/ui/button";
 import hostelLogo from "@/assets/hostel-logo.png?url";
 import { playBookingChime, unlockBookingAudio } from "@/lib/booking-alert-audio";
-import { dayLabel, indiaToday, typeName, type Board } from "@/lib/front-desk/board";
-import { FRESH_MINUTES, minutesOld, toDo, type DeskList, type Send } from "@/lib/front-desk/desk";
-import { deskChanges, guestLines, isLive, withLive, type Live } from "@/lib/front-desk/live";
+import { addDays, dayLabel, typeName, type Board } from "@/lib/front-desk/board";
+import { FRESH_MINUTES, minutesOld } from "@/lib/front-desk/desk";
+import { bookings, deskChanges, isLive, withLive, type Live } from "@/lib/front-desk/live";
 import type { SheetKind } from "@/lib/front-desk/sheets";
 import { cn } from "@/lib/utils";
-import { DeskGuests } from "./DeskGuests";
+import { DayBar } from "./DayBar";
+import { DayGuests } from "./DayGuests";
 import { SheetView } from "./SheetView";
 import { StayBoard } from "./StayBoard";
-import { PMS_BOARD, StayPanel } from "./StayPanel";
+import { StayPanel } from "./StayPanel";
 
-type View = "board" | DeskList | "print";
+type View = "board" | "day" | "print";
+const PMS_BOARD = "https://pms.zimmerstack.com/app/booking/board";
 const clock = (iso: string, withDay: boolean) =>
   new Date(iso).toLocaleString("en-IN", {
     timeZone: "Asia/Kolkata",
@@ -25,55 +27,51 @@ const clock = (iso: string, withDay: boolean) =>
   });
 
 /**
- * The Front Desk: a booking board, the day's three lists and the sheets to print. Reception does three
- * things here: check in, collect, check out. `send` puts them into ZimmerStack; while there is no such
- * link it is null, and each booking opens ZimmerStack for them instead.
+ * The Front Desk: a four-day booking board, a day's check-outs and check-ins, and the sheets to print.
+ * View only (owner, 1 Jan 2027): it reads what ZimmerStack has and sends nothing back.
  */
 export function FrontDesk({
   board: full,
   live,
   refresh,
   busy,
-  send = null,
+  past,
 }: {
   board: Board;
   live: Live;
   refresh: () => void;
   busy: boolean;
-  send?: Send | null;
+  /** The days before yesterday are read only when somebody goes there. */
+  past: { ask: () => void; opening: boolean; failed: boolean };
 }) {
-  const today = indiaToday();
+  const today = full.day;
   const [view, setView] = useState<View>("board");
   const [sheet, setSheet] = useState<SheetKind>("housekeeping");
-  const [picked, setPicked] = useState<string | null>(null);
+  const [day, setDayState] = useState(today);
   const [opened, setOpened] = useState<number | null>(null);
-  const board = withLive(full, live);
-  const guests = guestLines(board, today);
-  const day =
-    picked && board.nights.includes(picked)
-      ? picked
-      : board.nights.includes(today)
-        ? today
-        : board.day;
+  const board = useMemo(() => withLive(full, live), [full, live]);
   const age = minutesOld(full.made);
-  const old = board.day !== today;
   const on = isLive(live);
-  const desk = deskChanges(full, live, today);
+  const notToday =
+    new Date(Date.parse(full.made) + 5.5 * 3_600_000).toISOString().slice(0, 10) !== today;
+  const desk = useMemo(() => deskChanges(full, live, today), [full, live, today]);
   useNewBookingNotice(live, full);
-  const go = (v: View) => {
-    setView(v);
-    // A list for paper starts from the newest data the cloud has.
-    if (v === "print") refresh();
+  const setDay = (d: string) => {
+    setDayState(d);
+    if (d < today) past.ask();
   };
+  const early = day < addDays(today, -1);
+  const booking =
+    opened === null ? null : (bookings(board.stays.filter((s) => s.booking === opened))[0] ?? null);
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="mr-auto">
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-semibold">Front Desk</h1>
           <p
             className={cn(
               "flex items-center gap-2 text-sm",
-              old ? "font-semibold text-gold" : "text-muted-foreground",
+              notToday ? "font-semibold text-gold" : "text-muted-foreground",
             )}
             role="status"
           >
@@ -81,7 +79,8 @@ export function FrontDesk({
               aria-hidden="true"
               className={cn("size-2 rounded-full", on ? "bg-success" : "bg-gold")}
             />
-            {on ? "Live with ZimmerStack" : `As ZimmerStack was at ${clock(full.made, old)}`}
+            {on ? "Live. Full update " : "Updated from ZimmerStack "}
+            {clock(full.made, notToday)}
           </p>
         </div>
         <Button variant="secondary" onClick={refresh} disabled={busy} aria-label="Refresh">
@@ -89,26 +88,32 @@ export function FrontDesk({
           <span className="hidden sm:inline">Refresh</span>
         </Button>
         <Button variant="secondary" asChild>
-          <a href={PMS_BOARD} target="_blank" rel="noopener noreferrer">
+          <a
+            href={PMS_BOARD}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open ZimmerStack"
+          >
             <ExternalLink className="size-4" />
-            ZimmerStack
+            <span className="hidden sm:inline">ZimmerStack</span>
           </a>
         </Button>
       </div>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <Segmented<View>
-          ariaLabel="Front Desk"
-          value={view}
-          onChange={go}
-          options={[
-            { value: "board", label: "Board" },
-            { value: "arrivals", label: "Arrivals", badge: toDo(guests, "arrivals", today) },
-            { value: "house", label: "In house", badge: toDo(guests, "house", today) },
-            { value: "departures", label: "Departures", badge: toDo(guests, "departures", today) },
-            { value: "print", label: "Print" },
-          ]}
-        />
-      </div>
+      <Segmented<View>
+        ariaLabel="Front Desk"
+        className="mb-3"
+        value={view}
+        onChange={(v) => {
+          setView(v);
+          // A list for paper starts from the newest data the cloud has.
+          if (v === "print") refresh();
+        }}
+        options={[
+          { value: "board", label: "Board" },
+          { value: "day", label: "Check-outs & check-ins" },
+          { value: "print", label: "Print" },
+        ]}
+      />
       {desk.length ? (
         <p
           role="status"
@@ -123,70 +128,63 @@ export function FrontDesk({
           . The name comes with the next full update.
         </p>
       ) : null}
+      {early && (past.opening || past.failed) ? (
+        <p role="status" className="mb-3 text-sm text-muted-foreground">
+          {past.failed
+            ? "The earlier days couldn't be opened. Check the internet and try again."
+            : "Opening the earlier days…"}
+        </p>
+      ) : null}
       {view === "board" ? (
-        <StayBoard board={board} today={today} open={setOpened} />
-      ) : view === "print" ? (
+        <StayBoard board={board} from={day} setFrom={setDay} open={setOpened} />
+      ) : (
         <>
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <Segmented<SheetKind>
-              ariaLabel="List to print"
-              value={sheet}
-              onChange={setSheet}
-              options={[
-                { value: "housekeeping", label: "Housekeeping" },
-                { value: "arrivals", label: "Arrivals" },
-                { value: "calendar", label: "Room calendar" },
-              ]}
+            {view === "print" ? (
+              <Segmented<SheetKind>
+                ariaLabel="List to print"
+                value={sheet}
+                onChange={setSheet}
+                options={[
+                  { value: "housekeeping", label: "Housekeeping" },
+                  { value: "arrivals", label: "Arrivals" },
+                  { value: "calendar", label: "Room calendar" },
+                ]}
+              />
+            ) : null}
+            <DayBar
+              board={board}
+              day={day}
+              setDay={setDay}
+              step={1}
+              last={board.nights.at(-1) ?? today}
+              unit="day"
             />
-            <select
-              aria-label="Day to print"
-              value={day}
-              onChange={(e) => setPicked(e.target.value)}
-              className="h-10 rounded-lg border border-input bg-card px-3 text-sm font-semibold text-foreground"
-            >
-              {board.nights.map((d) => (
-                <option key={d} value={d}>
-                  {d === today ? `Today, ${dayLabel(d).split(", ")[1]}` : dayLabel(d)}
-                </option>
-              ))}
-            </select>
           </div>
-          {age > FRESH_MINUTES ? (
-            <p
-              role="alert"
-              className="mb-3 flex items-center gap-2 rounded-xl border border-gold/60 bg-card px-4 py-2.5 text-sm"
-            >
-              <Printer className="size-4 shrink-0 text-gold" />
-              <span>
-                These lists are from {clock(full.made, old)}. Check ZimmerStack for anything changed
-                since before you hand them out.
-              </span>
-            </p>
-          ) : null}
-          <SheetView
-            kind={sheet}
-            board={board}
-            day={day}
-            logo={/xtsy/i.test(board.hotel) ? hostelLogo : ""}
-          />
+          {view === "day" ? (
+            <DayGuests board={board} day={day} open={setOpened} />
+          ) : (
+            <>
+              {age > FRESH_MINUTES ? (
+                <p
+                  role="alert"
+                  className="mb-3 rounded-xl border border-gold/60 bg-card px-4 py-2.5 text-sm"
+                >
+                  These lists are from {clock(full.made, notToday)}. Check ZimmerStack for anything
+                  changed since before you hand them out.
+                </p>
+              ) : null}
+              <SheetView
+                kind={sheet}
+                board={board}
+                day={day}
+                logo={/xtsy/i.test(board.hotel) ? hostelLogo : ""}
+              />
+            </>
+          )}
         </>
-      ) : (
-        <DeskGuests
-          key={view}
-          board={board}
-          guests={guests}
-          list={view}
-          today={today}
-          open={setOpened}
-        />
       )}
-      <StayPanel
-        board={board}
-        guest={guests.find((g) => g.booking === opened) ?? null}
-        today={today}
-        send={send}
-        close={() => setOpened(null)}
-      />
+      <StayPanel board={board} booking={booking} close={() => setOpened(null)} />
     </>
   );
 }

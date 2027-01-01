@@ -1,35 +1,25 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase-app";
-import { parseBoard, type Board } from "./board";
-import { NO_LIVE, type FreeCounts, type Live, type LiveBooking } from "./live";
+import { addDays, DAYS_EACH_WAY, indiaToday, parseBoard, withPast } from "./board";
+import type { FreeCounts, Live, LiveBooking } from "./live";
 
-interface Answer {
-  data: Record<string, unknown>[] | null;
-  error: { message: string; code?: string } | null;
+type Raw = Record<string, unknown>;
+async function read(restaurantId: string, from: string, to: string): Promise<Raw | null> {
+  const { data, error } = await (
+    supabase.rpc as unknown as (
+      fn: string,
+      args: Raw,
+    ) => PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>
+  ).call(supabase, "front_desk_read", { _restaurant: restaurantId, _from: from, _to: to });
+  // Not set up in this cloud yet: the same as nothing read so far.
+  if (error?.code === "PGRST202") return null;
+  if (error) throw new Error(error.message);
+  return data as Raw;
 }
-interface Rows extends PromiseLike<Answer> {
-  select: (c: string) => Rows;
-  eq: (c: string, v: string) => Rows;
-  order: (c: string, o: { ascending: boolean }) => Rows;
-  limit: (n: number) => Rows;
-}
-const table = (name: string) => supabase.from(name as never) as unknown as Rows;
-
-/** The live tables may not be there yet (before the sync is switched on): then there is no live layer. */
-async function live(restaurantId: string): Promise<Live> {
-  const [bookings, free, sync] = await Promise.all([
-    table("front_desk_bookings").select("*").eq("restaurant_id", restaurantId).limit(1000),
-    table("front_desk_free").select("free, base").eq("restaurant_id", restaurantId),
-    table("front_desk_sync").select("checked_at, error").eq("restaurant_id", restaurantId),
-  ]);
-  const failed = bookings.error ?? free.error ?? sync.error;
-  if (failed) {
-    if (failed.code === "PGRST205" || failed.code === "42P01") return NO_LIVE;
-    throw new Error(failed.message);
-  }
+function liveOf(raw: Raw): Live {
   return {
-    bookings: (bookings.data ?? []).map((r): LiveBooking => ({
+    bookings: ((raw["bookings"] as Raw[] | null) ?? []).map((r): LiveBooking => ({
       id: Number(r["booking_id"]),
       guest: String(r["guest"]),
       via: String(r["via"]),
@@ -42,17 +32,20 @@ async function live(restaurantId: string): Promise<Live> {
       bookedAt: String(r["booked_at"]),
       changedAt: String(r["changed_at"]),
     })),
-    free: (free.data?.[0]?.["free"] as FreeCounts | undefined) ?? null,
-    base: (free.data?.[0]?.["base"] as FreeCounts | null | undefined) ?? null,
-    checkedAt: (sync.data?.[0]?.["checked_at"] as string | null | undefined) ?? null,
-    error: (sync.data?.[0]?.["error"] as string | null | undefined) ?? null,
+    free: (raw["free"] as FreeCounts | null) ?? null,
+    base: (raw["base"] as FreeCounts | null) ?? null,
+    checkedAt: (raw["checked_at"] as string | null) ?? null,
   };
 }
 
-/** The newest full board (owner, manager and Reception only) and everything live since, or null. */
-export function useFrontDeskBoard(restaurantId: string | null | undefined) {
+/**
+ * The hotel's stays from yesterday on, and the 90 days before them once `past` is asked for, so a day's
+ * work at the desk doesn't download the history. Owner, managers and Reception only (the cloud decides).
+ */
+export function useFrontDeskBoard(restaurantId: string | null | undefined, past: boolean) {
   const client = useQueryClient();
-  // A booking or a free count changed in the cloud: read again at once.
+  const today = indiaToday();
+  // A booking, a free count or a whole new reading arrived in the cloud: read again at once.
   useEffect(() => {
     if (!restaurantId) return;
     let timer: number | undefined;
@@ -64,7 +57,7 @@ export function useFrontDeskBoard(restaurantId: string | null | undefined) {
       );
     };
     const channel = supabase.channel(`front-desk-${restaurantId}-${Date.now()}`);
-    for (const name of ["front_desk_bookings", "front_desk_free"])
+    for (const name of ["front_desk_bookings", "front_desk_free", "front_desk_house"])
       channel.on(
         "postgres_changes",
         { event: "*", schema: "public", table: name, filter: `restaurant_id=eq.${restaurantId}` },
@@ -78,25 +71,35 @@ export function useFrontDeskBoard(restaurantId: string | null | undefined) {
       void supabase.removeChannel(channel);
     };
   }, [restaurantId, client]);
-  return useQuery({
-    queryKey: ["front-desk", restaurantId],
+
+  const now = useQuery({
+    queryKey: ["front-desk", restaurantId, today],
     enabled: !!restaurantId,
     staleTime: 30_000,
     // Realtime carries the news; this only covers a dropped line.
-    refetchInterval: 2 * 60_000,
+    refetchInterval: 3 * 60_000,
     refetchOnWindowFocus: true,
-    queryFn: async (): Promise<{ board: Board; live: Live } | null> => {
-      const [{ data, error }, now] = await Promise.all([
-        table("front_desk_boards")
-          .select("payload")
-          .eq("restaurant_id", restaurantId!)
-          .order("day", { ascending: false })
-          .limit(1),
-        live(restaurantId!),
-      ]);
-      if (error) throw new Error(error.message);
-      const board = parseBoard(data?.[0]?.["payload"]);
-      return board ? { board, live: now } : null;
-    },
+    queryFn: () => read(restaurantId!, addDays(today, -1), addDays(today, DAYS_EACH_WAY)),
   });
+  const before = useQuery({
+    queryKey: ["front-desk-past", restaurantId, today],
+    enabled: !!restaurantId && past,
+    staleTime: 60 * 60_000,
+    queryFn: () => read(restaurantId!, addDays(today, -DAYS_EACH_WAY), addDays(today, -2)),
+  });
+  const board = useMemo(() => {
+    const b = parseBoard(now.data, today);
+    return b ? withPast(b, parseBoard(before.data, today)) : null;
+  }, [now.data, before.data, today]);
+  const live = useMemo(() => liveOf(now.data ?? {}), [now.data]);
+  return {
+    board,
+    live,
+    opening: now.isPending,
+    failed: now.isError,
+    busy: now.isFetching,
+    pastOpening: past && before.isPending,
+    pastFailed: past && before.isError,
+    refetch: now.refetch,
+  };
 }

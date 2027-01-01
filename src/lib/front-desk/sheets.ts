@@ -1,6 +1,6 @@
 import {
   bars,
-  closedNights,
+  closedSpan,
   dayLabel,
   dayLists,
   placeText,
@@ -132,7 +132,7 @@ export interface CalendarLine {
   kind: "type" | "room";
   label: string;
   free?: (number | null)[];
-  closed?: number;
+  closed?: { start: number; end: number } | null;
   bars?: { start: number; end: number; text: string; state: "in" | "out" | "due" }[];
 }
 /** The printed calendar: seven nights from `day`, a free-count line per room type, a line per room or bed. */
@@ -153,7 +153,7 @@ export function calendarLines(
       out.push({
         kind: "room",
         label: r,
-        closed: closedNights(board, r, nights),
+        closed: closedSpan(board, r, nights),
         bars: bars(board, r, nights).map((b) => ({
           start: b.start,
           end: b.end,
@@ -192,7 +192,7 @@ th{background:${INK};color:#fff;text-align:left;padding:7px 9px}td{border:1px so
 .cal{font-size:9.5px}.cal .r{display:flex;height:15.6px;border-bottom:1px solid #e6e0d4}.cal .l{width:128px;flex:none;padding:1px 4px;font-weight:700;white-space:nowrap;overflow:hidden}
 .cal .g{position:relative;flex:1;background:repeating-linear-gradient(90deg,${LINE} 0 1px,transparent 1px calc(100%/var(--n)))}
 .cal .b{position:absolute;top:1px;bottom:1px;border-radius:3px;padding:0 4px;overflow:hidden;white-space:nowrap;line-height:12.4px}
-.cal .in{background:${INK};color:#fff}.cal .due{background:#F0D9DE;color:#5c0f22;border:1px solid ${RED}}.cal .out{background:#e4e4e4;color:#555}.cal .x{position:absolute;inset:1px auto 1px 0;background:#ededed;color:#777;padding:0 4px;line-height:13px}
+.cal .in{background:${INK};color:#fff}.cal .due{background:#F0D9DE;color:#5c0f22;border:1px solid ${RED}}.cal .out{background:#e4e4e4;color:#555}.cal .x{position:absolute;top:1px;bottom:1px;background:#ededed;color:#777;padding:0 4px;line-height:13px}
 .cal .ty{background:${CREAM}}.cal .ty .l{color:${RED}}.cal .n{display:flex;flex:1}.cal .n span{flex:1;text-align:center;font-weight:700}.key{margin-top:7px;font-size:10px}.key i{display:inline-block;width:20px;height:9px;border-radius:2px;margin:0 4px 0 12px;vertical-align:-1px}`;
 
 function cellHtml(c: Cell): string {
@@ -221,7 +221,7 @@ function calendarHtml(board: Board, day: string): string {
   const row = (l: CalendarLine) =>
     l.kind === "type"
       ? `<div class="r ty"><div class="l">${esc(l.label)}</div><div class="n">${l.free!.map((f) => `<span>${f ?? "–"} free</span>`).join("")}</div></div>`
-      : `<div class="r"><div class="l">${esc(l.label)}</div><div class="g">${l.closed ? `<div class="x" style="width:${pc(l.closed)}">Closed</div>` : ""}${l.bars!.map((b) => `<div class="b ${b.state}" style="left:${pc(b.start)};width:${pc(b.end - b.start)}">${esc(b.text)}</div>`).join("")}</div></div>`;
+      : `<div class="r"><div class="l">${esc(l.label)}</div><div class="g">${l.closed ? `<div class="x" style="left:${pc(l.closed.start)};width:${pc(l.closed.end - l.closed.start)}">Closed</div>` : ""}${l.bars!.map((b) => `<div class="b ${b.state}" style="left:${pc(b.start)};width:${pc(b.end - b.start)}">${esc(b.text)}</div>`).join("")}</div></div>`;
   return `<div class="cal" style="--n:${n};margin-top:10px"><div class="r" style="height:20px;background:${INK};color:#fff;align-items:center"><div class="l">Room</div><div class="n">${nights.map((d) => `<span>${esc(dayLabel(d))}</span>`).join("")}</div></div>${lines.map(row).join("")}<p class="key"><i style="background:${INK};margin-left:0"></i>Checked in<i style="background:#F0D9DE;border:1px solid ${RED}"></i>Booked<i style="background:#e4e4e4"></i>Checked out or closed</p></div>`;
 }
 

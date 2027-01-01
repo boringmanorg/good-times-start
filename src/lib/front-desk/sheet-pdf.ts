@@ -193,9 +193,9 @@ function calendar(doc: jsPDF, board: Board, day: string) {
       if (l.closed) {
         doc
           .setFillColor(237, 237, 237)
-          .rect(x0, y + 0.8, w * l.closed, h - 1.6, "F")
+          .rect(x0 + w * l.closed.start, y + 0.8, w * (l.closed.end - l.closed.start), h - 1.6, "F")
           .setTextColor(110, 110, 110);
-        doc.text("Closed", x0 + 4, mid(y));
+        doc.text("Closed", x0 + w * l.closed.start + 4, mid(y));
       }
       for (const b of l.bars!) {
         const bx = x0 + w * b.start + 0.6,

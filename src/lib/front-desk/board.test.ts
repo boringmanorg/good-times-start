@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { NO_LIVE, withLive } from "./live";
 import {
   bars,
-  closedNights,
+  closedSpan,
   dayLists,
   freeOn,
   indiaToday,
@@ -9,73 +10,61 @@ import {
   places,
   rupees,
   unplaced,
+  withPast,
   type Board,
 } from "./board";
 
 // Invented guests only: this repository is public.
 const raw = {
-  v: 1,
-  hotel: "Test Hostel",
-  day: "2030-01-01",
-  made: "2030-01-01T06:50+05:30",
-  nights: ["2030-01-01", "2030-01-02", "2030-01-03"],
-  types: [
-    { id: 1, name: "Glass House", sold: "room", rooms: ["666"], free: [0, 1, 1], price: [1, 1, 1] },
-    {
-      id: 2,
-      name: "King Room with Mountain View",
-      sold: "room",
-      rooms: ["1", "6"],
-      free: [1, 1, 2],
-      price: [1, 1, 1],
-    },
-    {
-      id: 3,
-      name: "Bed in 6 Bed Dormitory",
-      sold: "bed",
-      rooms: ["4A", "4B", "4C", "5A", "5B"],
-      free: [2, 3, 5],
-      price: [1, 1, 1],
-    },
-  ],
-  closed: { "5B": "2030-01-02" },
+  house: {
+    hotel: "Test Hostel",
+    read_at: "2030-01-01T06:50+05:30",
+    types: [
+      { id: 1, name: "Glass House", sold: "room", rooms: ["666"] },
+      {
+        id: 2,
+        name: "King Room with Mountain View",
+        sold: "room",
+        rooms: ["1", "6"],
+      },
+      {
+        id: 3,
+        name: "Bed in 6 Bed Dormitory",
+        sold: "bed",
+        rooms: ["4A", "4B", "4C", "5A", "5B"],
+      },
+    ],
+    closed: { "5B": "2030-01-02" },
+  },
   stays: [
-    [1, "Asha Rao", ["1"], "2029-12-30", "2030-01-01", "out", "the desk", 0],
-    [1, "Asha Rao", ["4A", "4B"], "2030-01-01", "2030-01-02", "in", "the desk", 0],
+    [1, "Asha Rao", ["1"], "2029-12-30", "2030-01-01", "out", "Reception", 0],
+    [1, "Asha Rao", ["4A", "4B"], "2030-01-01", "2030-01-02", "in", "Reception", 0],
     [2, "Bimal Sen", ["4B", "4A"], "2029-12-31", "2030-01-01", "out", "Agoda", 200],
     [3, "Chitra Devi", ["4C"], "2029-12-31", "2030-01-01", "out", "Goibibo", 0],
     [4, "Chitra  Devi", ["4C"], "2030-01-01", "2030-01-03", "in", "Goibibo", 0],
-    [
-      5,
-      "Dev Nair",
-      ["666", "1"],
-      "2030-01-01",
-      "2030-01-02",
-      "due",
-      "the hotel's booking page",
-      551.25,
-    ],
-    [6, "Esha Bora", ["5A"], "2029-12-31", "2030-01-01", "due", "the desk", 0],
+    [5, "Dev Nair", ["666", "1"], "2030-01-01", "2030-01-02", "due", "Website", 551.25],
+    [6, "Esha Bora", ["5A"], "2029-12-31", "2030-01-01", "due", "Reception", 0],
     [
       7,
       "Farid Ali",
-      ["?Bed in 6 Bed Dormitory"],
+      ["?Bed in 6 Bed Dormitory#1"],
       "2030-01-02",
       "2030-01-09",
       "due",
-      "the desk",
+      "Reception",
       700,
     ],
   ],
 };
-const board = parseBoard(raw) as Board;
+const board = withLive(parseBoard(raw, "2030-01-01") as Board, NO_LIVE);
+const nights = ["2030-01-01", "2030-01-02", "2030-01-03"];
 
 describe("front desk board", () => {
   it("refuses what isn't a board", () => {
-    expect(parseBoard(null)).toBeNull();
-    expect(parseBoard({ v: 2, stays: [], nights: [], types: [] })).toBeNull();
+    expect(parseBoard(null, "2030-01-01")).toBeNull();
+    expect(parseBoard({ house: null, stays: [] }, "2030-01-01")).toBeNull();
     expect(board.stays).toHaveLength(8);
-    expect(board.stays[5]?.via).toBe("Website");
+    expect(board.stays.find((s) => s.booking === 5)?.via).toBe("Website");
   });
   it("writes rooms the way staff say them", () => {
     expect(places(board, ["4B", "1", "4A", "666"]).map((p) => `${p.name} | ${p.beds}`)).toEqual([
@@ -110,7 +99,7 @@ describe("front desk board", () => {
     expect(next.arrivals[0]?.places[0]?.name).toBe("Not given yet");
   });
   it("accounts for every bed leaving and arriving", () => {
-    for (const day of board.nights) {
+    for (const day of nights) {
       const l = dayLists(board, day);
       const beds = (ps: { beds: string }[]) =>
         ps.reduce((n, p) => n + (p.beds.startsWith("Bed") ? p.beds.split(",").length : 1), 0);
@@ -131,16 +120,33 @@ describe("front desk board", () => {
       ).toBe(coming);
     }
   });
-  it("draws stays from midday to midday and clips them to the days shown", () => {
-    expect(bars(board, "1").map((b) => [b.stay.guest, b.start, b.end, b.cutLeft])).toEqual([
-      ["Asha Rao", 0, 0.5, true],
-      ["Dev Nair", 0.5, 1.5, false],
+  it("draws each stay under the nights it is for, never on the check-out day", () => {
+    expect(bars(board, "1", nights).map((b) => [b.stay.guest, b.start, b.end, b.cutLeft])).toEqual([
+      ["Dev Nair", 0, 1, false],
     ]);
     expect(bars(board, "4C", ["2030-01-04"])).toEqual([]);
-    expect(closedNights(board, "5B")).toBe(1);
-    expect(closedNights(board, "5A")).toBe(0);
+    expect(closedSpan(board, "5B", nights)).toEqual({ start: 0, end: 1 });
+    expect(closedSpan(board, "5B", ["2029-12-31", "2030-01-01"])).toEqual({ start: 1, end: 2 });
+    expect(closedSpan(board, "5A", nights)).toBeNull();
     expect(unplaced(board, board.types[2]!).map((s) => s.guest)).toEqual(["Farid Ali"]);
-    expect(freeOn(board, "2030-01-02")).toEqual({ rooms: 2, beds: 3 });
+    expect(freeOn(board, "2030-01-02")).toEqual({ rooms: 3, beds: 3 });
+  });
+  it("covers 90 days each way, and lays the earlier days under the newer reading", () => {
+    expect([board.nights.length, board.nights[0], board.nights.at(-1)]).toEqual([
+      181,
+      "2029-10-03",
+      "2030-04-01",
+    ]);
+    const old = {
+      ...board,
+      stays: [
+        { ...board.stays[0]!, booking: 90, arrives: "2029-11-01", leaves: "2029-11-03" },
+        { ...board.stays.find((s) => s.booking === 2)!, state: "due" as const },
+      ],
+    };
+    const both = withPast(board, old);
+    expect(both.stays).toHaveLength(9);
+    expect(both.stays.find((s) => s.booking === 2)?.state).toBe("out");
   });
   it("counts days on India's clock and writes rupees plainly", () => {
     expect(indiaToday(Date.parse("2030-01-01T18:45:00Z"))).toBe("2030-01-02");

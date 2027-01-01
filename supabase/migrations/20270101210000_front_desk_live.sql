@@ -32,26 +32,6 @@ create table if not exists public.front_desk_bookings (
   primary key (restaurant_id, booking_id)
 );
 
-do $$
-declare t text;
-begin
-  foreach t in array array['front_desk_sync', 'front_desk_free', 'front_desk_bookings'] loop
-    execute format('alter table public.%I enable row level security', t);
-    execute format('revoke all on public.%I from public, anon, authenticated', t);
-    execute format('grant select on public.%I to authenticated', t);
-    execute format('grant all on public.%I to service_role', t);
-    execute format('drop policy if exists front_desk_read on public.%I', t);
-    execute format($p$create policy front_desk_read on public.%I for select to authenticated using (
-      restaurant_id in (select public.readable_restaurant_ids())
-      and public.has_restaurant_role(restaurant_id, (select auth.uid()), array['owner', 'manager', 'cashier']::public.restaurant_role[])
-    )$p$, t);
-  end loop;
-  foreach t in array array['front_desk_free', 'front_desk_bookings'] loop
-    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
-      execute format('alter publication supabase_realtime add table public.%I', t);
-    end if;
-  end loop;
-end $$;
 
 -- Saves bookings, newest state wins: messages can arrive twice or out of order.
 create or replace function public.front_desk_take(_restaurant uuid, _rows jsonb)
@@ -88,16 +68,94 @@ begin
   return found;
 end $$;
 
--- A full board also marks the free rooms it goes with: later differences are bookings made at the desk.
-create or replace function public.front_desk_mark_base()
-returns trigger language plpgsql set search_path = public as $$
+-- Every stay as ZimmerStack's desk has it, one row per room or bed, 90 days back and as far ahead as
+-- there are bookings. Replaces the one-board-a-day table front_desk_boards (kept, no longer read).
+create table if not exists public.front_desk_house (
+  restaurant_id uuid primary key references public.restaurants(id) on delete cascade,
+  hotel text not null,
+  types jsonb not null,           -- [{id, name, sold: room|bed, rooms: []}]
+  closed jsonb not null default '{}',  -- {"9A": "2031-03-31"}: out of use until that day
+  read_at timestamptz not null    -- when ZimmerStack was last read in full
+);
+create table if not exists public.front_desk_stays (
+  restaurant_id uuid not null references public.restaurants(id) on delete cascade,
+  booking_id bigint not null,
+  arrives date not null,
+  room text not null,             -- "4A", or "?<type name>#1" while no room is given
+  leaves date not null,
+  guest text not null,
+  via text not null,
+  state text not null check (state in ('due', 'in', 'out')),
+  balance numeric not null default 0,  -- of the whole booking
+  primary key (restaurant_id, booking_id, arrives, room)
+);
+create index if not exists front_desk_stays_days on public.front_desk_stays (restaurant_id, leaves, arrives);
+
+do $$
+declare t text;
 begin
-  update front_desk_free set base = free where restaurant_id = new.restaurant_id;
-  return null;
+  foreach t in array array['front_desk_sync', 'front_desk_free', 'front_desk_bookings', 'front_desk_house', 'front_desk_stays'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on public.%I from public, anon, authenticated', t);
+    execute format('grant select on public.%I to authenticated', t);
+    execute format('grant all on public.%I to service_role', t);
+    execute format('drop policy if exists front_desk_read on public.%I', t);
+    execute format($p$create policy front_desk_read on public.%I for select to authenticated using (
+      restaurant_id in (select public.readable_restaurant_ids())
+      and public.has_restaurant_role(restaurant_id, (select auth.uid()), array['owner', 'manager', 'cashier']::public.restaurant_role[])
+    )$p$, t);
+  end loop;
+  foreach t in array array['front_desk_free', 'front_desk_bookings', 'front_desk_house'] loop
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
 end $$;
-drop trigger if exists front_desk_mark_base on public.front_desk_boards;
-create trigger front_desk_mark_base after insert or update on public.front_desk_boards
-  for each row execute function public.front_desk_mark_base();
+
+-- What changed since the last reading, packed by scripts/front-desk-sync.py. The checksum refuses a
+-- payload that changed on the way.
+create or replace function public.front_desk_put(_restaurant uuid, _payload text, _md5 text)
+returns text language plpgsql set search_path = public as $$
+declare b jsonb; n integer; d integer;
+begin
+  if md5(_payload) is distinct from _md5 then raise exception 'The payload changed on the way: make it again and send it unchanged'; end if;
+  b := _payload::jsonb;
+  if (b->>'v') is distinct from '3' or jsonb_typeof(b->'put') is distinct from 'array' or jsonb_typeof(b->'drop') is distinct from 'array' then
+    raise exception 'Not a front desk payload';
+  end if;
+  insert into front_desk_house as h values (_restaurant, b->>'hotel', b->'types', b->'closed', (b->>'read')::timestamptz)
+    on conflict (restaurant_id) do update set hotel = excluded.hotel, types = excluded.types, closed = excluded.closed, read_at = excluded.read_at
+    where h.read_at <= excluded.read_at;
+  if not found then raise exception 'A newer reading is already saved'; end if;
+  delete from front_desk_stays s using jsonb_array_elements(b->'drop') x
+    where s.restaurant_id = _restaurant and s.booking_id = (x->>0)::bigint and s.arrives = (x->>1)::date and s.room = x->>2;
+  get diagnostics d = row_count;
+  insert into front_desk_stays
+  select _restaurant, (x->>0)::bigint, (x->>3)::date, r, (x->>4)::date, x->>1, x->>6, x->>5, (x->>7)::numeric
+    from jsonb_array_elements(b->'put') x, jsonb_array_elements_text(x->2) r
+    on conflict (restaurant_id, booking_id, arrives, room) do update set
+      leaves = excluded.leaves, guest = excluded.guest, via = excluded.via, state = excluded.state, balance = excluded.balance;
+  get diagnostics n = row_count;
+  delete from front_desk_stays where restaurant_id = _restaurant and leaves < (now() at time zone 'Asia/Kolkata')::date - 92;
+  -- The free rooms this reading goes with: later differences are bookings made at ZimmerStack's desk.
+  update front_desk_free set base = free where restaurant_id = _restaurant;
+  return 'saved ' || n || ', removed ' || d;
+end $$;
+
+-- All a screen needs in one answer. Runs as the caller, so the policies above decide who sees what.
+create or replace function public.front_desk_read(_restaurant uuid, _from date, _to date)
+returns jsonb language sql stable set search_path = public as $$
+  select jsonb_build_object(
+    'house', (select jsonb_build_object('hotel', hotel, 'types', types, 'closed', closed, 'read_at', read_at) from front_desk_house where restaurant_id = _restaurant),
+    'stays', coalesce((select jsonb_agg(jsonb_build_array(booking_id, guest, rooms, arrives, leaves, state, via, balance) order by arrives, booking_id)
+      from (select booking_id, guest, jsonb_agg(room order by room) rooms, arrives, leaves, state, via, balance
+            from front_desk_stays where restaurant_id = _restaurant and arrives <= _to and leaves >= _from
+            group by booking_id, guest, arrives, leaves, state, via, balance) g), '[]'::jsonb),
+    'bookings', coalesce((select jsonb_agg(to_jsonb(x) - 'restaurant_id') from front_desk_bookings x where restaurant_id = _restaurant), '[]'::jsonb),
+    'free', (select free from front_desk_free where restaurant_id = _restaurant),
+    'base', (select base from front_desk_free where restaurant_id = _restaurant),
+    'checked_at', (select checked_at from front_desk_sync where restaurant_id = _restaurant))
+$$;
 
 -- The key the schedule sends; kept only in the vault.
 do $$
@@ -114,11 +172,14 @@ $$;
 
 revoke all on function public.front_desk_take(uuid, jsonb) from public, anon, authenticated;
 revoke all on function public.front_desk_free_save(uuid, jsonb) from public, anon, authenticated;
-revoke all on function public.front_desk_mark_base() from public, anon, authenticated;
+revoke all on function public.front_desk_put(uuid, text, text) from public, anon, authenticated;
+revoke all on function public.front_desk_read(uuid, date, date) from public, anon;
 revoke all on function public.front_desk_key_ok(text) from public, anon, authenticated;
 grant execute on function public.front_desk_take(uuid, jsonb) to service_role;
 grant execute on function public.front_desk_free_save(uuid, jsonb) to service_role;
 grant execute on function public.front_desk_key_ok(text) to service_role;
+grant execute on function public.front_desk_put(uuid, text, text) to service_role;
+grant execute on function public.front_desk_read(uuid, date, date) to authenticated, service_role;
 
 -- XTSY Travellers Hostel (ZimmerStack hotel 295) belongs to the TAB Bistro outlet.
 insert into public.front_desk_sync (restaurant_id, hotel_id)
