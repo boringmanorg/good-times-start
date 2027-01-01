@@ -10,8 +10,9 @@ import { SILENT_PARAMS } from "@/lib/silent-route";
 
 /**
  * Front Desk (owner, 1 Jan 2027): the rooms side of an outlet that also runs a hostel or hotel. The
- * calendar, free rooms and the day's printed lists, read from the board the 7 am job saves. Read-only:
- * bookings, check-ins and payments stay in the hotel's own system.
+ * calendar, rooms, guests, free rooms and the day's printed lists. The full board comes from the 7 am job;
+ * booking site and website bookings are laid over it live (front-desk-sync). Read-only: bookings,
+ * check-ins and payments stay in the hotel's own system.
  */
 export const Route = createFileRoute("/frontdesk/{-$sub}")({
   params: SILENT_PARAMS,
@@ -38,7 +39,8 @@ function FrontDeskPage() {
           <p className="p-6 text-sm text-muted-foreground">Opening the room calendar…</p>
         ) : query.data ? (
           <FrontDesk
-            board={query.data}
+            board={query.data.board}
+            live={query.data.live}
             refresh={() => void query.refetch()}
             busy={query.isFetching}
           />

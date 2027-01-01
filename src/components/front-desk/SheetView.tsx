@@ -65,13 +65,16 @@ export function SheetView({
           {busy ? "Making PDF…" : "Download PDF"}
         </Button>
       </div>
-      <iframe
-        ref={frame}
-        title={SHEET_TITLES[kind]}
-        srcDoc={html}
-        className="w-full rounded-xl border border-border bg-white"
-        style={{ height: "min(70rem, 78dvh)" }}
-      />
+      {/* On a phone the page keeps its paper width and scrolls sideways in its own box. */}
+      <div className="overflow-x-auto rounded-xl border border-border bg-white">
+        <iframe
+          ref={frame}
+          title={SHEET_TITLES[kind]}
+          srcDoc={html}
+          className="block w-full min-w-[46rem]"
+          style={{ height: "min(70rem, 78dvh)" }}
+        />
+      </div>
     </section>
   );
 }

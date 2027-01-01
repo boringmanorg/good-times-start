@@ -10,7 +10,7 @@ import datetime as dt, glob, hashlib, json, os, re, sys
 
 folder, restaurant = sys.argv[1], sys.argv[2]
 assert re.fullmatch(r"[0-9a-f-]{36}", restaurant), "restaurant id"
-days, rooms, sale = {}, None, None
+days, rooms, sale, read_at = {}, None, None, []
 for f in sorted(glob.glob(os.path.join(folder, "*"))):
     if os.path.isdir(f): continue
     try: d = json.load(open(f))
@@ -19,6 +19,8 @@ for f in sorted(glob.glob(os.path.join(folder, "*"))):
     if "inHouse" in d and "date" in d: days[d["date"]] = d
     elif "everyRoomByState" in d: rooms = d
     elif "roomTypes" in d and "nights" in d: sale = d
+    else: continue
+    read_at.append(os.path.getmtime(f))
 assert rooms and sale and days, "a read is missing"
 nights = sale["nights"]
 missing = [n for n in nights if n not in days]
@@ -58,7 +60,9 @@ for n in nights:
 stays = [[k[0], k[1], sorted(v), *k[2:]] for k, v in sorted(groups.items(), key=lambda g: (g[0][2], g[0][0]))]
 now = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
 assert str(now.date()) == nights[0], "these reads are not from today"
-board = {"v": 1, "hotel": days[nights[0]]["hotel"], "day": nights[0], "made": now.isoformat(timespec="minutes"),
+# the board is as old as its oldest read: a live booking newer than this is added on top of it
+made = dt.datetime.fromtimestamp(min(read_at), now.tzinfo)
+board = {"v": 1, "hotel": days[nights[0]]["hotel"], "day": nights[0], "made": made.isoformat(timespec="minutes"),
          "nights": nights, "types": types, "closed": closed, "stays": stays}
 text = json.dumps(board, ensure_ascii=False, separators=(",", ":"))
 assert "$board$" not in text
