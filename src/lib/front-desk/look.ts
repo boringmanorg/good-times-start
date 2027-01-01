@@ -1,15 +1,23 @@
 import { placeText, places, type Board, type Stay } from "./board";
 
-/** How a stay looks and reads on the Front Desk screens. */
-export const STATE: Record<Stay["state"], { label: string; bar: string }> = {
-  in: { label: "Checked in", bar: "bg-primary text-primary-foreground" },
-  due: { label: "Booked", bar: "border border-primary/70 bg-primary-tint text-foreground" },
-  out: { label: "Checked out", bar: "bg-secondary text-muted-foreground" },
+/** How a stay looks and reads on the Front Desk. Colours follow the board staff already know: amber in house, blue to come, grey gone. */
+export const STATE: Record<Stay["state"], { label: string; bar: string; dot: string }> = {
+  in: {
+    label: "In house",
+    bar: "border border-[#f5a623] bg-[#4a3410] text-[#ffe2ad] hover:bg-[#5c4115]",
+    dot: "bg-[#f5a623]",
+  },
+  due: {
+    label: "To arrive",
+    bar: "border border-[#5b8def] bg-[#16264a] text-[#d5e3ff] hover:bg-[#1d315e]",
+    dot: "bg-[#5b8def]",
+  },
+  out: {
+    label: "Checked out",
+    bar: "border border-border bg-secondary text-muted-foreground hover:bg-raised",
+    dot: "bg-muted-foreground",
+  },
 };
-export type StayFacts = Pick<
-  Stay,
-  "guest" | "rooms" | "arrives" | "leaves" | "via" | "state" | "balance"
->;
 
 /** "Room 4, Beds A, B", or how many beds still wait for a number. */
 export function roomText(board: Board, rooms: string[]): string {
