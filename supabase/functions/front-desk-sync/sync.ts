@@ -47,6 +47,8 @@ export interface Db {
   hotels(): Promise<Hotel[]>;
   take(restaurant: string, rows: Row[]): Promise<void>;
   saveFree(restaurant: string, free: Record<string, Record<string, number>>): Promise<void>;
+  /** The full reading's id at Claude when one may start now, else null. */
+  ask(restaurant: string): Promise<string | null>;
   /** Without `checked` only the error and the place are written. */
   mark(
     restaurant: string,
@@ -120,7 +122,7 @@ async function readFree(hotel: Hotel, db: Db, zs: Zs, now: number) {
 }
 
 /** One hotel's minute: every event since the last one applied, then the free rooms. */
-export async function catchUp(hotel: Hotel, db: Db, zs: Zs, now = Date.now()): Promise<void> {
+export async function catchUp(hotel: Hotel, db: Db, zs: Zs, now = Date.now()): Promise<boolean> {
   let after = hotel.last_sequence;
   try {
     for (let i = 0; i < PAGES; i++) {
@@ -136,11 +138,41 @@ export async function catchUp(hotel: Hotel, db: Db, zs: Zs, now = Date.now()): P
     }
     await readFree(hotel, db, zs, now);
     await db.mark(hotel.restaurant_id, { checked_at: new Date(now).toISOString(), error: null });
+    return true;
   } catch (e) {
     await db.mark(hotel.restaurant_id, {
       error: String((e as Error).message ?? e).slice(0, 300),
     });
+    return false;
   }
+}
+
+export interface Refreshed {
+  /** OTA and website bookings, cancellations and free rooms: read this second, or not set up, or failed. */
+  live: "done" | "off" | "failed";
+  /** Everything else (desk bookings, beds, payments, check-ins): a full reading on its way, or why not. */
+  full: "started" | "recent" | "off" | "failed";
+}
+/**
+ * Refresh on the screen. Reads what ZimmerStack tells software at once, and starts the full reading,
+ * which is the only one that sees the hotel's own desk. `start` is null without its token.
+ */
+export async function refresh(
+  hotel: Hotel,
+  db: Db,
+  zs: Zs | null,
+  start: ((routine: string) => Promise<boolean>) | null,
+): Promise<Refreshed> {
+  const full = async (): Promise<Refreshed["full"]> => {
+    if (!start) return "off";
+    const routine = await db.ask(hotel.restaurant_id);
+    if (!routine) return "recent";
+    return (await start(routine).catch(() => false)) ? "started" : "failed";
+  };
+  const live = async (): Promise<Refreshed["live"]> =>
+    !zs ? "off" : (await catchUp(hotel, db, zs)) ? "done" : "failed";
+  const [l, f] = await Promise.all([live(), full()]);
+  return { live: l, full: f };
 }
 
 /** A message from ZimmerStack, already checked to be theirs. True when something was saved. */

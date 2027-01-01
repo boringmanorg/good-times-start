@@ -43,7 +43,8 @@ export function FrontDesk({
 }: {
   board: Board;
   live: Live;
-  refresh: () => void;
+  /** Asks ZimmerStack itself; quiet says only what went wrong. */
+  refresh: (quiet?: boolean) => void;
   busy: boolean;
   /** The days before yesterday are read only when somebody goes there. */
   past: { ask: () => void; opening: boolean; failed: boolean };
@@ -92,9 +93,9 @@ export function FrontDesk({
             {clock(full.made, notToday)}
           </p>
         </div>
-        <Button variant="secondary" onClick={refresh} disabled={busy} aria-label="Refresh">
+        <Button variant="secondary" onClick={() => refresh()} disabled={busy} aria-label="Refresh">
           <RefreshCw className={busy ? "size-4 animate-spin" : "size-4"} />
-          <span className="hidden sm:inline">Refresh</span>
+          <span className="hidden sm:inline">{busy ? "Syncing…" : "Refresh"}</span>
         </Button>
         <Button variant="secondary" asChild>
           <a
@@ -114,8 +115,8 @@ export function FrontDesk({
         value={view}
         onChange={(v) => {
           setView(v);
-          // A list for paper starts from the newest data the cloud has.
-          if (v === "print") refresh();
+          // A list for paper starts from ZimmerStack as it is now.
+          if (v === "print" && !busy && age >= 2) refresh(true);
         }}
         options={[
           { value: "house", label: "Rooms now" },
@@ -160,7 +161,6 @@ export function FrontDesk({
                 options={[
                   { value: "housekeeping", label: "Housekeeping" },
                   { value: "arrivals", label: "Arrivals" },
-                  { value: "calendar", label: "Room calendar" },
                 ]}
               />
             ) : null}

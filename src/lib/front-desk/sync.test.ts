@@ -3,6 +3,7 @@ import {
   bookingOf,
   catchUp,
   receive,
+  refresh,
   rowOf,
   type Db,
   type Row,
@@ -40,6 +41,7 @@ function fake(pages: { items: ZsEvent[]; more: boolean; nextAfter: number }[], f
     hotels: async () => [{ restaurant_id: "r", hotel_id: 295, last_sequence: 0 }],
     take: async (_r, x) => void (rows.push(...x), log.push(`take ${x.length}`)),
     saveFree: async (_r, f) => void log.push(`free ${JSON.stringify(f)}`),
+    ask: async () => "trig_1",
     mark: async (_r, at) =>
       void log.push(
         at.last_sequence ? `place ${at.last_sequence}` : at.error ? `error ${at.error}` : "ok",
@@ -115,6 +117,24 @@ describe("front-desk-sync", () => {
     const f = fake([], "KEY_REVOKED");
     await catchUp(hotel, f.db, f.zs);
     expect(f.log).toEqual(["error KEY_REVOKED"]);
+  });
+  it("Refresh reads at once and starts the full reading", async () => {
+    const f = fake([{ items: [event("channel.booking.cancelled")], more: false, nextAfter: 2 }]);
+    const started: string[] = [];
+    const start = async (r: string) => started.push(r) > 0;
+    expect(await refresh(hotel, f.db, f.zs, start)).toEqual({ live: "done", full: "started" });
+    expect([f.rows.length, started]).toEqual([1, ["trig_1"]]);
+    expect(await refresh(hotel, { ...f.db, ask: async () => null }, null, start)).toEqual({
+      live: "off",
+      full: "recent",
+    });
+    expect(started).toHaveLength(1);
+    const no = async () => Promise.reject(new Error("down"));
+    expect(await refresh(hotel, f.db, fake([], "X").zs, no)).toEqual({
+      live: "failed",
+      full: "failed",
+    });
+    expect(await refresh(hotel, f.db, null, null)).toEqual({ live: "off", full: "off" });
   });
   it("saves a message at once, but not a test one or another hotel's", async () => {
     const f = fake([]);

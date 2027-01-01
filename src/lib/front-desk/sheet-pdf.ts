@@ -2,7 +2,7 @@ import type { jsPDF } from "jspdf";
 import regular from "@/assets/fonts/sheet.ttf?url";
 import bold from "@/assets/fonts/sheet-Bold.ttf?url";
 import { dayLabel, type Board } from "./board";
-import { calendarLines, listTables, sheetTitle, type Cell, type SheetKind } from "./sheets";
+import { listTables, sheetTitle, type Cell, type SheetKind } from "./sheets";
 
 /** The sheets as real PDF files, with the rupee sign (jsPDF's own fonts have none). */
 const INK: [number, number, number] = [43, 49, 72],
@@ -53,11 +53,6 @@ export async function sheetPdf(
       .setLineWidth(2)
       .line(36, 86, 559, 86);
   };
-  if (kind === "calendar") {
-    head();
-    calendar(doc, board, day);
-    return doc.output("blob");
-  }
   let y = 100;
   for (const t of listTables(kind, board, day)) {
     const need = 24 + 26 * Math.min(4, t.rows.length + 1);
@@ -142,90 +137,4 @@ export async function sheetPdf(
     doc.text(`Page ${p} of ${pages}`, 559, 822, { align: "right" });
   }
   return doc.output("blob");
-}
-
-/** Seven nights on one page; the lines shrink to fit a bigger property. */
-function calendar(doc: jsPDF, board: Board, day: string) {
-  const { nights, lines } = calendarLines(board, day);
-  const x0 = 142,
-    w = (559 - x0) / nights.length,
-    top = 98,
-    h = Math.min(15, (790 - top - 18) / lines.length),
-    size = Math.min(7.5, h * 0.56);
-  const mid = (y: number) => y + h / 2 + size * 0.36;
-  doc
-    .setFillColor(...INK)
-    .rect(36, top, 523, 18, "F")
-    .setFont("sheet", "bold")
-    .setFontSize(8)
-    .setTextColor(255, 255, 255);
-  doc.text("Room", 41, top + 12);
-  nights.forEach((n, i) =>
-    doc.text(dayLabel(n), x0 + w * (i + 0.5), top + 12, { align: "center" }),
-  );
-  const clip = (s: string, room: number) => {
-    let t = s;
-    while (t && doc.getTextWidth(t) > room) t = t.slice(0, -1);
-    return t;
-  };
-  lines.forEach((l, k) => {
-    const y = top + 18 + k * h;
-    doc.setFontSize(size);
-    if (l.kind === "type") {
-      doc
-        .setFillColor(...CREAM)
-        .rect(36, y, 523, h, "F")
-        .setFont("sheet", "bold")
-        .setTextColor(...RED);
-      doc.text(clip(l.label, x0 - 45), 41, mid(y));
-      doc.setTextColor(...INK);
-      l.free!.forEach((f, i) =>
-        doc.text(`${f ?? "–"} free`, x0 + w * (i + 0.5), mid(y), { align: "center" }),
-      );
-    } else {
-      doc.setFont("sheet", "bold").setTextColor(17, 17, 17);
-      doc.text(l.label, 41, mid(y));
-      doc
-        .setFont("sheet", "normal")
-        .setDrawColor(...LINE)
-        .setLineWidth(0.3);
-      nights.forEach((_, i) => doc.line(x0 + w * i, y, x0 + w * i, y + h));
-      if (l.closed) {
-        doc
-          .setFillColor(237, 237, 237)
-          .rect(x0 + w * l.closed.start, y + 0.8, w * (l.closed.end - l.closed.start), h - 1.6, "F")
-          .setTextColor(110, 110, 110);
-        doc.text("Closed", x0 + w * l.closed.start + 4, mid(y));
-      }
-      for (const b of l.bars!) {
-        const bx = x0 + w * b.start + 0.6,
-          bw = w * (b.end - b.start) - 1.2;
-        if (b.state === "in") doc.setFillColor(...INK).setTextColor(255, 255, 255);
-        else if (b.state === "due") doc.setFillColor(240, 217, 222).setTextColor(92, 15, 34);
-        else doc.setFillColor(226, 226, 226).setTextColor(85, 85, 85);
-        doc.roundedRect(bx, y + 1, bw, h - 2, 2, 2, "F");
-        doc.text(clip(b.text, bw - 5), bx + 3, mid(y));
-      }
-    }
-    doc
-      .setDrawColor(...LINE)
-      .setLineWidth(0.3)
-      .line(36, y + h, 559, y + h);
-  });
-  const end = top + 18 + lines.length * h;
-  let kx = 41;
-  const ky = end + 14;
-  doc.setFontSize(8);
-  for (const [name, c] of [
-    ["Checked in", INK],
-    ["Booked", [240, 217, 222]],
-    ["Checked out or closed", [226, 226, 226]],
-  ] as [string, [number, number, number]][]) {
-    doc
-      .setFillColor(...c)
-      .roundedRect(kx, ky - 6, 18, 8, 2, 2, "F")
-      .setTextColor(...INK);
-    doc.text(name, kx + 23, ky + 0.5);
-    kx += 23 + doc.getTextWidth(name) + 18;
-  }
 }

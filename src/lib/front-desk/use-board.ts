@@ -1,7 +1,9 @@
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase-app";
 import { addDays, DAYS_EACH_WAY, indiaToday, parseBoard, withPast } from "./board";
+import { refreshSays, type Refreshed } from "./refresh";
 import type { FreeCounts, Live, LiveBooking } from "./live";
 
 type Raw = Record<string, unknown>;
@@ -92,12 +94,58 @@ export function useFrontDeskBoard(restaurantId: string | null | undefined, past:
     return b ? withPast(b, parseBoard(before.data, today)) : null;
   }, [now.data, before.data, today]);
   const live = useMemo(() => liveOf(now.data ?? {}), [now.data]);
+
+  // Refresh asks ZimmerStack itself. The direct part is there with the answer; the full reading takes
+  // about a minute, and `waiting` keeps the time of the one on screen until a newer one lands.
+  const [asking, setAsking] = useState(false);
+  const [waiting, setWaiting] = useState<string | null>(null);
+  const made = board?.made ?? "";
+  const { refetch } = now;
+  const sync = useCallback(
+    async (quiet = false) => {
+      if (!restaurantId) return;
+      setAsking(true);
+      try {
+        const { data, error } = await supabase.functions.invoke<Refreshed>("front-desk-sync", {
+          body: { restaurant: restaurantId },
+        });
+        const fresh = parseBoard((await refetch()).data, today)?.made ?? made;
+        const said = refreshSays(error ? null : data, fresh);
+        if (data?.full === "started") setWaiting(fresh);
+        if (!quiet || said.tone === "error") toast[said.tone](said.text);
+      } finally {
+        setAsking(false);
+      }
+    },
+    [restaurantId, refetch, made, today],
+  );
+  useEffect(() => {
+    if (waiting === null) return;
+    if (made !== waiting) {
+      setWaiting(null);
+      toast.success("Front Desk is up to date with ZimmerStack.");
+      return;
+    }
+    // The news comes by itself; asking again covers a dropped line.
+    const look = window.setInterval(() => void refetch(), 10_000);
+    const late = window.setTimeout(() => {
+      setWaiting(null);
+      toast.warning(
+        "The full update is taking longer than usual. It shows here as soon as it lands.",
+      );
+    }, 4 * 60_000);
+    return () => {
+      window.clearInterval(look);
+      window.clearTimeout(late);
+    };
+  }, [waiting, made, refetch]);
   return {
     board,
     live,
     opening: now.isPending,
     failed: now.isError,
-    busy: now.isFetching,
+    syncing: asking || waiting !== null,
+    sync,
     pastOpening: past && before.isPending,
     pastFailed: past && before.isError,
     refetch: now.refetch,

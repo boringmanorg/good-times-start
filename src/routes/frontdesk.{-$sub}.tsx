@@ -67,8 +67,8 @@ function FrontDeskPage() {
           <FrontDesk
             board={desk.board}
             live={desk.live}
-            refresh={() => void desk.refetch()}
-            busy={desk.busy}
+            refresh={(quiet) => void desk.sync(quiet)}
+            busy={desk.syncing}
             bills={bills}
             phoneOf={(b) => guests.find((g) => g.booking === b)?.phone ?? null}
             order={can(user, "bill.create") ? order : undefined}
