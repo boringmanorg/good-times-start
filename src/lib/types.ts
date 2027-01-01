@@ -138,6 +138,8 @@ export interface Order {
   guestCount?: number | undefined;
   /** Exact guest arrival linked by explicit Start order. */
   reservationId?: string | undefined;
+  /** In-house guest's booking in ZimmerStack: the bill follows it to another room (front-desk/room-moves.ts). */
+  stay?: { booking: number; rooms: string[] } | undefined;
   /** Guest's phone as the last 10 digits, kept indexed so their visits load quickly. */
   customerId?: string;
   /** Who settled or voided the bill, for the staff report. */

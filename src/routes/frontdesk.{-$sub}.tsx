@@ -4,6 +4,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { BedDouble, RefreshCw } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { MoveLog } from "@/components/front-desk/MoveLog";
 import { FrontDesk } from "@/components/front-desk/FrontDesk";
 import { Button } from "@/components/ui/button";
 import { deviceFloor } from "@/lib/floor-data";
@@ -71,6 +72,7 @@ function FrontDeskPage() {
             busy={desk.syncing}
             bills={bills}
             phoneOf={(b) => guests.find((g) => g.booking === b)?.phone ?? null}
+            log={user?.restaurantId ? <MoveLog restaurantId={user.restaurantId} /> : null}
             order={can(user, "bill.create") ? order : undefined}
             past={{
               ask: () => setPast(true),

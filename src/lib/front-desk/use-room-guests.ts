@@ -13,6 +13,12 @@ const call: Rpc = (fn, args) => (supabase.rpc as unknown as Rpc).call(supabase, 
 const saved = (rid: string) => `roomGuests:${rid}`;
 const NONE: RoomGuest[] = [];
 
+/** This device's last reading, for code outside a screen. */
+export async function savedRoomGuests(): Promise<RoomGuest[]> {
+  const row = await getDb().meta.where("key").startsWith("roomGuests:").first();
+  return typeof row?.value === "string" ? parseRoomGuests(JSON.parse(row.value)) : [];
+}
+
 async function load(rid: string): Promise<RoomGuest[]> {
   const db = getDb();
   try {

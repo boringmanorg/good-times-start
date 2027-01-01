@@ -92,7 +92,10 @@ function PosPage() {
   const menu = useLiveQuery(() => getDb().menu.toArray(), [], []);
   const firstSync = useFirstSyncDone();
   const tables = useLiveQuery(() => getDb().restTables.toArray(), [], []);
-  const cart = useCart(search.table);
+  const cart = useCart(search.table, (table, label) => {
+    void navigate({ to: "/", search: { table }, replace: true });
+    toast.info(`This bill is now on ${label}.`);
+  });
   // Running bills with no table: pickup and online orders, and takeaway bills sent to the kitchen.
   const openBills = useLiveQuery(async () => (await getDb().orders.where("status").equals("held").toArray())
     .filter((o) => !o.tableId || o.source === "qr" || o.uid === search.bill).sort((a, b) => a.createdAt - b.createdAt), [search.bill], [] as Order[]);
@@ -352,7 +355,7 @@ function PosPage() {
           </div>
           <div className="text-xs text-muted-foreground">{cart.activeOrder ? `${billLabel(cart.activeOrder)}, opened ${since(cart.activeOrder.createdAt)}${since(cart.activeOrder.createdAt) === "just now" ? "" : " ago"}` : "New bill"}</div>
           <GuestDetailsFields customer={cart.customer} setCustomer={cart.setCustomer} guestCount={cart.guestCount}
-            setGuestCount={cart.setGuestCount} orderType={cart.orderType} tableSeats={currentTable?.seats} roomGuest={cart.roomGuest} />
+            setGuestCount={cart.setGuestCount} orderType={cart.orderType} tableSeats={cart.activeOrder?.stay ? Math.max(currentTable?.seats ?? 1, cart.guestCount ?? 1) : currentTable?.seats} roomGuest={cart.roomGuest} />
           {guestDetailsIssue ? <p className="mt-1 text-[10px] text-destructive" role="status">{guestDetailsIssue}</p> : null}
         </div>
         {cart.activeOrder && canCancel ? (

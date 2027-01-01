@@ -9,6 +9,10 @@ import { computeTotals } from "./billing";
 import { withCustomerId } from "./customer-logic";
 import { rememberCustomer } from "./customer-actions";
 import { setWhatsappConsent } from "./marketing-actions";
+import { indiaToday } from "./front-desk/board";
+import { guestAt } from "./front-desk/room-guests";
+import { roomsOf } from "./front-desk/room-moves";
+import { savedRoomGuests } from "./front-desk/use-room-guests";
 import { billWithGuestLines, cartLinesFromGuest, needsTableOnAccept, orderTypeFor, qrOrderNote, qrSeriesLabel, roomBillMatch, splitMapPin, type GuestOrder, type GuestStatus, type RoomChoice } from "./guest-order-logic";
 import { isRoomSection } from "./room-logic";
 import { orderingSaveError } from "./qr-ordering";
@@ -181,6 +185,9 @@ async function openBillFor(guest: GuestOrder, seatAt?: string, roomChoice?: Room
       : {}),
   }, guest.code));
   if (base && customer && !base.customer) order.customer = customer;
+  // A room's QR bill belongs to whoever is checked in there, so it follows them too.
+  const inRoom = base || !table ? null : guestAt(await savedRoomGuests(), table, indiaToday());
+  if (inRoom?.state === "in") order.stay = { booking: inRoom.booking, rooms: roomsOf(await savedRoomGuests(), inRoom.booking) };
   const qrNo = qrSeriesLabel(guest.qr_no);
   if (!order.qrNo && qrNo) order.qrNo = qrNo;
 

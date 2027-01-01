@@ -24,7 +24,7 @@ const PAY: Record<string, string> = { cash: "Cash", upi: "UPI", card: "Card", pl
 const SECRET = /(code|pin|token|secret|key|password)$/i;
 /** Fields that only keep the system's own books; a change to only these is routine. */
 const ROUTINE: Record<string, Set<string>> = {
-  order: new Set(["numberRequestId", "kotSubmittedQty", "tableSection", "customerId", "settledDeviceId", "version", "updatedAt", "synced", "printedAt", "billNo", "subtotal", "discountAmt", "taxable", "cgst", "sgst", "igst", "total", "roundOff", "closedBy", "heldBy", "heldAt", "heldDevice"]),
+  order: new Set(["stay", "numberRequestId", "kotSubmittedQty", "tableSection", "customerId", "settledDeviceId", "version", "updatedAt", "synced", "printedAt", "billNo", "subtotal", "discountAmt", "taxable", "cgst", "sgst", "igst", "total", "roundOff", "closedBy", "heldBy", "heldAt", "heldDevice"]),
   kot: new Set(["billNo", "status", "numberRequestId", "orderUid", "orderId", "seenAt", "printedAt", "version", "updatedAt", "synced", "tableSection"]),
   table: new Set(["heldAt", "heldBy", "heldDevice", "runningTotal", "since", "status", "version", "updatedAt", "synced"]),
   any: new Set(["version", "updatedAt", "synced"]),

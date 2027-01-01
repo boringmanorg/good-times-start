@@ -20,7 +20,7 @@ export async function latestHeldOrder(tableId: string, side: BillSide = "staff")
   return held.sort((a, b) => b.createdAt - a.createdAt)[0] ?? null;
 }
 
-async function retargetKots(
+export async function retargetKots(
   orderUid: string | undefined,
   to: RestaurantTable,
   target?: { orderUid?: string | undefined; orderId?: number | undefined; billNo?: string | undefined },

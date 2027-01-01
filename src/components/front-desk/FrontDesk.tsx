@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ExternalLink, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Segmented } from "@/components/Segmented";
@@ -41,6 +41,7 @@ export function FrontDesk({
   bills,
   phoneOf,
   order,
+  log,
 }: {
   board: Board;
   live: Live;
@@ -54,6 +55,8 @@ export function FrontDesk({
   phoneOf: (booking: number) => string | null;
   /** Opens the restaurant bill of a room or bed; missing where this login can't bill. */
   order?: ((code: string) => void) | undefined;
+  /** Bills that followed their guests, under the rooms. */
+  log?: ReactNode;
 }) {
   const today = full.day;
   const [view, setView] = useState<View>("house");
@@ -174,7 +177,10 @@ export function FrontDesk({
         </div>
       ) : null}
       {view === "house" ? (
-        <HouseView board={part} bills={bills} open={setOpened} />
+        <>
+          <HouseView board={part} bills={bills} open={setOpened} />
+          {log}
+        </>
       ) : view === "board" ? (
         <StayBoard board={part} from={day} setFrom={setDay} open={setOpened} />
       ) : (

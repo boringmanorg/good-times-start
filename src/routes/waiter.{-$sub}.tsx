@@ -158,7 +158,7 @@ function WaiterApp() {
           ))}
         </aside>
 
-        {tableId ? <OrderPad key={tableId} tableId={tableId} onBack={() => setTableIdState(undefined)} /> : (
+        {tableId ? <OrderPad key={tableId} tableId={tableId} onBack={() => setTableIdState(undefined)} onMoved={setTableIdState} /> : (
           <div className="hidden flex-1 flex-col items-center justify-center gap-2 p-8 text-center md:flex">
             <p className="text-2xl font-extrabold">Pick a table</p>
             <p className="max-w-sm text-sm text-muted-foreground">Each table shows its status: Free, Occupied, Bill ready, or Reserved.</p>
@@ -169,8 +169,8 @@ function WaiterApp() {
   );
 }
 
-function OrderPad({ tableId, onBack }: { tableId: string; onBack: () => void }) {
-  const cart = useCart(tableId);
+function OrderPad({ tableId, onBack, onMoved }: { tableId: string; onBack: () => void; onMoved: (tableId: string) => void }) {
+  const cart = useCart(tableId, (id, label) => { onMoved(id); toast.info(`This bill is now on ${placeName(label)}.`); });
   const settings = useRestaurantSettings();
   const menu = useLiveQuery(() => getDb().menu.toArray(), [], []);
   const inventory = useLiveQuery(() => getDb().inventory.toArray(), [], []);
@@ -329,7 +329,7 @@ function OrderPad({ tableId, onBack }: { tableId: string; onBack: () => void }) 
         </div>
         <div className="px-3 pb-2">
           <GuestDetailsFields customer={cart.customer} setCustomer={cart.setCustomer} guestCount={cart.guestCount}
-            setGuestCount={cart.setGuestCount} orderType="dine-in" tableSeats={table?.seats} roomGuest={cart.roomGuest} />
+            setGuestCount={cart.setGuestCount} orderType="dine-in" tableSeats={cart.activeOrder?.stay ? Math.max(table?.seats ?? 1, cart.guestCount ?? 1) : table?.seats} roomGuest={cart.roomGuest} />
         </div>
         <ul className="flex-1 space-y-2 overflow-y-auto px-3">
           {cart.lines.length === 0 ? <li className="py-10 text-center text-sm text-muted-foreground">Tap dishes to start this table's order</li> : null}

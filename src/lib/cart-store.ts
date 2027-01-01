@@ -22,6 +22,7 @@ import type { TaxOptions } from "./billing";
 import { useStaff } from "./staff";
 import { indiaToday } from "./front-desk/board";
 import { fillFrom, guestAt } from "./front-desk/room-guests";
+import { stayFor } from "./front-desk/room-moves";
 import { useRoomGuests } from "./front-desk/use-room-guests";
 import { getDeviceId } from "./terminal-actions";
 import { heldTable, holdByOther, withoutHold, type HeldBy } from "./table-hold";
@@ -95,7 +96,8 @@ export async function discardUnsentTable(tableId: string, myDevice: string): Pro
   return dropped;
 }
 
-export function useCart(initialTableId?: string) {
+/** `onMoved`: the open bill went to another room with its guest; show that table instead. */
+export function useCart(initialTableId?: string, onMoved?: (tableId: string, label: string) => void) {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [orderType, setOrderType] = useState<OrderType>("dine-in");
   const [tableId, setTableIdState] = useState<string | undefined>(initialTableId);
@@ -261,11 +263,27 @@ export function useCart(initialTableId?: string) {
     if (!draftReady || liveOrder === undefined) return;
     if (liveOrder === null || liveOrder.status !== "held") {
       if (!activeOrder) return;
-      // Settled or voided on another device.
-      setActiveOrder(null);
-      setLines([]);
-      setDiscountPct(0);
-      void getDb().drafts.delete(tableId ?? "walkin");
+      const ticket = loadTicket.current, from = tableId, uid = activeOrder.uid;
+      void (async () => {
+        const now = from && uid && liveOrder === null ? await orderByUid(uid) : null;
+        if (ticket !== loadTicket.current) return;
+        // Moved, by hand or with its guest: this screen and its unsent dishes go along.
+        if (now?.status === "held" && now.tableId && now.tableId !== from) {
+          const db = getDb();
+          await db.drafts.put({ id: now.tableId, tableId: now.tableId, reservationId, orderUid: uid, sentQty: activeOrder.kotSubmittedQty, baseLines: activeOrder.lines, lines, discountPct, customer, guestCount, cancelSince, updatedAt: Date.now() });
+          if (from) await db.drafts.delete(from);
+          if (ticket !== loadTicket.current) return;
+          setTableIdState(now.tableId);
+          await restoreDraft(now.tableId);
+          onMoved?.(now.tableId, now.tableLabel ?? now.tableId);
+          return;
+        }
+        // Settled or voided on another device.
+        setActiveOrder(null);
+        setLines([]);
+        setDiscountPct(0);
+        void getDb().drafts.delete(from ?? "walkin");
+      })();
       return;
     }
     // Guest details renamed on another terminal: adopt them unless this terminal has its own unsaved edit.
@@ -458,7 +476,7 @@ export function useCart(initialTableId?: string) {
   /** Send unsent items (and cancellations) to the kitchen; returns the tickets and the saved running bill. */
   const sendKitchenWithOrder = useCallback(async (): Promise<{ kots: Kot[]; order: Order } | null> => {
     if (!pendingKitchenLines.length && !pendingCancelLines.length) return null;
-    const detailsError = guestDetailsError(customer, guestCount, await tableCapacityOf(tableId), orderType);
+    const detailsError = guestDetailsError(customer, guestCount, activeOrder?.stay ? undefined : await tableCapacityOf(tableId), orderType);
     if (detailsError) { toast.error(detailsError); return null; }
     const db = getDb();
     const now = Date.now();
@@ -492,6 +510,8 @@ export function useCart(initialTableId?: string) {
     if (!base && typeof storedPendingOrderUid !== "string") {
       await db.meta.put({ key: pendingOrderKey, value: newOrderUid });
     }
+    // An in-house guest's bill is tied to the booking, so it can follow them to another room.
+    const stay = base?.stay ?? stayFor(roomGuest, customer, roomGuests);
     const order: Order = withCustomerId(base
       ? { ...base, lines: merged, ...t, discountPct, ...extras, status: "held" as const }
       : {
@@ -503,6 +523,7 @@ export function useCart(initialTableId?: string) {
         });
     const orderUid = order.uid ?? newUid();
     order.uid = orderUid;
+    if (stay) order.stay = stay;
     const nextSubmitted = subtractSubmittedQuantities(accumulateSubmittedQuantities(base ? baseRawSubmitted : {}, ticketsToSend), pendingCancelLines);
     const allCancelled = merged.length === 0;
     ownSentRef.current = { orderUid, submitted: { ...nextSubmitted } };
@@ -560,13 +581,13 @@ export function useCart(initialTableId?: string) {
     setLines(merged);
     toast.success(`${kots.length} kitchen ticket${kots.length === 1 ? "" : "s"} sent`);
     return { kots, order: saved };
-  }, [activeOrder, customer, discountPct, finishTable, lines, orderType, pendingCancelLines, pendingKitchenLines, reservationId, serviceChargePct, tableId, tax, guestCount, user?.login, user?.restaurantId, roomGuest, keepPhone]);
+  }, [activeOrder, customer, discountPct, finishTable, lines, orderType, pendingCancelLines, pendingKitchenLines, reservationId, serviceChargePct, tableId, tax, guestCount, user?.login, user?.restaurantId, roomGuest, roomGuests, keepPhone]);
 
   const sendKitchen = useCallback(async (): Promise<Kot[]> => (await sendKitchenWithOrder())?.kots ?? [], [sendKitchenWithOrder]);
 
   /** Re-read the shared order before closing it, in case another device already did. */
   const checkStillOpen = useCallback(async (): Promise<Order | null | false> => {
-    const detailsError = guestDetailsError(customer, guestCount, await tableCapacityOf(tableId), orderType);
+    const detailsError = guestDetailsError(customer, guestCount, activeOrder?.stay ? undefined : await tableCapacityOf(tableId), orderType);
     if (detailsError) { toast.error(detailsError); return false; }
     const latest = activeOrder?.uid ? await orderByUid(activeOrder.uid) : null;
     if (activeOrder?.uid && !latest) {
@@ -600,7 +621,7 @@ export function useCart(initialTableId?: string) {
   ): Promise<Order | null> => {
     if (!lines.length) return null;
     if (Array.isArray(payment) && giftPaymentProblem(payment)) { toast.error(giftPaymentProblem(payment)); return null; }
-    const detailsError = guestDetailsError(customer, guestCount, await tableCapacityOf(tableId), orderType);
+    const detailsError = guestDetailsError(customer, guestCount, activeOrder?.stay ? undefined : await tableCapacityOf(tableId), orderType);
     if (detailsError) { toast.error(detailsError); return null; }
     // A cancel waiting for the admin's approval must be sent (or put back) before settling,
     // even with auto-KOT: settling would otherwise send it without the code.

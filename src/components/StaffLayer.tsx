@@ -6,6 +6,7 @@ import { PreloadScreens } from "@/components/PreloadScreens";
 import { CounterPrintWatcher, IncomingKotWatcher, PrintHost } from "@/components/PrintHost";
 
 const LiveSync = lazy(() => import("@/components/LiveSync").then((m) => ({ default: m.LiveSync })));
+const RoomBillMover = lazy(() => import("@/components/front-desk/RoomBillMover").then((m) => ({ default: m.RoomBillMover })));
 const AppInstall = lazy(() => import("@/components/AppInstall").then((m) => ({ default: m.AppInstall })));
 
 /**
@@ -27,6 +28,7 @@ export default function StaffLayer({ children }: { children: ReactNode }) {
       {backgroundReady ? (
         <Suspense fallback={null}>
           <LiveSync />
+          <RoomBillMover />
           <AppInstall />
           <PreloadScreens />
         </Suspense>
