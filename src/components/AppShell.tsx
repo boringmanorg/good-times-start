@@ -49,7 +49,7 @@ import { format } from "date-fns";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { ROLE_LABELS, isAdmin, useStaff } from "@/lib/staff";
+import { ROLE_LABELS, isAdmin, useModelProfile, useStaff } from "@/lib/staff";
 import { productById, productOf } from "@/lib/products";
 import { signOutStaff } from "@/lib/staff-session";
 import {
@@ -133,6 +133,7 @@ const NAV = [
   { to: "/", label: "Bill", icon: ClipboardList },
   { to: "/tables", label: "Tables", icon: LayoutGrid },
   { to: "/menu", label: "Menu", icon: UtensilsCrossed },
+  { to: "/frontdesk", label: "Front Desk", icon: BedDouble },
   { to: "/kitchen", label: "Kitchen", icon: ChefHat },
   { to: "/stock", label: "Purchase", icon: Package },
   { to: "/accounts", label: "Accounts", icon: BookOpen },
@@ -156,6 +157,7 @@ const ROLE_SCREENS: Record<string, NavPath[]> = {
     "/",
     "/dashboard",
     "/tables",
+    "/frontdesk",
     "/menu",
     "/stock",
     "/customers",
@@ -192,6 +194,7 @@ const SCREEN_FEATURE: Partial<Record<string, Feature>> = {
 const APP_SCREENS: Record<AppKind, NavPath[]> = {
   manager: [
     "/dashboard",
+    "/frontdesk",
     "/menu",
     "/stock",
     "/accounts",
@@ -204,6 +207,7 @@ const APP_SCREENS: Record<AppKind, NavPath[]> = {
   // Marketing shows on a POS terminal only after the admin enables that terminal (Settings → Terminals).
   pos: [
     "/tables",
+    "/frontdesk",
     "/customers",
     "/menu",
     "/stock",
@@ -794,6 +798,7 @@ function Frame({ children, tone, backgroundReady = true }: { children: ReactNode
   const marketing = useMarketingAccess(user?.role);
   useMarketingOutbox(backgroundReady && marketing.denied === null); // queued changes upload after first content, even off Marketing
   const plan = useEntitlements();
+  const { rooms } = useModelProfile();
   const notInPlan = (to: string) => {
     const f = SCREEN_FEATURE[to];
     return f !== undefined && !featureOn(plan, f);
@@ -801,6 +806,7 @@ function Frame({ children, tone, backgroundReady = true }: { children: ReactNode
   const allowed = screensFor(user?.role, app).filter(
     (to) =>
       !notInPlan(to) &&
+      (to !== "/frontdesk" || rooms) && // outlets that also run a hostel or hotel
       (to !== "/marketing" || marketing.denied === null || marketing.denied === "loading"),
   );
   // Owners and managers see when the subscription needs attention; billing itself never stops.

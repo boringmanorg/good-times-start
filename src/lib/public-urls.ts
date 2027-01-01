@@ -15,7 +15,7 @@ export type UrlModel = "restaurant";
 const RESTAURANT: Record<string, string> = {
   tables: "/tables", dashboard: "/dashboard", menu: "/menu", purchase: "/stock", guests: "/customers",
   reports: "/reports", accounts: "/accounts", brand: "/brand", kitchen: "/kitchen", marketing: "/marketing",
-  settings: "/settings", waiter: "/waiter", setup: "/setup", manager: "/manager",
+  settings: "/settings", waiter: "/waiter", setup: "/setup", manager: "/manager", "front-desk": "/frontdesk",
 };
 const RESTAURANT_OUT = Object.fromEntries(Object.entries(RESTAURANT).map(([k, v]) => [v, k]));
 
