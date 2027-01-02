@@ -123,7 +123,7 @@ export function useFrontDeskBoard(restaurantId: string | null | undefined, past:
     if (waiting === null) return;
     if (made !== waiting) {
       setWaiting(null);
-      toast.success("Front Desk is up to date with ZimmerStack.");
+      toast.success("Front Desk is up to date.");
       return;
     }
     // The news comes by itself; asking again covers a dropped line.

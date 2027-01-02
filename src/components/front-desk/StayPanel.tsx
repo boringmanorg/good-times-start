@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { dayLabel, rupees, type Board } from "@/lib/front-desk/board";
+import { dayLabel, rupees, type Board, viaLabel } from "@/lib/front-desk/board";
 import type { Booking } from "@/lib/front-desk/live";
 import { roomText, STATE } from "@/lib/front-desk/look";
 import { cn } from "@/lib/utils";
@@ -32,7 +32,7 @@ export function StayPanel({
             <DialogTitle className="pr-6 text-xl">{b.guest}</DialogTitle>
             <DialogDescription className="flex items-center gap-2 text-sm">
               <span className={cn("size-2 rounded-full", STATE[b.state].dot)} />
-              {STATE[b.state].label}, booked through {b.via}
+              {STATE[b.state].label}, booked through {viaLabel(b.via)}
             </DialogDescription>
             <dl className="space-y-2 text-sm">
               {(

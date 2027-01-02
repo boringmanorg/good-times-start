@@ -1,5 +1,5 @@
 import { LogIn, LogOut } from "lucide-react";
-import { dayLabel, rupees, type Board } from "@/lib/front-desk/board";
+import { dayLabel, rupees, type Board, viaLabel } from "@/lib/front-desk/board";
 import { CHECK_IN_FROM, CHECK_OUT_BY } from "@/lib/front-desk/desk";
 import { dayGuests, type Booking } from "@/lib/front-desk/live";
 import { roomText, STATE } from "@/lib/front-desk/look";
@@ -73,7 +73,7 @@ export function DayGuests({
                       {kind === "out"
                         ? `Came ${dayLabel(b.arrives)}`
                         : `Until ${dayLabel(b.leaves)}`}
-                      , {b.via}
+                      , {viaLabel(b.via)}
                     </span>
                   </button>
                 </li>

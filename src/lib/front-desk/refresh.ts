@@ -14,19 +14,19 @@ export function refreshSays(
   r: Refreshed | null | undefined,
   made: string,
 ): { tone: "success" | "info" | "error"; text: string } {
-  const from = made ? ` Showing ZimmerStack as of ${clock(made)}.` : "";
-  if (!r) return { tone: "error", text: `ZimmerStack couldn't be reached. Try again.${from}` };
+  const from = made ? ` Showing the update of ${clock(made)}.` : "";
+  if (!r) return { tone: "error", text: `The PMS couldn't be reached. Try again.${from}` };
   const direct = r.live === "done" ? "Online bookings and cancellations are up to date. " : "";
   if (r.full === "started")
-    return { tone: "info", text: `${direct}Reading everything from ZimmerStack, about a minute.` };
+    return { tone: "info", text: `${direct}Reading everything from the PMS, about a minute.` };
   if (r.full === "recent")
     return { tone: "info", text: `${direct}A full reading has just been done or is on its way.` };
   if (r.live === "failed" || r.full === "failed")
     return {
       tone: "error",
-      text: `${direct}ZimmerStack couldn't be read in full. Try again.${from}`,
+      text: `${direct}The PMS couldn't be read in full. Try again.${from}`,
     };
   return direct
     ? { tone: "success", text: `${direct}Desk bookings come with the hourly update.` }
-    : { tone: "info", text: `Refresh isn't connected to ZimmerStack yet.${from}` };
+    : { tone: "info", text: `Refresh isn't connected to the PMS yet.${from}` };
 }

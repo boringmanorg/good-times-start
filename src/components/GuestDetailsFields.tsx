@@ -132,7 +132,7 @@ export function GuestDetailsFields({
         sameGuest(roomGuest, customer) ? (
           <p role="status" className="text-[11px] text-muted-foreground">
             <span className="font-semibold text-success">In-house guest</span> until {dayLabel(roomGuest.leaves)}.
-            {phoneDigits.length === 10 ? null : <span className="font-semibold text-warning"> ZimmerStack has no mobile. Enter it once, it stays for the whole stay.</span>}
+            {phoneDigits.length === 10 ? null : <span className="font-semibold text-warning"> No mobile on the booking. Enter it once, it stays for the whole stay.</span>}
           </p>
         ) : (
           <button type="button" className="text-left text-[11px] font-semibold text-primary underline-offset-2 hover:underline"

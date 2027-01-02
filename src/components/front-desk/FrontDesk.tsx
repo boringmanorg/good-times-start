@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ExternalLink, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Segmented } from "@/components/Segmented";
 import { Button } from "@/components/ui/button";
 import hostelLogo from "@/assets/hostel-logo.png?url";
 import { playBookingChime, unlockBookingAudio } from "@/lib/booking-alert-audio";
-import { addDays, dayLabel, rupees, typeName, type Board } from "@/lib/front-desk/board";
+import { addDays, dayLabel, rupees, typeName, type Board, viaLabel } from "@/lib/front-desk/board";
 import { FRESH_MINUTES, minutesOld } from "@/lib/front-desk/desk";
 import { categories, inCategory, type Category } from "@/lib/front-desk/house";
 import { bookings, deskChanges, isLive, withLive, type Live } from "@/lib/front-desk/live";
@@ -20,7 +20,6 @@ import { StayBoard } from "./StayBoard";
 import { StayPanel } from "./StayPanel";
 
 type View = "house" | "board" | "day" | "print";
-const PMS_BOARD = "https://pms.zimmerstack.com/app/booking/board";
 const clock = (iso: string, withDay: boolean) =>
   new Date(iso).toLocaleString("en-IN", {
     timeZone: "Asia/Kolkata",
@@ -104,24 +103,13 @@ export function FrontDesk({
               aria-hidden="true"
               className={cn("size-2 rounded-full", on ? "bg-success" : "bg-gold")}
             />
-            {on ? "Live. Full update " : "Updated from ZimmerStack "}
+            {on ? "Live. Full update " : "Updated "}
             {clock(full.made, notToday)}
           </p>
         </div>
         <Button variant="secondary" onClick={() => refresh()} disabled={busy} aria-label="Refresh">
           <RefreshCw className={busy ? "size-4 animate-spin" : "size-4"} />
           <span className="hidden sm:inline">{busy ? "Syncing…" : "Refresh"}</span>
-        </Button>
-        <Button variant="secondary" asChild>
-          <a
-            href={PMS_BOARD}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Open ZimmerStack"
-          >
-            <ExternalLink className="size-4" />
-            <span className="hidden sm:inline">ZimmerStack</span>
-          </a>
         </Button>
       </div>
       <Segmented<View>
@@ -145,7 +133,7 @@ export function FrontDesk({
           role="status"
           className="mb-3 rounded-xl border border-gold/60 bg-card px-4 py-2.5 text-sm"
         >
-          <strong className="text-warning">Just taken in ZimmerStack:</strong>{" "}
+          <strong className="text-warning">Just booked at the desk:</strong>{" "}
           {desk
             .map(
               (c) => `${c.count} in ${typeName(c.type)}, ${dayLabel(c.from)} to ${dayLabel(c.to)}`,
@@ -248,7 +236,7 @@ export function FrontDesk({
                   role="alert"
                   className="mb-3 rounded-xl border border-gold/60 bg-card px-4 py-2.5 text-sm"
                 >
-                  These lists are from {clock(full.made, notToday)}. Check ZimmerStack for anything
+                  These lists are from {clock(full.made, notToday)}. Check the PMS for anything
                   changed since before you hand them out.
                 </p>
               ) : null}
@@ -296,12 +284,15 @@ function useNewBookingNotice(live: Live, board: Board) {
       const stay = `${dayLabel(b.arrives)} to ${dayLabel(b.leaves)}${where ? `, ${where}` : ""}`;
       if (was === undefined && b.state !== "gone") {
         void playBookingChime();
-        toast.success(`New booking from ${b.via}: ${b.guest}`, {
+        toast.success(`New booking from ${viaLabel(b.via)}: ${b.guest}`, {
           description: stay,
           duration: 15_000,
         });
       } else if (was && was !== "gone" && b.state === "gone")
-        toast.warning(`Cancelled on ${b.via}: ${b.guest}`, { description: stay, duration: 15_000 });
+        toast.warning(`Cancelled on ${viaLabel(b.via)}: ${b.guest}`, {
+          description: stay,
+          duration: 15_000,
+        });
     }
   }, [live, board]);
 }

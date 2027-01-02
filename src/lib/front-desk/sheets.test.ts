@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+import { dayLists, parseBoard, type Board } from "./board";
+import { listTables, sheetHtml, type Cell } from "./sheets";
+
+const raw = {
+  house: {
+    hotel: "Test Hostel",
+    read_at: "2030-01-01T06:50+05:30",
+    types: [
+      { id: 1, name: "King Room", sold: "room", rooms: ["1", "2"] },
+      { id: 2, name: "Bed in 6 Bed Dormitory", sold: "bed", rooms: ["4A", "4B", "4C", "5A"] },
+    ],
+  },
+  stays: [
+    [1, "Asha Rao", ["4A"], "2029-12-31", "2030-01-01", "in", "Agoda", 0],
+    [2, "Bimal Sen", ["4C", "4B"], "2029-12-30", "2030-01-04", "in", "Reception", 0],
+    [3, "Chitra Devi", ["1"], "2030-01-01", "2030-01-02", "due", "Reception", 700],
+    [4, "Dev Nair", ["5A"], "2030-01-01", "2030-01-03", "due", "Goibibo", 0],
+    [5, "Esha Bora", ["2"], "2029-12-31", "2030-01-01", "in", "Website", 0],
+    [6, "Esha Bora", ["2"], "2030-01-01", "2030-01-02", "due", "Website", 0],
+    [7, "Farid Ali", ["5A"], "2029-12-28", "2030-01-02", "out", "Airbnb", 0],
+  ],
+};
+const board = parseBoard(raw, "2030-01-01") as Board;
+const say = (c: Cell | undefined) => (typeof c === "string" ? c : (c?.bold ?? c?.text ?? "☐"));
+
+describe("the printed sheets", () => {
+  it("keeps every table to the width of the paper", () => {
+    for (const kind of ["housekeeping", "arrivals"] as const)
+      for (const t of listTables(kind, board, "2030-01-01")) {
+        expect(t.widths.reduce((a, b) => a + b, 0)).toBe(523);
+        expect(t.widths).toHaveLength(t.head.length);
+        for (const r of t.rows)
+          expect(r.reduce((n, c) => n + (typeof c === "string" ? 1 : (c.span ?? 1)), 0)).toBe(
+            t.head.length,
+          );
+      }
+  });
+  it("lists the guests staying on below the check-outs, with room for the check out time", () => {
+    const [out, house] = listTables("housekeeping", board, "2030-01-01");
+    expect(out?.head).toContain("Check out time");
+    expect(out?.head).not.toContain("Cleaned");
+    expect(out?.rows.map((r) => r.map(say))).toEqual([
+      ["1", "Room 4", "Bed A", "Asha Rao", "", "☐"],
+    ]);
+    // Same bed under a new booking stays on; a guest who left early isn't in the house.
+    expect(house?.rows.map((r) => r.map(say))).toEqual([
+      ["Room 2", "Esha Bora", "Wed, 2 Jan", "Room 4, Beds B, C", "Bimal Sen", "Fri, 4 Jan"],
+    ]);
+  });
+  it("counts another day's in-house guests by the nights around it", () => {
+    expect(dayLists(board, "2030-01-02").inHouse.map((g) => g.guest)).toEqual([
+      "Bimal Sen",
+      "Dev Nair",
+    ]);
+  });
+  it("says where each arrival was booked, and Direct for the desk", () => {
+    const t = listTables("arrivals", board, "2030-01-01")[0];
+    const at = t?.head.indexOf("Source") ?? -1;
+    expect(t?.rows.slice(0, -1).map((r) => [say(r[0]), say(r[at])])).toEqual([
+      ["Chitra Devi", "Direct"],
+      ["Dev Nair", "Goibibo"],
+    ]);
+  });
+  it("is signed by XTSY POS only", () => {
+    for (const kind of ["housekeeping", "arrivals"] as const) {
+      const html = sheetHtml(kind, board, "2030-01-01", "");
+      expect(html).toContain("XTSY™ POS");
+      expect(html).not.toMatch(/zimmer|reception/i);
+    }
+  });
+});

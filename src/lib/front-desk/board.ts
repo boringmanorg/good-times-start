@@ -155,17 +155,30 @@ export interface Arrival {
   places: Place[];
   nights: number;
   leaves: string;
+  /** Where it was booked, as shown. */
+  via: string;
   balance: number;
   state: StayState;
 }
+/** One guest in one room who sleeps here on. */
+export interface InHouse {
+  place: Place;
+  guest: string;
+  leaves: string;
+}
 export interface DayLists {
   out: GoingOut[];
+  /** Guests in the house who are not going out that day. */
+  inHouse: InHouse[];
   changes: RoomChange[];
   arrivals: Arrival[];
   total: number;
   stayingOn: string[];
   owing: { guest: string; balance: number }[];
 }
+
+/** Where a booking came from, in the owner's words (2 Jan 2027): one taken at the desk is "Direct". It is stored as "Reception". */
+export const viaLabel = (via: string) => (!via || via === "Reception" ? "Direct" : via);
 
 const person = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 export const nightsBetween = (a: string, b: string) =>
@@ -177,6 +190,7 @@ interface Group {
   rooms: string[];
   arrives: string;
   leaves: string;
+  via: string;
   balance: number;
   state: StayState;
 }
@@ -193,6 +207,10 @@ function byBooking(stays: Stay[]): Group[] {
   return [...out.values()];
 }
 
+const byRoom = (a: { place: Place }, b: { place: Place }) =>
+  Number(a.place.room || 9999) - Number(b.place.room || 9999) ||
+  a.place.beds.replace("Beds", "Bed").localeCompare(b.place.beds.replace("Beds", "Bed"));
+
 /**
  * The day's two lists. Everyone booked to leave is going out, checked in or not. One booking, or one
  * guest name, leaving a bed and entering another the same day is a room change; the same bed again is
@@ -203,6 +221,7 @@ export function dayLists(board: Board, day: string): DayLists {
   const going = byBooking(board.stays.filter((s) => s.leaves === day));
   const moved: { guest: string; from: string[]; to: string[] }[] = [];
   const stayingOn: string[] = [];
+  const on: { guest: string; rooms: string[]; leaves: string }[] = [];
   coming = coming.filter((a) => {
     const d =
       going.find((g) => g.booking === a.booking) ??
@@ -211,6 +230,7 @@ export function dayLists(board: Board, day: string): DayLists {
     const same = a.rooms.filter((r) => d.rooms.includes(r) && !r.startsWith("?"));
     const to = a.rooms.filter((r) => !same.includes(r)),
       from = d.rooms.filter((r) => !same.includes(r));
+    if (same.length) on.push({ guest: a.guest, rooms: same, leaves: a.leaves });
     if (same.length)
       stayingOn.push(`${a.guest} (${places(board, same).map(placeText).join("; ")})`);
     if (to.length && from.length) {
@@ -223,13 +243,27 @@ export function dayLists(board: Board, day: string): DayLists {
     return to.length > 0;
   });
   const left = going.filter((g) => g.rooms.length);
+  // Today: whoever is checked in. Another day: whoever sleeps there the night before and the night after.
+  const now = day === board.day;
+  const taken = new Set(on.flatMap((g) => g.rooms));
+  const houseGroups = [
+    ...on,
+    ...byBooking(
+      board.stays
+        .filter((s) =>
+          now ? s.state === "in" && s.leaves !== day : s.arrives < day && s.leaves > day,
+        )
+        .map((s) => ({ ...s, rooms: s.rooms.filter((r) => !taken.has(r) && !r.startsWith("?")) })),
+    ),
+  ];
+  const inHouse = houseGroups
+    .flatMap((g) =>
+      places(board, g.rooms).map((place) => ({ place, guest: g.guest, leaves: g.leaves })),
+    )
+    .sort(byRoom);
   const out = left
     .flatMap((g) => places(board, g.rooms).map((place) => ({ place, guest: g.guest })))
-    .sort(
-      (a, b) =>
-        Number(a.place.room || 9999) - Number(b.place.room || 9999) ||
-        a.place.beds.replace("Beds", "Bed").localeCompare(b.place.beds.replace("Beds", "Bed")),
-    )
+    .sort(byRoom)
     .map((r, i) => ({ no: i + 1, ...r }));
   const arrivals = coming
     .sort((a, b) => order([...a.rooms].sort(order)[0] ?? "", [...b.rooms].sort(order)[0] ?? ""))
@@ -238,11 +272,13 @@ export function dayLists(board: Board, day: string): DayLists {
       places: places(board, a.rooms),
       nights: nightsBetween(a.arrives, a.leaves),
       leaves: a.leaves,
+      via: viaLabel(a.via),
       balance: a.balance,
       state: a.state,
     }));
   return {
     out,
+    inHouse,
     arrivals,
     stayingOn,
     changes: moved.map((m, i) => ({

@@ -13,6 +13,6 @@ describe("what Refresh says", () => {
     expect(refreshSays({ live: "done", full: "off" }, at).text).toMatch(/hourly/);
     expect(refreshSays({ live: "failed", full: "off" }, at).tone).toBe("error");
     expect(refreshSays({ live: "done", full: "failed" }, at).tone).toBe("error");
-    expect(refreshSays(null, "").text).toBe("ZimmerStack couldn't be reached. Try again.");
+    expect(refreshSays(null, "").text).toBe("The PMS couldn't be reached. Try again.");
   });
 });
