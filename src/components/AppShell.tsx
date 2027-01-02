@@ -861,7 +861,7 @@ function Frame({ children, tone, backgroundReady = true }: { children: ReactNode
         to={silent(to)}
         aria-current={active ? "page" : undefined}
         title={wide ? undefined : label}
-        className={`relative flex items-center rounded-[10px] font-medium transition-colors ${wide ? "gap-3 px-3 py-2.5 text-sm" : "flex-col gap-1 px-1 py-2 text-[10.5px]"} ${active ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground/65 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"}`}
+        className={`relative flex items-center rounded-[10px] font-medium transition-colors ${wide ? "gap-3 px-3 py-2.5 text-sm" : "flex-col gap-1 px-1 py-2 text-[12px]"} ${active ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground/65 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"}`}
       >
         {active ? (
           <span
@@ -879,7 +879,7 @@ function Frame({ children, tone, backgroundReady = true }: { children: ReactNode
   };
   const sideHeading = (text: string) =>
     wide ? (
-      <p className="px-3 pb-1 pt-1 text-[11px] font-semibold leading-snug text-sidebar-foreground/70">{text}</p>
+      <p className="px-3 pb-1 pt-1 text-[13px] font-semibold leading-snug text-sidebar-primary">{text}</p>
     ) : null;
 
   return (
@@ -887,12 +887,12 @@ function Frame({ children, tone, backgroundReady = true }: { children: ReactNode
       className={`flex min-h-screen bg-background text-foreground ${tone === "dark" ? "dark" : ""}`}
     >
       <aside
-        className={`sticky top-0 hidden h-screen shrink-0 flex-col bg-sidebar py-3 text-sidebar-foreground transition-[width] duration-200 lg:flex ${wide ? "w-60" : "w-[4.75rem]"}`}
+        className={`sticky top-0 hidden h-screen shrink-0 flex-col bg-sidebar py-3 text-sidebar-foreground transition-[width] duration-200 lg:flex ${wide ? "w-60" : "w-20"}`}
       >
         <div className={`flex items-center gap-2.5 px-3 ${wide ? "" : "flex-col"}`}>
-          <img src={logo} alt="XTSY POS" width={36} height={36} className="rounded-[10px]" />
+          <img src={logo} alt="XTSY POS" width={36} height={36} className="brightness-0 invert" />
           {wide ? (
-            <span className="font-brand flex-1 truncate text-[17px] text-sidebar-foreground">
+            <span className="font-brand flex-1 truncate text-[20px] text-sidebar-foreground">
               {appName.short}
             </span>
           ) : null}
@@ -914,11 +914,11 @@ function Frame({ children, tone, backgroundReady = true }: { children: ReactNode
           {nav.map(sideItem)}
         </nav>
         {hostelNav.length ? (
-          <nav className="mx-2 mt-2 flex flex-col gap-0.5 border-t border-sidebar-foreground/20 pt-2" aria-label={hostel}>
+          <nav className="mx-2 mt-2 flex flex-col gap-0.5 border-t border-sidebar-primary/40 pt-2" aria-label={hostel}>
             {wide ? (
               sideHeading(hostel)
             ) : (
-              <p className="text-center text-[10px] font-semibold text-sidebar-foreground/70" title={hostel}>
+              <p className="text-center text-[12px] font-semibold text-sidebar-primary" title={hostel}>
                 Hostel
               </p>
             )}
@@ -952,20 +952,20 @@ function Frame({ children, tone, backgroundReady = true }: { children: ReactNode
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="dark glass-dark sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-border/70 text-foreground px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] lg:px-6">
+        <header className="dark glass-dark sticky top-0 z-20 flex items-center justify-between gap-3 border-b-2 border-[#d8ae55] text-foreground px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] lg:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <img
               src={logo}
               alt=""
               width={28}
               height={28}
-              className="hidden rounded-[8px] min-[400px]:block lg:hidden"
+              className="hidden brightness-0 invert min-[400px]:block lg:hidden"
             />
             <div className="min-w-0">
-              <div className="font-brand truncate text-[16px] leading-tight text-foreground min-[400px]:text-[17px] sm:text-[19px]">
+              <div className="font-brand truncate text-[18px] leading-tight text-foreground min-[400px]:text-[19px] sm:text-[22px]">
                 {inHostel ? hostel : tm(restaurantName || "XTSY POS")}
               </div>
-              <div className="truncate text-[10.5px] font-semibold uppercase tracking-[0.08em] text-primary sm:tracking-[0.14em]">
+              <div className="truncate text-[12.5px] font-semibold leading-tight text-primary">
                 {inHostel ? "Front Desk" : APPS[app].name}
               </div>
             </div>
@@ -1086,7 +1086,7 @@ function Frame({ children, tone, backgroundReady = true }: { children: ReactNode
       </div>
 
       {inHostel ? null : <nav
-        className="dark glass-dark no-scrollbar fixed inset-x-0 bottom-0 z-30 flex overflow-x-auto border-t border-border/70 pb-[env(safe-area-inset-bottom)] text-foreground lg:hidden"
+        className="dark glass-dark no-scrollbar fixed inset-x-0 bottom-0 z-30 flex overflow-x-auto border-t-2 border-[#d8ae55] pb-[env(safe-area-inset-bottom)] text-foreground lg:hidden"
         aria-label="Main"
       >
         {nav.map(({ to, label, icon: Icon }) => {
@@ -1096,7 +1096,7 @@ function Frame({ children, tone, backgroundReady = true }: { children: ReactNode
               key={to}
               to={silent(to)}
               aria-current={active ? "page" : undefined}
-              className={`relative flex min-h-14 min-w-[3.1rem] flex-[1_0_auto] flex-col items-center justify-center gap-0.5 px-1 text-[10.5px] font-semibold tracking-tight ${active ? "text-primary" : "text-muted-foreground"}`}
+              className={`relative flex min-h-14 min-w-[3.1rem] flex-[1_0_auto] flex-col items-center justify-center gap-0.5 px-1 text-[11.5px] font-semibold ${active ? "text-primary" : "text-muted-foreground"}`}
             >
               {active ? (
                 <span

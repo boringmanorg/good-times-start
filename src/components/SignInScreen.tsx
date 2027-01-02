@@ -143,7 +143,7 @@ export function SignInScreen({ door }: { door: Door }) {
   return (
     <main className={"grid min-h-screen bg-background lg:grid-cols-[1fr_minmax(26rem,34rem)]"}>
       <aside className={"hidden flex-col justify-between p-10 lg:flex bg-sidebar text-sidebar-foreground"}>
-        <div className="flex items-center gap-3"><img src={logo} alt="" width={36} height={36} className="rounded-[10px]" /><span><span className="font-brand block text-2xl leading-none">{tm(brand)}</span><span className={"text-[11px] font-semibold tracking-[0.06em] text-primary"}>{tm(sub)}</span></span></div>
+        <div className="dark flex items-center gap-3"><img src={logo} alt="" width={36} height={36} className="brightness-0 invert" /><span><span className="font-brand block text-2xl leading-none">{tm(brand)}</span><span className={"text-[11px] font-semibold tracking-[0.06em] text-primary"}>{tm(sub)}</span></span></div>
         <div className="max-w-md">
           <p className="font-brand text-5xl leading-[1.02]">{app ? nameOf(app).name : info.pitch}</p>
           <p className="mt-4 opacity-75">{app ? nameOf(app).for : info.pitchBody}</p>

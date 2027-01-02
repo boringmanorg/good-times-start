@@ -1,20 +1,20 @@
 import { placeText, places, type Board, type Stay } from "./board";
 
-/** How a stay looks and reads on the Front Desk. Colours follow the board staff already know: amber in house, blue to come, grey gone. */
+/** How a stay looks and reads on the Front Desk. Colours follow the board staff already know: ink and gold in house, blue to come, sand gone. */
 export const STATE: Record<Stay["state"], { label: string; bar: string; dot: string }> = {
   in: {
     label: "Occupied",
-    bar: "border-2 border-[#b36b00] bg-[#f5a623] text-[#2e1d00] hover:bg-[#ffb43a]",
-    dot: "bg-[#f5a623]",
+    bar: "border border-[#14151f] bg-[#14151f] text-[#f3dda0] hover:bg-[#262939]",
+    dot: "bg-[#14151f]",
   },
   due: {
     label: "To arrive",
-    bar: "border-2 border-[#234aa8] bg-[#2f5fd0] text-white hover:bg-[#3a6ce0]",
-    dot: "bg-[#2f5fd0]",
+    bar: "border border-[#24507a] bg-[#24507a] text-white hover:bg-[#2f6496]",
+    dot: "bg-[#24507a]",
   },
   out: {
     label: "Checked out",
-    bar: "border border-border bg-secondary text-muted-foreground hover:bg-raised",
+    bar: "border border-border bg-secondary text-muted-foreground hover:bg-border",
     dot: "bg-muted-foreground",
   },
 };

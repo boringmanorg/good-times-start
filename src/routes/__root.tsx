@@ -11,10 +11,8 @@ import {
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import headingFont from "@fontsource/staatliches/files/staatliches-latin-400-normal.woff2?url";
-import bodyFont from "@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url";
-import decoHeadingFont from "@fontsource/federo/files/federo-latin-400-normal.woff2?url";
-import decoBodyFont from "@fontsource-variable/jost/files/jost-latin-wght-normal.woff2?url";
+import headingFont from "@fontsource/federo/files/federo-latin-400-normal.woff2?url";
+import bodyFont from "@fontsource-variable/jost/files/jost-latin-wght-normal.woff2?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { isPublicPath } from "@/lib/public-paths";
 import { homeLinkFor, zoneOf } from "@/lib/site-boundary";
@@ -115,9 +113,6 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: ({ matches }) => {
-    // The website has its own type; the POS keeps its own. Preload only the pair this page uses.
-    const path = matches[matches.length - 1]?.pathname ?? "/";
-    const website = isPublicPath(path) && zoneOf(path, "") === "website";
     return {
     scripts: [{ children: consentDefaults }],
     meta: [
@@ -132,8 +127,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
-      { rel: "preload", as: "font", type: "font/woff2", href: website ? decoHeadingFont : headingFont, crossOrigin: "anonymous" },
-      { rel: "preload", as: "font", type: "font/woff2", href: website ? decoBodyFont : bodyFont, crossOrigin: "anonymous" },
+      { rel: "preload", as: "font", type: "font/woff2", href: headingFont, crossOrigin: "anonymous" },
+      { rel: "preload", as: "font", type: "font/woff2", href: bodyFont, crossOrigin: "anonymous" },
       { rel: "stylesheet", href: appCss },
       { rel: "icon", type: "image/png", href: "/favicon.png" },
     ],

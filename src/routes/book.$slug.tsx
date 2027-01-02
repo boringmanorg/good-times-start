@@ -21,7 +21,6 @@ export const Route = createFileRoute("/book/$slug")({
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Staatliches&display=swap" },
     ],
     meta: [{ title: "Book a table — TAB Bistro by XTSY" }, { name: "description", content: "Book a table for up to 15 guests. We confirm and keep a table for you." }, { name: "robots", content: "noindex" }, { property: "og:title", content: "Book a table — TAB Bistro by XTSY" }, { property: "og:description", content: "Book a table for up to 15 guests." }, { property: "og:type", content: "website" }],
   }),

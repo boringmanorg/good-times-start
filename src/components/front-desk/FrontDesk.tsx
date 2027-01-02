@@ -7,19 +7,33 @@ import hostelLogo from "@/assets/hostel-logo.png?url";
 import { playBookingChime, unlockBookingAudio } from "@/lib/booking-alert-audio";
 import { addDays, dayLabel, rupees, typeName, type Board, viaLabel } from "@/lib/front-desk/board";
 import { FRESH_MINUTES, minutesOld } from "@/lib/front-desk/desk";
-import { categories, inCategory, type Category } from "@/lib/front-desk/house";
+import {
+  categories,
+  houseTotals,
+  inCategory,
+  roomCards,
+  type Category,
+  type Filter,
+} from "@/lib/front-desk/house";
 import { bookings, deskChanges, isLive, withLive, type Live } from "@/lib/front-desk/live";
 import type { LeftBill } from "@/lib/front-desk/room-moves";
 import type { SheetKind } from "@/lib/front-desk/sheets";
 import { cn } from "@/lib/utils";
 import { DayBar } from "./DayBar";
 import { DayGuests } from "./DayGuests";
-import { HouseView } from "./HouseView";
+import { BedFan, DeskBanner } from "./DeskBanner";
+import { HouseFigures, HouseView } from "./HouseView";
 import { SheetView } from "./SheetView";
 import { StayBoard } from "./StayBoard";
 import { StayPanel } from "./StayPanel";
 
 type View = "house" | "board" | "day" | "print";
+const VIEWS: { value: View; label: string }[] = [
+  { value: "house", label: "Rooms now" },
+  { value: "board", label: "Calendar" },
+  { value: "day", label: "Check-outs & check-ins" },
+  { value: "print", label: "Print" },
+];
 const clock = (iso: string, withDay: boolean) =>
   new Date(iso).toLocaleString("en-IN", {
     timeZone: "Asia/Kolkata",
@@ -74,6 +88,13 @@ export function FrontDesk({
   // A category can close while it is chosen.
   const chosen = choices.some((c) => c.value === category) ? category : "all";
   const part = useMemo(() => inCategory(board, chosen), [board, chosen]);
+  const [filter, setFilter] = useState<Filter>("all");
+  const cards = useMemo(() => roomCards(part, bills), [part, bills]);
+  const totals = useMemo(() => houseTotals(part, cards), [part, cards]);
+  const marks = useMemo(
+    () => cards.flatMap((c) => c.lines.flatMap((l) => l.codes.map(() => l.mark))),
+    [cards],
+  );
   const age = minutesOld(full.made);
   const on = isLive(live);
   const notToday =
@@ -89,12 +110,17 @@ export function FrontDesk({
     opened === null ? null : (bookings(board.stays.filter((s) => s.booking === opened))[0] ?? null);
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-semibold">Front Desk</h1>
+      <DeskBanner
+        title={new Date(`${today}T12:00:00Z`).toLocaleDateString("en-IN", {
+          timeZone: "UTC",
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+        })}
+        status={
           <p
             className={cn(
-              "flex items-center gap-2 text-sm",
+              "mt-1.5 flex items-center gap-2 text-sm",
               notToday ? "font-semibold text-gold" : "text-muted-foreground",
             )}
             role="status"
@@ -106,150 +132,173 @@ export function FrontDesk({
             {on ? "Live. Full update " : "Updated "}
             {clock(full.made, notToday)}
           </p>
-        </div>
-        <Button variant="secondary" onClick={() => refresh()} disabled={busy} aria-label="Refresh">
-          <RefreshCw className={busy ? "size-4 animate-spin" : "size-4"} />
-          <span className="hidden sm:inline">{busy ? "Syncing…" : "Refresh"}</span>
-        </Button>
+        }
+        action={
+          <Button onClick={() => refresh()} disabled={busy} aria-label="Refresh">
+            <RefreshCw className={busy ? "size-4 animate-spin" : "size-4"} />
+            <span className="hidden sm:inline">{busy ? "Syncing…" : "Refresh"}</span>
+          </Button>
+        }
+        art={
+          view === "house" ? <BedFan marks={marks} taken={totals.taken} size={totals.size} /> : null
+        }
+      >
+        {view === "house" ? (
+          <HouseFigures board={part} totals={totals} filter={filter} setFilter={setFilter} />
+        ) : null}
+      </DeskBanner>
+      <div
+        role="radiogroup"
+        aria-label="Front Desk"
+        className="no-scrollbar flex gap-1 overflow-x-auto border-b border-border bg-card px-2 lg:px-4"
+      >
+        {VIEWS.map((v) => (
+          <button
+            key={v.value}
+            type="button"
+            role="radio"
+            aria-checked={view === v.value}
+            onClick={() => {
+              setView(v.value);
+              // A list for paper starts from ZimmerStack as it is now.
+              if (v.value === "print" && !busy && age >= 2) refresh(true);
+            }}
+            className={cn(
+              "min-h-12 shrink-0 border-b-[3px] px-3 pt-[3px] text-base font-semibold",
+              view === v.value
+                ? "border-primary text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {v.label}
+          </button>
+        ))}
       </div>
-      <Segmented<View>
-        ariaLabel="Front Desk"
-        className="mb-3"
-        value={view}
-        onChange={(v) => {
-          setView(v);
-          // A list for paper starts from ZimmerStack as it is now.
-          if (v === "print" && !busy && age >= 2) refresh(true);
-        }}
-        options={[
-          { value: "house", label: "Rooms now" },
-          { value: "board", label: "Calendar" },
-          { value: "day", label: "Check-outs & check-ins" },
-          { value: "print", label: "Print" },
-        ]}
-      />
-      {desk.length ? (
-        <p
-          role="status"
-          className="mb-3 rounded-xl border border-gold/60 bg-card px-4 py-2.5 text-sm"
-        >
-          <strong className="text-warning">Just booked at the desk:</strong>{" "}
-          {desk
-            .map(
-              (c) => `${c.count} in ${typeName(c.type)}, ${dayLabel(c.from)} to ${dayLabel(c.to)}`,
-            )
-            .join("; ")}
-          . The name comes with the next full update.
-        </p>
-      ) : null}
-      {early && (past.opening || past.failed) ? (
-        <p role="status" className="mb-3 text-sm text-muted-foreground">
-          {past.failed
-            ? "The earlier days couldn't be opened. Check the internet and try again."
-            : "Opening the earlier days…"}
-        </p>
-      ) : null}
-      {(view === "house" || view === "board") && choices.length > 2 ? (
-        <div role="radiogroup" aria-label="Room category" className="mb-4 flex flex-wrap gap-2">
-          {choices.map((c) => (
-            <button
-              key={c.value}
-              type="button"
-              role="radio"
-              aria-checked={chosen === c.value}
-              onClick={() => setCategory(c.value)}
-              className={cn(
-                "min-h-10 rounded-full border-2 px-4 text-sm font-semibold",
-                chosen === c.value
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card hover:border-primary",
-              )}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
-      {view === "house" ? (
-        <>
-          {left.length ? (
-            <section className="mb-4 overflow-hidden rounded-xl border-2 border-gold bg-card">
-              <h2 className="bg-gold/15 px-4 py-2.5 text-base font-bold">
-                Checked out, food bill not paid: {rupees(left.reduce((n, b) => n + b.total, 0))}
-              </h2>
-              <ul className="divide-y divide-border">
-                {left.map((b) => (
-                  <li
-                    key={b.uid}
-                    className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-sm"
-                  >
-                    <span className="font-bold">{b.guest}</span>
-                    <span>{b.label}</span>
-                    {b.phone ? <span className="tabular-nums">{b.phone}</span> : null}
-                    <span className="ml-auto text-base font-bold tabular-nums">
-                      {rupees(b.total)}
-                    </span>
-                    {order && openLeft ? (
-                      <Button size="sm" onClick={() => openLeft(b)}>
-                        Open the bill
-                      </Button>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-          <HouseView board={part} bills={bills} open={setOpened} />
-          {log}
-        </>
-      ) : view === "board" ? (
-        <StayBoard board={part} from={day} setFrom={setDay} open={setOpened} />
-      ) : (
-        <>
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            {view === "print" ? (
-              <Segmented<SheetKind>
-                ariaLabel="List to print"
-                value={sheet}
-                onChange={setSheet}
-                options={[
-                  { value: "housekeeping", label: "Housekeeping" },
-                  { value: "arrivals", label: "Arrivals" },
-                ]}
-              />
-            ) : null}
-            <DayBar
-              board={board}
-              day={day}
-              setDay={setDay}
-              step={1}
-              last={board.nights.at(-1) ?? today}
-              unit="day"
-            />
+      <div className="p-4 lg:p-6">
+        {desk.length ? (
+          <p
+            role="status"
+            className="mb-3 rounded-xl border border-gold/60 bg-card px-4 py-2.5 text-sm"
+          >
+            <strong className="text-warning">Just booked at the desk:</strong>{" "}
+            {desk
+              .map(
+                (c) =>
+                  `${c.count} in ${typeName(c.type)}, ${dayLabel(c.from)} to ${dayLabel(c.to)}`,
+              )
+              .join("; ")}
+            . The name comes with the next full update.
+          </p>
+        ) : null}
+        {early && (past.opening || past.failed) ? (
+          <p role="status" className="mb-3 text-sm text-muted-foreground">
+            {past.failed
+              ? "The earlier days couldn't be opened. Check the internet and try again."
+              : "Opening the earlier days…"}
+          </p>
+        ) : null}
+        {(view === "house" || view === "board") && choices.length > 2 ? (
+          <div role="radiogroup" aria-label="Room category" className="mb-4 flex flex-wrap gap-2">
+            {choices.map((c) => (
+              <button
+                key={c.value}
+                type="button"
+                role="radio"
+                aria-checked={chosen === c.value}
+                onClick={() => setCategory(c.value)}
+                className={cn(
+                  "min-h-10 rounded border px-4 text-sm font-semibold",
+                  chosen === c.value
+                    ? "border-[#14151f] bg-[#14151f] text-[#f3dda0]"
+                    : "border-border bg-card hover:border-[#14151f]",
+                )}
+              >
+                {c.label}
+              </button>
+            ))}
           </div>
-          {view === "day" ? (
-            <DayGuests board={board} day={day} open={setOpened} />
-          ) : (
-            <>
-              {age > FRESH_MINUTES ? (
-                <p
-                  role="alert"
-                  className="mb-3 rounded-xl border border-gold/60 bg-card px-4 py-2.5 text-sm"
-                >
-                  These lists are from {clock(full.made, notToday)}. Check the PMS for anything
-                  changed since before you hand them out.
-                </p>
+        ) : null}
+        {view === "house" ? (
+          <>
+            {left.length ? (
+              <section className="mb-4 overflow-hidden rounded-xl border-2 border-gold bg-card">
+                <h2 className="bg-gold/15 px-4 py-2.5 text-base font-bold">
+                  Checked out, food bill not paid: {rupees(left.reduce((n, b) => n + b.total, 0))}
+                </h2>
+                <ul className="divide-y divide-border">
+                  {left.map((b) => (
+                    <li
+                      key={b.uid}
+                      className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-sm"
+                    >
+                      <span className="font-bold">{b.guest}</span>
+                      <span>{b.label}</span>
+                      {b.phone ? <span className="tabular-nums">{b.phone}</span> : null}
+                      <span className="ml-auto text-base font-bold tabular-nums">
+                        {rupees(b.total)}
+                      </span>
+                      {order && openLeft ? (
+                        <Button size="sm" onClick={() => openLeft(b)}>
+                          Open the bill
+                        </Button>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+            <HouseView cards={cards} filter={filter} setFilter={setFilter} open={setOpened} />
+            {log}
+          </>
+        ) : view === "board" ? (
+          <StayBoard board={part} from={day} setFrom={setDay} open={setOpened} />
+        ) : (
+          <>
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              {view === "print" ? (
+                <Segmented<SheetKind>
+                  ariaLabel="List to print"
+                  value={sheet}
+                  onChange={setSheet}
+                  options={[
+                    { value: "housekeeping", label: "Housekeeping" },
+                    { value: "arrivals", label: "Arrivals" },
+                  ]}
+                />
               ) : null}
-              <SheetView
-                kind={sheet}
+              <DayBar
                 board={board}
                 day={day}
-                logo={/xtsy/i.test(board.hotel) ? hostelLogo : ""}
+                setDay={setDay}
+                step={1}
+                last={board.nights.at(-1) ?? today}
+                unit="day"
               />
-            </>
-          )}
-        </>
-      )}
+            </div>
+            {view === "day" ? (
+              <DayGuests board={board} day={day} open={setOpened} />
+            ) : (
+              <>
+                {age > FRESH_MINUTES ? (
+                  <p
+                    role="alert"
+                    className="mb-3 rounded-xl border border-gold/60 bg-card px-4 py-2.5 text-sm"
+                  >
+                    These lists are from {clock(full.made, notToday)}. Check the PMS for anything
+                    changed since before you hand them out.
+                  </p>
+                ) : null}
+                <SheetView
+                  kind={sheet}
+                  board={board}
+                  day={day}
+                  logo={/xtsy/i.test(board.hotel) ? hostelLogo : ""}
+                />
+              </>
+            )}
+          </>
+        )}
+      </div>
       <StayPanel
         board={board}
         booking={booking}

@@ -20,8 +20,8 @@ import { DayBar } from "./DayBar";
 export const DAYS = 4;
 const LABEL = "w-[4.75rem] shrink-0 border-r border-border sm:w-44";
 const NOW = {
-  occupied: ["Occupied", "text-[#8a5200]"],
-  arriving: ["Arriving", "text-[#2b56bd]"],
+  occupied: ["Occupied", "text-foreground"],
+  arriving: ["Arriving", "text-[#24507a]"],
   free: ["Free", "text-success"],
   closed: ["Closed", "text-muted-foreground"],
 } as const;
@@ -49,7 +49,7 @@ export function StayBoard({
     <div
       key={d}
       aria-hidden="true"
-      className={cn("flex-1 border-r border-border/60", d === today && "bg-primary/[0.04]")}
+      className={cn("flex-1 border-r border-border/60", d === today && "bg-[#d8ae55]/15")}
     />
   ));
 
@@ -90,10 +90,10 @@ export function StayBoard({
                 onClick={() => open(b.stay.booking)}
                 aria-label={`${b.stay.guest}, ${label}, ${dayLabel(b.stay.arrives)} to ${dayLabel(b.stay.leaves)}, ${STATE[b.stay.state].label}${b.stay.balance > 0 ? ", balance due" : ""}`}
                 className={cn(
-                  "absolute inset-y-1.5 flex items-center gap-1.5 overflow-hidden whitespace-nowrap px-2 text-left text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-ring sm:px-3",
+                  "absolute inset-y-1.5 flex items-center gap-1.5 overflow-hidden whitespace-nowrap px-2 text-left text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring sm:px-3",
                   STATE[b.stay.state].bar,
-                  b.cutLeft ? "border-l-0" : "rounded-l-full",
-                  b.cutRight ? "border-r-0" : "rounded-r-full",
+                  b.cutLeft ? "border-l-0" : "rounded-l",
+                  b.cutRight ? "border-r-0" : "rounded-r",
                 )}
                 style={{
                   left: `calc(${pc(b.start)} + ${b.cutLeft ? 0 : 4}px)`,
@@ -161,7 +161,7 @@ export function StayBoard({
                 key={d}
                 className={cn(
                   "min-w-0 flex-1 border-r border-border/60 py-2 text-center leading-tight",
-                  d === today && "bg-primary text-primary-foreground",
+                  d === today && "bg-[#14151f] text-[#f3dda0]",
                 )}
               >
                 <div className="text-xs opacity-80">{d === today ? "Today" : wd}</div>
@@ -172,7 +172,7 @@ export function StayBoard({
         </div>
         {board.types.map((t) => (
           <Fragment key={t.id}>
-            <div className="flex h-8 items-center gap-2 border-b border-border bg-secondary px-3 text-xs font-bold text-primary">
+            <div className="flex h-8 items-center gap-2 border-b border-border bg-secondary px-3 text-sm font-semibold">
               <BedDouble className="size-4 shrink-0" />
               {typeName(t)}
               {now.size ? <TakenToday all={t.rooms} now={now} /> : null}
@@ -217,9 +217,9 @@ function TakenToday({ all, now }: { all: string[]; now: Map<string, keyof typeof
   return (
     <span
       className={cn(
-        "ml-auto rounded-full border-2 px-2 text-xs font-bold tabular-nums",
+        "ml-auto rounded border px-2 text-xs font-bold tabular-nums",
         taken
-          ? "border-[#b36b00] bg-[#f5a623] text-[#2e1d00]"
+          ? "border-[#14151f] bg-[#14151f] text-[#f3dda0]"
           : "border-border bg-card text-muted-foreground",
       )}
     >

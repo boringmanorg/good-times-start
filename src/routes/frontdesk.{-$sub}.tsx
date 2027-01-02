@@ -71,7 +71,7 @@ function FrontDeskPage() {
   };
   return (
     <AppShell>
-      <div className="mx-auto max-w-[100rem] p-4 lg:p-6">
+      <div>
         {!allowed || !rooms ? (
           <Empty
             title="Front Desk is for outlets with rooms"

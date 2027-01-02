@@ -60,8 +60,8 @@ export const Route = createFileRoute("/waiter/{-$sub}")({
 
 const STATUS_STYLE: Record<RestaurantTable["status"], string> = {
   free: "bg-card text-foreground ring-1 ring-border",
-  occupied: "bg-primary text-primary-foreground",
-  billed: "bg-foreground text-background",
+  occupied: "dark night text-foreground",
+  billed: "bg-[#fbe9cf] text-foreground ring-2 ring-gold",
   reserved: "border-2 border-dashed border-gold text-gold",
 };
 
@@ -116,10 +116,10 @@ function WaiterApp() {
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-background text-foreground">
-      <header className="flex items-center justify-between gap-3 border-b border-border px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] shadow-[inset_0_-1px_0_color-mix(in_srgb,var(--color-primary)_28%,transparent)]">
+      <header className="dark glass-dark flex items-center justify-between gap-3 border-b-2 border-[#d8ae55] px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] text-foreground">
         <div className="min-w-0">
-          <div className="font-brand truncate text-[17px] leading-tight sm:text-[19px]">{settings.name || "Waiter Pro"}</div>
-          <div className="truncate text-[10.5px] font-semibold uppercase tracking-[0.08em] text-primary sm:tracking-[0.14em]">{user ? `Waiter Pro · ${user.displayName}` : loading ? "" : "Waiter Pro"}</div>
+          <div className="font-brand truncate text-[19px] leading-tight sm:text-[22px]">{settings.name || "Waiter Pro"}</div>
+          <div className="truncate text-[12.5px] font-semibold leading-tight text-primary">{user ? `Waiter Pro, ${user.displayName}` : loading ? "" : "Waiter Pro"}</div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {user ? <Button size="sm" variant="outline" aria-label="Reservations" onClick={() => setShowBookings(true)}><Users /><span className="hidden sm:inline">Reservations</span></Button> : null}
@@ -138,13 +138,13 @@ function WaiterApp() {
           {tables.length === 0 ? <p className="p-2 text-sm text-muted-foreground">No tables yet. Set up the floor on the counter POS.</p> : null}
           {sections.map((sec) => (
             <section key={sec} className="mb-4">
-              <h2 className="mb-2 px-1 text-xs font-semibold text-muted-foreground">{sec}</h2>
+              <h2 className="mb-2 px-1 text-lg">{sec}</h2>
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-2">
                 {tables.filter((t) => t.section === sec).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true })).map((t) => (
                   <button key={t.id} onClick={() => setTableIdState(t.id)} aria-pressed={tableId === t.id}
                     aria-label={`${t.label}, ${t.status === "free" ? "Free" : t.status === "occupied" ? "Occupied" : t.status === "billed" ? "Bill ready" : "Reserved"}${t.status === "occupied" || t.status === "billed" ? `, ${formatINR(t.runningTotal, 0)} running total` : ""}`} className={`relative flex min-h-20 flex-col items-center justify-center rounded-xl px-1.5 py-2 transition-transform active:scale-95 ${STATUS_STYLE[t.status]} ${tableId === t.id ? "outline outline-2 outline-offset-2 outline-foreground" : ""}`}>
                     <span className={`${t.label.length > 6 ? "text-sm" : "text-lg"} max-w-full break-words text-center font-extrabold leading-tight`}>{t.label}</span>
-                    <span className="mt-0.5 text-[10px] font-bold uppercase tracking-wide">{t.status === "free" ? "Free" : t.status === "occupied" ? "Occupied" : t.status === "billed" ? "Bill ready" : "Reserved"}</span>
+                    <span className="mt-0.5 text-[13px] font-semibold">{t.status === "free" ? "Free" : t.status === "occupied" ? "Occupied" : t.status === "billed" ? "Bill ready" : "Reserved"}</span>
                     <span className="mt-1 text-[11px] font-semibold opacity-80">
                       {(t.status === "occupied" || t.status === "billed") && t.qrTotal && !t.runningTotal ? `QR ${formatINR(t.qrTotal, 0)} · ${minutes(t.since)}` : t.status === "occupied" || t.status === "billed" ? `${formatINR(t.runningTotal, 0)}${t.qrTotal ? ` + QR ${formatINR(t.qrTotal, 0)}` : ""} · ${minutes(t.since)}` : t.status === "reserved" ? "Reserved" : <><Users className="inline size-3" /> {t.seats}</>}
                     </span>

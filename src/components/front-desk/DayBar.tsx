@@ -39,7 +39,7 @@ export function DayBar({
         min={first}
         max={last}
         onChange={(e) => e.target.value && go(e.target.value)}
-        className="h-10 rounded-lg border border-input bg-card px-2.5 text-sm font-semibold text-foreground [color-scheme:dark]"
+        className="h-10 rounded-lg border border-input bg-card px-2.5 text-sm font-semibold text-foreground"
       />
       <Button
         variant="secondary"

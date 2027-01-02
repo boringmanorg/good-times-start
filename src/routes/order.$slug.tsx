@@ -44,7 +44,6 @@ export const Route = createFileRoute("/order/$slug")({
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Staatliches&display=swap" },
     ],
     meta: [
       { title: "Order — XTSY POS" },
@@ -146,7 +145,7 @@ function Frame({ store, plain, children }: { store?: Storefront; plain?: Storefr
       <div className="mx-auto min-h-screen max-w-3xl bg-background pb-28">
         {store && xtsy ? (
           // xtsy.one's ink announcement bar, above the hero.
-          <p className="bg-[#1f2230] px-4 py-2 text-center text-[12px] font-semibold text-[#f4efe8]">
+          <p className="bg-[#14151f] px-4 py-2 text-center text-[12px] font-semibold text-[#f7f1e3]">
             Order from your phone, no app needed{store.address ? <span className="hidden sm:inline"> · {store.address}</span> : null}
           </p>
         ) : null}
@@ -159,7 +158,7 @@ function Frame({ store, plain, children }: { store?: Storefront; plain?: Storefr
                 {brand.logo ? <img src={brand.logo} alt={`${store.name} logo`} width={64} height={64} className="size-16 shrink-0 rounded-2xl bg-white object-contain p-1 shadow-lg ring-2 ring-white/70" /> : null}
                 <div className="min-w-0">
                   {xtsy && brand.tagline ? <p className="xt-eyebrow text-[#e07a8b]">{brand.tagline}</p> : null}
-                  <h1 className={xtsy ? "mt-1 text-[3.1rem] leading-[0.92] text-[#f4efe8] sm:text-6xl" : "text-3xl font-extrabold leading-tight text-sidebar-foreground"}>{tm(store.name)}</h1>
+                  <h1 className={xtsy ? "mt-1 text-[3.1rem] leading-[0.92] text-[#f7f1e3] sm:text-6xl" : "text-3xl font-extrabold leading-tight text-sidebar-foreground"}>{tm(store.name)}</h1>
                   {!xtsy && brand.tagline ? <p className="mt-0.5 text-sm font-medium text-sidebar-foreground/90">{brand.tagline}</p> : null}
                 </div>
               </div>
@@ -179,8 +178,8 @@ function Frame({ store, plain, children }: { store?: Storefront; plain?: Storefr
           {ours ? <p className="xt-eyebrow mt-2 text-xs text-foreground">XTSY<sup>™</sup> · New Shillong</p> : null}
           {xtsy && (brand.links?.stays || brand.links?.voyage) ? (
             <p className="mt-3 flex flex-wrap justify-center gap-2">
-              {brand.links?.stays ? <a href={brand.links.stays} target="_blank" rel="noreferrer" className="rounded-full bg-[#1f2230] px-4 py-2 text-xs font-extrabold text-[#f4efe8]">Stay with XTSY™</a> : null}
-              {brand.links?.voyage ? <a href={brand.links.voyage} target="_blank" rel="noreferrer" className="rounded-full border border-[#1f2230] px-4 py-2 text-xs font-extrabold text-[#1f2230]">Voyage by XTSY™</a> : null}
+              {brand.links?.stays ? <a href={brand.links.stays} target="_blank" rel="noreferrer" className="rounded-full bg-[#14151f] px-4 py-2 text-xs font-extrabold text-[#f7f1e3]">Stay with XTSY™</a> : null}
+              {brand.links?.voyage ? <a href={brand.links.voyage} target="_blank" rel="noreferrer" className="rounded-full border border-[#14151f] px-4 py-2 text-xs font-extrabold text-[#14151f]">Voyage by XTSY™</a> : null}
             </p>
           ) : null}
           <p className="mt-1">Ordering by XTSY™ POS</p>

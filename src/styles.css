@@ -1,9 +1,9 @@
 @import "tailwindcss" source(none);
 @import "tw-animate-css";
-/* Brand type, self-hosted so counters keep it offline. */
+/* Brand type, self-hosted so counters keep it offline: Federo for names and headings, Jost for everything else. */
+/* Only QR cards, their printed sheets and bill pictures still use these two; they download only there. */
 @import "@fontsource-variable/manrope/wght.css";
 @import "@fontsource/staatliches/latin-400.css";
-/* The website's Art Deco type (.site-deco). Files download only where used, never on staff screens. */
 @import "@fontsource/federo/latin-400.css";
 @import "@fontsource-variable/jost/wght.css";
 @source "../src";
@@ -11,13 +11,13 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: calc(var(--radius) - 1px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
-  --radius-4xl: calc(var(--radius) + 16px);
+  --radius-xl: calc(var(--radius) + 1px);
+  --radius-2xl: calc(var(--radius) + 2px);
+  --radius-3xl: calc(var(--radius) + 2px);
+  --radius-4xl: calc(var(--radius) + 4px);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -51,7 +51,7 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-raised: var(--raised);
-  --font-sans: "Manrope Variable", Manrope, -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI Variable Text", "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --font-sans: "Jost Variable", Jost, "Century Gothic", -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI Variable Text", "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, system-ui, sans-serif;
 }
 
 /*
@@ -62,7 +62,7 @@
  */
 :root,
 .dark {
-  --radius: 0.75rem;
+  --radius: 4px;
   --background: #000000;
   --foreground: #ffffff;
   --card: #111113; /* raised surface */
@@ -96,7 +96,7 @@
   --sidebar-accent: #1d1d20;
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: #1f1f23;
-  --font-brand: Staatliches, Impact, "Arial Narrow", sans-serif;
+  --font-brand: Federo, "Jost Variable", Jost, "Century Gothic", sans-serif;
   color-scheme: dark;
 }
 
@@ -132,7 +132,7 @@
   }
 
   input, textarea {
-    border-radius: 10px;
+    border-radius: 4px;
   }
 
   input:focus-visible, textarea:focus-visible {
@@ -164,7 +164,7 @@
   background: var(--color-card);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  box-shadow: none;
 }
 
 /* Page changes: a quick cross-fade, never long enough to feel like waiting. */
@@ -182,11 +182,8 @@
 
 /* Frosted bars, as in iOS navigation and tab bars. */
 @utility glass-dark {
-  /* Ink top bar (xtsy.one night header). Solid first for Chrome 109 counters, which lack color-mix. */
-  background: #1f2230;
-  background: color-mix(in srgb, #1f2230 95%, transparent);
-  color: oklch(0.97 0 0);
-  backdrop-filter: saturate(180%) blur(20px);
+  background: #1c1e2a;
+  color: #f7f1e3;
 }
 
 @utility glass {
@@ -198,104 +195,129 @@
 @utility font-brand {
   font-family: var(--font-brand);
   font-weight: 400;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.01em;
 }
 
 /* Thermal printing is set up per device by PrintHost (src/components/PrintHost.tsx). */
 
-/* ---------------- Guest QR ordering: XTSY look (matches xtsy.one) ----------------
-   Applied to <html> only while a guest ordering page is open, so dialogs (rendered in portals)
-   share it. Staff screens are untouched. Palette and type taken from the live xtsy.one site. */
+/* ---------------- The XTSY POS look: Art Deco (owner, 2 Jan 2027) ----------------
+   On <html> for every page: staff apps, guest ordering, sign-in, console. The same black, gold, cream and
+   crimson as the website (.site-deco below). Crimson is for what you press, gold for the brand and what is
+   in use, amber for what waits on somebody. */
 .theme-xtsy {
-  /* base light palette (the staff theme is black) */
-  --destructive: #d70015;
-  --destructive-foreground: #ffffff;
-  --warning: #b25000;
-  --primary-tint: #f6e4e8;
-  --raised: #ffffff;
-  --sidebar-primary: #a12444;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #2b2f40;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #2b2f40;
-  --background: #faf7f2;      /* page */
-  --foreground: #1f2230;      /* ink */
+  --radius: 4px;
+  --background: #f7f1e3;      /* cream page */
+  --foreground: #14151f;      /* ink */
   --card: #ffffff;
-  --card-foreground: #1f2230;
+  --card-foreground: #14151f;
   --popover: #ffffff;
-  --popover-foreground: #1f2230;
-  --primary: #a12444;         /* crimson — pill CTAs (7.4:1 with white) */
+  --popover-foreground: #14151f;
+  --primary: #a12444;         /* crimson: 7.4:1 with white */
   --primary-foreground: #ffffff;
-  --primary-hover: #8a1d3a;
-  --primary-tint: #f6e4e8;
-  --secondary: #f4efe8;       /* cream */
-  --secondary-foreground: #1f2230;
-  --muted: #f4efe8;
-  --muted-foreground: #4f566a; /* slate */
-  --accent: #eaf0ea;          /* pine tint */
-  --accent-foreground: #2f4a3f;
-  --success: #2f4a3f;         /* pine */
-  --gold: #a65a00;            /* amber: "waiting" and "needs attention" (4.6:1 on cream) */
+  --primary-hover: #861b37;
+  --primary-tint: #f8e6ea;
+  --secondary: #efe7d4;
+  --secondary-foreground: #14151f;
+  --muted: #efe7d4;
+  --muted-foreground: #55524c;
+  --accent: #efe7d4;
+  --accent-foreground: #14151f;
+  --success: #1f5a43;
+  --destructive: #c4122a;
+  --destructive-foreground: #ffffff;
+  --gold: #94500a;            /* amber: waiting, money due (5:1 on cream) */
   --gold-foreground: #ffffff;
-  --border: #e4d9c8;          /* sand line: soft card edges */
-  --input: #958a78;           /* field outline: 3.2:1 on cream, 3.4:1 on white (WCAG 1.4.11) */
+  --warning: #94500a;
+  --brass: #d8ae55;           /* the metal: rules, frames, marks. Never text on a light page. */
+  --raised: #ffffff;
+  --border: #ddd3ba;
+  --input: #8f846f;
   --ring: #a12444;
-  --sidebar: #1f2230;         /* night header */
-  --sidebar-foreground: #f4efe8;
-  --radius: 1rem;
-  --font-sans: Manrope, "Helvetica Neue", Arial, system-ui, sans-serif;
+  --sidebar: #14151f;
+  --sidebar-foreground: #f7f1e3;
+  --sidebar-primary: #d8ae55;
+  --sidebar-primary-foreground: #14151f;
+  --sidebar-accent: #262939;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #262939;
+  --font-brand: Federo, "Jost Variable", Jost, "Century Gothic", sans-serif;
+  --font-sans: "Jost Variable", Jost, "Century Gothic", "Segoe UI", Arial, system-ui, sans-serif;
+  /* Jost is drawn small: one step up keeps it as easy to read at the counter as before. */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1.0625rem;
   color-scheme: light;
 }
-/* Night bars inside the light look (top bar, phone tab bar, any .dark island): ink, not black,
-   with cream text and a rose accent, as on xtsy.one. */
+/* Night parts inside the light look: top bar, phone tab bar, tables and rooms in use (.night). */
 .theme-xtsy .dark {
-  --background: #1f2230;
-  --foreground: #faf7f2;
-  --card: #2b2f40;
-  --card-foreground: #faf7f2;
-  --popover: #2b2f40;
-  --popover-foreground: #faf7f2;
-  --secondary: #2b2f40;
-  --secondary-foreground: #faf7f2;
-  --muted: #2b2f40;
-  --muted-foreground: #c9c3d0;
-  --raised: #3a3f52;
-  --border: #3a3f52;
-  --input: #3a3f52;
-  --primary: #e8b4c0;
-  --primary-foreground: #1f2230;
-  --primary-hover: #f0c8d1;
-  --primary-tint: #3a2a33;
-  --ring: #e8b4c0;
+  --background: #14151f;
+  --foreground: #f7f1e3;
+  --card: #20222f;
+  --card-foreground: #f7f1e3;
+  --popover: #20222f;
+  --popover-foreground: #f7f1e3;
+  --secondary: #262939;
+  --secondary-foreground: #f7f1e3;
+  --muted: #262939;
+  --muted-foreground: #cfc8b8;
+  --accent: #262939;
+  --accent-foreground: #f7f1e3;
+  --raised: #34384c;
+  --border: #3b3a3c;
+  --input: #6b6455;
+  --primary: #e3bd6a;
+  --primary-foreground: #14151f;
+  --primary-hover: #f3dda0;
+  --primary-tint: #2f2a20;
+  --ring: #e3bd6a;
   --gold: #f0b45a;
-  --gold-foreground: #1f2230;
+  --gold-foreground: #14151f;
   --warning: #f0b45a;
   --success: #7fcf9a;
+  --destructive: #ff8a8a;
+  --destructive-foreground: #14151f;
   color-scheme: dark;
 }
+/* In use: ink with a thin gold line set inside the edge, like an enamel plate. */
+.theme-xtsy .night {
+  background-color: #14151f;
+  border-color: #14151f;
+  color: #f7f1e3;
+  box-shadow: inset 0 0 0 1px #14151f, inset 0 0 0 2px #d8ae55;
+}
+.theme-xtsy .night .night-name { color: #f3dda0; }
 
 .theme-xtsy body { font-family: var(--font-sans); background: var(--background); }
 /* In the base layer, so a page's own size and leading classes (utilities) win. */
 @layer base {
-.theme-xtsy .font-display,
-:where(.theme-xtsy) h1, :where(.theme-xtsy) h2 {
-  font-family: Staatliches, Impact, "Arial Narrow", sans-serif;
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  line-height: 1;
+  .theme-xtsy .font-display,
+  :where(.theme-xtsy) h1, :where(.theme-xtsy) h2 {
+    font-family: var(--font-brand);
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.15;
+  }
+  :where(.theme-xtsy) h2 { font-size: 1.5rem; }
 }
-:where(.theme-xtsy) h2 { font-size: 1.75rem; }
-}
+/* Federo has one weight: a bold class on a heading would only smear it. */
+.theme-xtsy h1, .theme-xtsy h2, .theme-xtsy .font-brand { font-weight: 400; font-synthesis: none; }
+.theme-xtsy h1.text-2xl:not(.site-deco *) { font-size: 1.875rem; }
+.theme-xtsy h2.text-base:not(.site-deco *) { font-size: 1.3125rem; }
+.theme-xtsy h2.text-lg:not(.site-deco *) { font-size: 1.4375rem; }
+.theme-xtsy h2.text-sm:not(.site-deco *) { font-size: 1.1875rem; }
+/* Labels read as words, not as shouting. Boxes for codes (inputs) keep their capitals. */
+.theme-xtsy .uppercase:not(input, .site-deco *) { text-transform: none; letter-spacing: normal; }
 .theme-xtsy .xt-eyebrow {
-  font-family: Staatliches, Impact, sans-serif;
-  letter-spacing: 0.22em;
-  font-size: 0.8rem;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  font-size: 0.875rem;
 }
-/* xtsy.one buttons are heavy pills; tall tiles keep their rounded-square shape. */
-.theme-xtsy button[data-slot="button"]:not(.rounded-2xl):not(.rounded-xl),
-.theme-xtsy a[data-slot="button"] { border-radius: 9999px; font-weight: 800; }
-
+/* Buttons and choices are printed plates, not pills. Round stays round for dots, badges and faces. */
+.theme-xtsy [data-slot="button"] { font-weight: 600; }
+.theme-xtsy .site-deco [data-slot="button"], .site-deco[data-slot="button"] { font-weight: 800; }
+.theme-xtsy :is(button, a).rounded-full[class*="px-"],
+.theme-xtsy [class*="rounded-["]:is(.rounded-\[10px\], .rounded-\[8px\], .rounded-\[7px\]) { border-radius: 4px; }
 
 /*
  * Finger targets. A counter is worked by hand, often quickly and not always with dry fingers,
@@ -357,7 +379,7 @@
    heavier text and darker secondary text in the light look. */
 @supports not (color: color-mix(in lab, red, red)) {
   html.theme-xtsy body { font-weight: 500; }
-  html.theme-xtsy { --muted-foreground: #3f4557; }  /* the ink bars keep their own (.theme-xtsy .dark is more specific) */
+  html.theme-xtsy { --muted-foreground: #423f39; }  /* the ink bars keep their own (.theme-xtsy .dark is more specific) */
   html.theme-xtsy ::placeholder { color: #6b6f7d; }
 }
 
@@ -398,8 +420,7 @@
 @media (prefers-reduced-motion: reduce) { .xt-ticker { animation: none; } }
 
 /* ---------------- Website: Art Deco look (owner, 31 Dec 2026) ----------------
-   Only pages framed by SiteShell carry .site-deco. The POS, guest ordering and sign-in screens
-   keep the .theme-xtsy look. */
+   Only pages framed by SiteShell carry .site-deco: the website's own sizes on top of the shared look above. */
 .theme-xtsy.site-deco {
   --background: #f6f2e8;
   --foreground: #14151f;
@@ -408,8 +429,10 @@
   --secondary: #efe7d4;
   --muted: #efe7d4;
   --border: #d9cfb6;
-  --font-brand: Federo, "Jost Variable", Jost, "Century Gothic", sans-serif;
-  font-family: "Jost Variable", Jost, "Century Gothic", system-ui, sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  font-family: var(--font-sans);
   font-size: 1.0625rem;
 }
 .theme-xtsy.site-deco .dark { --font-brand: Federo, "Jost Variable", Jost, "Century Gothic", sans-serif; --background: #14151f; --foreground: #f7f1e3; --muted-foreground: #cfc8b8; --primary: #d8ae55; --primary-foreground: #14151f; }
@@ -417,8 +440,9 @@
 .site-deco .font-brand { letter-spacing: 0.01em; }
 @layer base {
   .theme-xtsy.site-deco h1, .theme-xtsy.site-deco h2 { font-family: var(--font-brand); font-weight: 400; letter-spacing: 0; line-height: 1.1; }
+  :where(.theme-xtsy.site-deco) h2 { font-size: 1.75rem; }
 }
-.theme-xtsy.site-deco .xt-eyebrow { font-family: "Jost Variable", Jost, sans-serif; font-weight: 600; font-size: 0.8rem; letter-spacing: 0.16em; }
+.theme-xtsy.site-deco .xt-eyebrow { text-transform: uppercase; font-family: "Jost Variable", Jost, sans-serif; font-weight: 600; font-size: 0.8rem; letter-spacing: 0.16em; }
 /* Square, printed corners everywhere on the website. */
 .site-deco .rounded-full, .site-deco .rounded-xl, .site-deco .rounded-2xl, .site-deco .rounded-3xl { border-radius: 2px; }
 .site-deco a:focus-visible, .site-deco button:focus-visible, .site-deco summary:focus-visible { outline: 3px solid #d8ae55; outline-offset: 2px; }

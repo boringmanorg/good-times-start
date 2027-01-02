@@ -20,13 +20,13 @@ export function DayGuests({
     const Icon = kind === "out" ? LogOut : LogIn;
     return (
       <section className="overflow-hidden rounded-xl border border-border bg-card">
-        <header className="flex items-center gap-2.5 border-b border-border bg-secondary px-4 py-3">
+        <header className="dark flex items-center gap-2.5 bg-background px-4 py-3 text-foreground">
           <Icon className="size-5 text-primary" />
           <h2 className="text-base font-bold">{kind === "out" ? "Check-outs" : "Check-ins"}</h2>
           <span className="text-sm text-muted-foreground">
             {kind === "out" ? `by ${CHECK_OUT_BY}` : `from ${CHECK_IN_FROM}`}
           </span>
-          <span className="ml-auto text-sm font-bold tabular-nums">{rows.length}</span>
+          <span className="ml-auto text-xl font-bold tabular-nums text-primary">{rows.length}</span>
         </header>
         {rows.length ? (
           <ul className="divide-y divide-border">
@@ -41,7 +41,7 @@ export function DayGuests({
                   <button
                     type="button"
                     onClick={() => open(b.booking)}
-                    className="grid w-full grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 px-4 py-3 text-left text-sm hover:bg-raised"
+                    className="grid w-full grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 px-4 py-3 text-left text-sm hover:bg-secondary/60"
                   >
                     <span
                       className={cn(

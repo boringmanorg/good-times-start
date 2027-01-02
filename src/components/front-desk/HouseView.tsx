@@ -1,9 +1,7 @@
-import { useMemo, useState } from "react";
 import { dayLabel, rupees, splitRoom, typeName, type Board } from "@/lib/front-desk/board";
 import { CHECK_IN_FROM, CHECK_OUT_BY } from "@/lib/front-desk/desk";
 import {
-  houseTotals,
-  roomCards,
+  type houseTotals,
   shows,
   type Filter,
   type Line,
@@ -12,17 +10,17 @@ import {
 } from "@/lib/front-desk/house";
 import { cn } from "@/lib/utils";
 
-/** One colour per state, the same on the bed units, the counts and the words. */
+/** One colour per state, the same on the bed units, the fan, the counts and the words. */
 const MARK: Record<Mark, { unit: string; text: string; word: string }> = {
-  in: { unit: "border-[#b36b00] bg-[#f5a623] text-[#2e1d00]", text: "", word: "Occupied" },
+  in: { unit: "border-[#14151f] bg-[#14151f] text-[#f3dda0]", text: "", word: "Occupied" },
   leaving: {
-    unit: "border-[#8f2f12] bg-[#c2441c] text-white",
-    text: "text-[#a93a16]",
+    unit: "border-[#a12444] bg-[#a12444] text-white",
+    text: "text-[#a12444]",
     word: "Leaving today",
   },
   coming: {
-    unit: "border-[#234aa8] bg-[#2f5fd0] text-white",
-    text: "text-[#2b56bd]",
+    unit: "border-[#24507a] bg-[#24507a] text-white",
+    text: "text-[#24507a]",
     word: "Arriving today",
   },
   free: { unit: "border-success bg-card text-success", text: "text-success", word: "Free" },
@@ -35,20 +33,18 @@ const MARK: Record<Mark, { unit: string; text: string; word: string }> = {
 const MARKS: Mark[] = ["in", "leaving", "coming", "free", "closed"];
 const money = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
-/** The hotel today: the figures, then every room and bed with who is in it. A figure tapped shows only its rooms. */
-export function HouseView({
+/** The day's figures on the ink board. One tapped shows only its rooms. */
+export function HouseFigures({
   board,
-  bills,
-  open,
+  totals: t,
+  filter,
+  setFilter,
 }: {
   board: Board;
-  /** Open restaurant bills by room or bed code. */
-  bills: ReadonlyMap<string, number>;
-  open: (booking: number) => void;
+  totals: ReturnType<typeof houseTotals>;
+  filter: Filter;
+  setFilter: (f: Filter) => void;
 }) {
-  const [filter, setFilter] = useState<Filter>("all");
-  const cards = useMemo(() => roomCards(board, bills), [board, bills]);
-  const t = useMemo(() => houseTotals(board, cards), [board, cards]);
   // One category shown: a single count, in its own unit.
   const sold = new Set(board.types.map((x) => x.sold));
   const kinds = sold.size > 1 ? null : sold.has("room") ? "private rooms" : "beds";
@@ -75,36 +71,70 @@ export function HouseView({
     ],
     ["bills", money(t.bills), "Restaurant bills open", "on rooms"],
   ];
+  return (
+    <div
+      role="group"
+      aria-label="The hotel today"
+      className="mt-5 grid grid-cols-2 border-l border-t border-[#d8ae55]/45 sm:grid-cols-3"
+    >
+      {figures.map(([key, value, label, note]) => (
+        <button
+          key={key}
+          type="button"
+          aria-pressed={filter === key}
+          onClick={() => setFilter(filter === key ? "all" : key)}
+          className={cn(
+            "border-b border-r border-[#d8ae55]/45 px-3.5 py-2.5 text-left",
+            filter === key ? "bg-[#d8ae55] text-[#14151f]" : "hover:bg-secondary",
+          )}
+        >
+          <span className="block text-sm font-medium">{label}</span>
+          <span
+            className={cn(
+              "block text-[1.625rem] font-semibold leading-tight tabular-nums",
+              filter === key ? "" : "text-[#f3dda0]",
+            )}
+          >
+            {value}
+          </span>
+          <span className={cn("block text-xs", filter === key ? "" : "text-muted-foreground")}>
+            {note}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const SHOWN: Record<Exclude<Filter, "all">, string> = {
+  in: "occupied",
+  out: "still to check out",
+  coming: "still to arrive",
+  free: "free tonight",
+  money: "with a balance due",
+  bills: "with a restaurant bill open",
+};
+
+/** Every room and bed with who is in it. */
+export function HouseView({
+  cards,
+  filter,
+  setFilter,
+  open,
+}: {
+  cards: RoomCard[];
+  filter: Filter;
+  setFilter: (f: Filter) => void;
+  open: (booking: number) => void;
+}) {
   const shown = cards
     .map((c) => ({ ...c, lines: c.lines.filter((l) => shows(l, filter)) }))
     .filter((c) => c.lines.length);
   return (
     <div>
-      <div
-        role="group"
-        aria-label="The hotel today"
-        className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6"
-      >
-        {figures.map(([key, value, label, note]) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={filter === key}
-            onClick={() => setFilter(filter === key ? "all" : key)}
-            className={cn(
-              "rounded-xl border bg-card px-4 py-3 text-left hover:border-primary",
-              filter === key ? "border-primary ring-1 ring-primary" : "border-border",
-            )}
-          >
-            <span className="block text-sm font-semibold">{label}</span>
-            <span className="block text-2xl font-bold tabular-nums leading-tight">{value}</span>
-            <span className="block text-xs text-muted-foreground">{note}</span>
-          </button>
-        ))}
-      </div>
       {filter !== "all" ? (
         <p role="status" className="mb-3 text-sm text-muted-foreground">
-          Showing: {figures.find((f) => f[0] === filter)?.[2].toLowerCase()}.{" "}
+          Showing rooms {SHOWN[filter]}.{" "}
           <button
             type="button"
             onClick={() => setFilter("all")}
@@ -117,7 +147,7 @@ export function HouseView({
       <ul aria-label="Colours" className="mb-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
         {MARKS.map((m) => (
           <li key={m} className="flex items-center gap-2">
-            <span aria-hidden="true" className={cn("size-4 rounded border-2", MARK[m].unit)} />
+            <span aria-hidden="true" className={cn("size-4 rounded-[3px] border", MARK[m].unit)} />
             {MARK[m].word}
           </li>
         ))}
@@ -126,37 +156,40 @@ export function HouseView({
         {shown.map((c) => (
           <article
             key={c.room}
-            className="mb-2.5 break-inside-avoid overflow-hidden rounded-xl border border-border bg-card"
+            className="mb-3 break-inside-avoid overflow-hidden rounded border border-border bg-card"
           >
-            <header className="flex items-center gap-2 border-b border-border bg-secondary px-3 py-2">
-              <div className="min-w-0 flex-1">
-                {/* The heading font draws 1 like I: room numbers stay in the text font. */}
-                <h2
-                  className="text-base font-bold leading-tight"
-                  style={{ fontFamily: "inherit", textTransform: "none", letterSpacing: 0 }}
-                >
-                  Room {c.room}
-                </h2>
-                <p className="text-xs text-muted-foreground">{typeName(c.type)}</p>
-              </div>
-              <Count card={c} />
-            </header>
-            <ul className="divide-y divide-border/70">
-              {c.lines.map((l) => (
-                <li key={l.codes[0]}>
-                  <Row
-                    line={l}
-                    open={open}
-                    units={Math.max(...c.lines.map((x) => x.codes.length))}
-                  />
-                </li>
-              ))}
-            </ul>
+            {c.size === 1 && c.lines.length === 1 ? (
+              // A private room is one card: the door plate beside its guest.
+              <Row line={c.lines[0]!} open={open} units={1} room={c} />
+            ) : (
+              <>
+                <header className="flex items-center gap-3 border-b border-border p-2.5">
+                  <Plate room={c.room} mark={c.taken ? "in" : "free"} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold leading-tight">
+                      {typeName(c.type)}
+                    </p>
+                    <Meter card={c} />
+                  </div>
+                </header>
+                <ul className="divide-y divide-border/70">
+                  {c.lines.map((l) => (
+                    <li key={l.codes[0]}>
+                      <Row
+                        line={l}
+                        open={open}
+                        units={Math.max(...c.lines.map((x) => x.codes.length))}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </article>
         ))}
       </div>
       {shown.length ? null : (
-        <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+        <p className="rounded border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
           No rooms here right now.
         </p>
       )}
@@ -171,7 +204,7 @@ function Unit({ code, mark }: { code: string; mark: Mark }) {
     <span
       title={`${bed ? `Bed ${bed}` : `Room ${room || code}`}: ${MARK[mark].word}`}
       className={cn(
-        "grid h-7 min-w-7 place-items-center rounded-md border-2 px-1 text-sm font-bold leading-none tabular-nums",
+        "grid h-7 min-w-7 place-items-center rounded-[3px] border px-1 text-sm font-bold leading-none tabular-nums",
         MARK[mark].unit,
       )}
     >
@@ -180,19 +213,41 @@ function Unit({ code, mark }: { code: string; mark: Mark }) {
   );
 }
 
-/** "5 of 6 occupied", filled the way the room is filled. A private room says how it stands. */
-function Count({ card: c }: { card: RoomCard }) {
-  const only = c.size === 1 ? c.lines[0]?.mark : undefined;
-  const look = only ?? (c.taken ? "in" : undefined);
+/** The number plate on the door: ink and gold while anybody is in. */
+function Plate({ room, mark }: { room: string; mark: Mark }) {
   return (
     <span
+      role="heading"
+      aria-level={2}
+      aria-label={`Room ${room}`}
       className={cn(
-        "ml-auto shrink-0 whitespace-nowrap rounded-full border-2 px-2.5 py-0.5 text-sm font-bold tabular-nums",
-        look ? MARK[look].unit : "border-border bg-card text-muted-foreground",
+        "grid h-12 min-w-12 shrink-0 place-items-center rounded border-2 px-2.5 text-2xl font-bold leading-none tabular-nums",
+        mark === "in" ? "night" : mark === "free" ? "border-border bg-background" : MARK[mark].unit,
       )}
     >
-      {only ? MARK[only].word : `${c.taken} of ${c.size} occupied`}
+      <span className="night-name">{room}</span>
     </span>
+  );
+}
+
+/** "5 of 6 occupied" over one short bar per bed. */
+function Meter({ card: c }: { card: RoomCard }) {
+  return (
+    <>
+      <p className="text-sm text-muted-foreground">
+        <strong className="text-foreground">
+          {c.taken} of {c.size}
+        </strong>{" "}
+        occupied
+      </p>
+      <span aria-hidden="true" className="mt-1 flex gap-[3px]">
+        {c.lines
+          .flatMap((l) => l.codes.map((code) => [code, l.mark] as const))
+          .map(([code, mark]) => (
+            <span key={code} className={cn("h-1.5 flex-1 border", MARK[mark].unit)} />
+          ))}
+      </span>
+    </>
   );
 }
 
@@ -200,30 +255,42 @@ function Row({
   line: l,
   open,
   units,
+  room,
 }: {
   line: Line;
   open: (booking: number) => void;
   /** The most beds on one line of this room, so its names stand in one column without waste. */
   units: number;
+  /** A private room, shown with its door plate and type instead of a bed unit. */
+  room?: RoomCard;
 }) {
   const s = l.stay;
   const look = MARK[l.mark];
   const body = (
     <>
-      <span
-        className={cn(
-          "flex shrink-0 flex-wrap gap-1",
-          units > 2 ? "w-[6.25rem]" : units > 1 ? "w-[3.75rem]" : "min-w-7",
-        )}
-      >
-        {l.codes.map((code) => (
-          <Unit key={code} code={code} mark={l.mark} />
-        ))}
-      </span>
-      <span className="min-w-0 flex-1">
+      {room ? (
+        <Plate room={room.room} mark={l.mark} />
+      ) : (
         <span
           className={cn(
-            "block text-sm font-semibold leading-snug [overflow-wrap:anywhere]",
+            "flex shrink-0 flex-wrap gap-1",
+            units > 2 ? "w-[6.25rem]" : units > 1 ? "w-[3.75rem]" : "min-w-7",
+          )}
+        >
+          {l.codes.map((code) => (
+            <Unit key={code} code={code} mark={l.mark} />
+          ))}
+        </span>
+      )}
+      <span className="min-w-0 flex-1">
+        {room ? (
+          <span className="block truncate text-xs font-medium text-muted-foreground">
+            {typeName(room.type)}
+          </span>
+        ) : null}
+        <span
+          className={cn(
+            "block text-base font-semibold leading-snug [overflow-wrap:anywhere]",
             !s && look.text,
           )}
         >
@@ -246,7 +313,7 @@ function Row({
                   : (l.note ?? "Ready")}
         </span>
         {l.next ? (
-          <span className="block truncate text-xs font-semibold text-[#2b56bd]">
+          <span className="block truncate text-xs font-semibold text-[#24507a]">
             Next today: {l.next}
           </span>
         ) : null}
@@ -268,7 +335,11 @@ function Row({
   );
   const box = "flex w-full items-start gap-2.5 px-3 py-2.5 text-left";
   return s ? (
-    <button type="button" onClick={() => open(s.booking)} className={cn(box, "hover:bg-raised")}>
+    <button
+      type="button"
+      onClick={() => open(s.booking)}
+      className={cn(box, "hover:bg-secondary/60")}
+    >
       {body}
     </button>
   ) : (

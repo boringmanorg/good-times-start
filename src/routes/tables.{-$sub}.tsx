@@ -51,8 +51,8 @@ export const Route = createFileRoute("/tables/{-$sub}")({
 
 const STATUS: Record<TableStatus, { label: string; cls: string }> = {
   free: { label: "Free", cls: "border-border bg-card" },
-  occupied: { label: "Occupied", cls: "border-primary bg-primary-tint" },
-  billed: { label: "Bill printed", cls: "border-gold bg-gold/15" },
+  occupied: { label: "Occupied", cls: "dark night" },
+  billed: { label: "Bill printed", cls: "border-gold bg-[#fbe9cf]" },
   reserved: { label: "Reserved", cls: "border-dashed border-gold bg-card" },
 };
 const DEFAULT_SECTIONS = ["Rooms", "Dine-in"];
@@ -286,7 +286,7 @@ function TablesPage() {
             </div>
             <div className="mt-3 grid auto-rows-fr grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
               {counterBills.filter((o) => o.source !== "qr").map((o) => (
-                <div key={o.uid ?? o.billNo} className="flex min-h-16 min-w-0 items-center gap-2"><Button variant="outline" className="grid h-full min-h-16 min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto] justify-start border-primary/40 bg-primary-tint py-2 text-left" asChild>
+                <div key={o.uid ?? o.billNo} className="flex min-h-16 min-w-0 items-center gap-2"><Button variant="outline" className="grid h-full min-h-16 min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto] justify-start border-[#d8ae55] bg-card py-2 text-left" asChild>
                   {/* A table or room bill opens through its table (same as tapping the table card), so the bill, guest details and KOTs all load together. */}
                   <Link to="/" search={o.tableId ? { table: o.tableId } : { bill: o.uid ?? "" }} title={hasBillNumber(o) ? `Running bill ${o.billNo}` : "Running bill"}>
                     <ShoppingBag className="shrink-0" /><span className="min-w-0 whitespace-normal"><span className="block font-bold">{o.tableId ? `${o.tableSection ?? tables.find((t) => t.id === o.tableId)?.section ?? ""} · ${o.tableLabel ?? tables.find((t) => t.id === o.tableId)?.label ?? o.tableId}` : o.customer?.name ?? COUNTER_TYPES.find((c) => c.v === o.orderType)?.l ?? "Counter"}</span><span className="block text-xs text-muted-foreground">{o.qrNo ?? o.guestCodes?.[0] ?? (shortBillNo(o) || `${o.lines.reduce((n, l) => n + l.qty, 0)} items`)}{o.tableId && o.customer?.name ? ` · ${o.customer.name}` : ""}</span></span>
@@ -334,14 +334,14 @@ function TablesPage() {
                 <button type="button" aria-label={`Table ${t.label}${t.status === "free" ? "" : `, ${STATUS[t.status].label}`}`}
                   onClick={() => (editing ? setForm(t) : canBill ? openBill(t) : setSelected(t))}
                   className={`relative flex h-full min-h-40 w-full flex-col items-center justify-center rounded-lg border-2 p-3 text-center transition-colors hover:border-primary ${STATUS[t.status].cls}`}>
-                  <span className="max-w-full break-words text-base font-extrabold leading-snug">{t.label}</span>
+                  <span className="night-name max-w-full break-words text-xl font-bold leading-snug">{t.label}</span>
                   <span className="flex items-center gap-1 text-xs text-muted-foreground"><Users className="size-3" />{t.seats}</span>
                   {guestOf(t) ? <span className="mt-1 max-w-full truncate text-sm font-semibold">{guestOf(t)}</span> : null}
                   {t.settledAt !== undefined ? <span className="mt-1 text-xs font-semibold leading-relaxed text-success">Settled · <span className="inline-block whitespace-nowrap">{new Date(t.settledAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span></span> : null}
                   {t.cancelledAt !== undefined ? <span className="mt-1 text-xs font-semibold leading-relaxed text-muted-foreground">Last order cancelled by restaurant</span> : null}
                   {t.closedWithoutPaymentAt !== undefined ? <span className="mt-1 text-xs font-semibold leading-relaxed text-muted-foreground">Last bill closed without payment</span> : null}
                   {(t.status === "occupied" || t.status === "billed") && (t.runningTotal > 0 || !t.qrTotal) ? (
-                    <span className="mt-1 text-xs font-bold">{formatINR(t.runningTotal, 0)}<span className="block font-normal text-muted-foreground">{t.awaitingBill ? "Bill not synced yet" : minutesSince(t.since)}</span></span>
+                    <span className="mt-1 text-base font-bold">{formatINR(t.runningTotal, 0)}<span className="block text-xs font-normal text-muted-foreground">{t.awaitingBill ? "Bill not synced yet" : minutesSince(t.since)}</span></span>
                   ) : t.status === "reserved" ? <span className="mt-1 text-xs font-semibold text-warning">Booked</span> : null}
                   {t.booking ? <><span className="mt-1 max-w-full break-words text-sm font-bold text-primary">{t.booking.guest_name}</span><span className="text-xs font-semibold text-success">Table allotted</span><span className="text-xs text-muted-foreground">{new Date(t.booking.arrival_at).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</span></> : null}
                   {t.qrTotal ? <span className="mt-0.5 rounded bg-primary/15 px-1.5 text-[10px] font-bold text-primary">QR {formatINR(t.qrTotal, 0)}</span> : null}
@@ -350,7 +350,7 @@ function TablesPage() {
                 </button>
                 {!editing ? (
                   <button type="button" aria-label={`More for table ${t.label}`} title="Move, merge, reserve or free"
-                    onClick={() => setSelected(t)} className="absolute right-1 top-1 grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground">
+                    onClick={() => setSelected(t)} className={`absolute right-1 top-1 grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground ${t.status === "occupied" ? "dark" : ""}`}>
                     <MoreHorizontal className="size-4" />
                   </button>
                 ) : null}
@@ -409,7 +409,7 @@ function TableGroup<T extends RestaurantTable & { runningTotal: number; booking?
   const total = busy.reduce((n, t) => n + t.runningTotal, 0);
   return (
     <label className={`relative flex h-full min-h-40 min-w-0 w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 p-3 text-center hover:border-primary focus-within:ring-2 focus-within:ring-ring ${STATUS[top.status].cls}`}>
-      <span className="max-w-full break-words text-base font-extrabold leading-snug">{first}–{last.slice(-1)}</span>
+      <span className="night-name max-w-full break-words text-xl font-bold leading-snug">{first}–{last.slice(-1)}</span>
       <span className="text-xs leading-relaxed text-muted-foreground">{busy.length}/{tables.length} busy{total ? <span className="inline-block whitespace-nowrap"> · {formatINR(total, 0)}</span> : null}</span>
       {tables.some((t) => t.booking) ? <span className="text-xs font-semibold text-primary">{tables.filter((t) => t.booking).length} booked</span> : null}
       {tables.some(guestOf) ? <span className="text-xs text-muted-foreground">{tables.filter(guestOf).length} of {tables.length} beds with guests</span> : null}
