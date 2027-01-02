@@ -1,5 +1,5 @@
 import { LogIn, LogOut } from "lucide-react";
-import { dayLabel, rupees, type Board, viaLabel } from "@/lib/front-desk/board";
+import { clockTime, dayLabel, rupees, type Board, viaLabel } from "@/lib/front-desk/board";
 import { CHECK_IN_FROM, CHECK_OUT_BY } from "@/lib/front-desk/desk";
 import { dayGuests, type Booking } from "@/lib/front-desk/live";
 import { roomText, STATE } from "@/lib/front-desk/look";
@@ -68,6 +68,12 @@ export function DayGuests({
                     <span className="flex items-center justify-end gap-1.5 text-xs text-muted-foreground">
                       <span className={cn("size-2 rounded-full", STATE[b.state].dot)} />
                       {STATE[b.state].label}
+                      {kind === "in" && b.state === "in" && b.inAt
+                        ? `, ${clockTime(b.inAt)}`
+                        : null}
+                      {kind === "out" && b.state === "out" && b.outAt
+                        ? `, ${clockTime(b.outAt)}`
+                        : null}
                     </span>
                     <span className="col-span-2 text-xs text-muted-foreground">
                       {kind === "out"

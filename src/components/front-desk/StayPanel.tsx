@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { dayLabel, rupees, type Board, viaLabel } from "@/lib/front-desk/board";
+import { clockTime, dayLabel, rupees, type Board, viaLabel } from "@/lib/front-desk/board";
 import type { Booking } from "@/lib/front-desk/live";
 import { roomText, STATE } from "@/lib/front-desk/look";
 import { cn } from "@/lib/utils";
@@ -46,8 +46,12 @@ export function StayPanel({
                             roomText(board, p.rooms),
                           ] as const,
                       )),
-                  ["Check-in", dayLabel(b.arrives)],
-                  ["Check-out", dayLabel(b.leaves)],
+                  ["Check-in", dayLabel(b.arrives) + (b.inAt ? `, ${clockTime(b.inAt)}` : "")],
+                  [
+                    "Check-out",
+                    dayLabel(b.leaves) +
+                      (b.state === "out" && b.outAt ? `, ${clockTime(b.outAt)}` : ""),
+                  ],
                   ["Nights", String(b.nights)],
                   ...(phone ? [["Mobile", phone] as const] : []),
                 ] as const

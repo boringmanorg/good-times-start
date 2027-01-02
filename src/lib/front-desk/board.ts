@@ -13,6 +13,9 @@ export interface Stay {
   state: StayState;
   via: string;
   balance: number;
+  /** When the PMS recorded the check-in and the check-out; missing until read. */
+  inAt?: string;
+  outAt?: string;
 }
 export interface RoomType {
   id: number;
@@ -75,6 +78,8 @@ export function parseBoard(raw: unknown, today: string): Board | null {
         state: s[5] === "in" || s[5] === "out" ? s[5] : "due",
         via: String(s[6] ?? ""),
         balance: Number(s[7]) || 0,
+        ...(s[8] ? { inAt: String(s[8]) } : {}),
+        ...(s[9] ? { outAt: String(s[9]) } : {}),
       },
     ];
   });
@@ -146,12 +151,16 @@ export interface GoingOut {
   no: number;
   place: Place;
   guest: string;
+  /** The time they checked out, or "". */
+  left: string;
 }
 export interface RoomChange {
   no: number;
   guest: string;
   from: Place[];
   to: Place[];
+  /** The time they checked in to the new room, or "". */
+  moved: string;
 }
 export interface Arrival {
   guest: string;
@@ -162,6 +171,8 @@ export interface Arrival {
   via: string;
   balance: number;
   state: StayState;
+  /** The time they checked in, "Partly" while some of the beds wait, or "". */
+  came: string;
 }
 /** One guest in one room who sleeps here on. */
 export interface InHouse {
@@ -180,6 +191,20 @@ export interface DayLists {
   owing: { guest: string; balance: number }[];
 }
 
+/** "11:53 AM" in India. */
+export const clockTime = (at: string) =>
+  new Date(at)
+    .toLocaleTimeString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    })
+    .toUpperCase();
+/** What a list says once it is done: the time, or "Yes" while only the fact is known. Empty before, to write in by hand. */
+const doneAt = (done: boolean, at: string | undefined) =>
+  done ? (at ? clockTime(at) : "Yes") : "";
+
 /** Where a booking came from, in the owner's words (2 Jan 2027): one taken at the desk is "Direct". It is stored as "Reception". */
 export const viaLabel = (via: string) => (!via || via === "Reception" ? "Direct" : via);
 
@@ -196,13 +221,24 @@ interface Group {
   via: string;
   balance: number;
   state: StayState;
+  /** Beds still to check in, beds not checked out yet. */
+  due: number;
+  staying: number;
+  inAt?: string;
+  outAt?: string;
 }
 function byBooking(stays: Stay[]): Group[] {
   const out = new Map<number, Group>();
   for (const s of stays) {
     const g = out.get(s.booking);
-    if (!g) out.set(s.booking, { ...s, rooms: [...s.rooms] });
+    const due = Number(s.state === "due"),
+      staying = Number(s.state !== "out");
+    if (!g) out.set(s.booking, { ...s, rooms: [...s.rooms], due, staying });
     else {
+      g.due += due;
+      g.staying += staying;
+      if (s.inAt && (!g.inAt || s.inAt < g.inAt)) g.inAt = s.inAt;
+      if (s.outAt && (!g.outAt || s.outAt > g.outAt)) g.outAt = s.outAt;
       g.rooms.push(...s.rooms);
       if (s.leaves > g.leaves) g.leaves = s.leaves;
     }
@@ -222,7 +258,7 @@ const byRoom = (a: { place: Place }, b: { place: Place }) =>
 export function dayLists(board: Board, day: string): DayLists {
   let coming = byBooking(board.stays.filter((s) => s.arrives === day));
   const going = byBooking(board.stays.filter((s) => s.leaves === day));
-  const moved: { guest: string; from: string[]; to: string[] }[] = [];
+  const moved: { guest: string; from: string[]; to: string[]; at: string }[] = [];
   const stayingOn: string[] = [];
   const on: { guest: string; rooms: string[]; leaves: string }[] = [];
   coming = coming.filter((a) => {
@@ -237,7 +273,7 @@ export function dayLists(board: Board, day: string): DayLists {
     if (same.length)
       stayingOn.push(`${a.guest} (${places(board, same).map(placeText).join("; ")})`);
     if (to.length && from.length) {
-      moved.push({ guest: a.guest, from, to });
+      moved.push({ guest: a.guest, from, to, at: doneAt(!a.due, a.inAt) });
       d.rooms = [];
       return false;
     }
@@ -265,7 +301,13 @@ export function dayLists(board: Board, day: string): DayLists {
     )
     .sort(byRoom);
   const out = left
-    .flatMap((g) => places(board, g.rooms).map((place) => ({ place, guest: g.guest })))
+    .flatMap((g) =>
+      places(board, g.rooms).map((place) => ({
+        place,
+        guest: g.guest,
+        left: doneAt(!g.staying, g.outAt),
+      })),
+    )
     .sort(byRoom)
     .map((r, i) => ({ no: i + 1, ...r }));
   const arrivals = coming
@@ -278,6 +320,7 @@ export function dayLists(board: Board, day: string): DayLists {
       via: viaLabel(a.via),
       balance: a.balance,
       state: a.state,
+      came: a.due && a.inAt ? "Partly" : doneAt(!a.due, a.inAt),
     }));
   return {
     out,
@@ -289,6 +332,7 @@ export function dayLists(board: Board, day: string): DayLists {
       guest: m.guest,
       from: places(board, m.from),
       to: places(board, m.to),
+      moved: m.at,
     })),
     total: arrivals.reduce((n, a) => n + a.balance, 0),
     owing: left.filter((g) => g.balance > 0).map((g) => ({ guest: g.guest, balance: g.balance })),

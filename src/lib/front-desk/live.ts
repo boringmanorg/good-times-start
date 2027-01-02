@@ -221,6 +221,8 @@ export interface Booking {
   nights: number;
   balance: number;
   state: StayState;
+  inAt?: string;
+  outAt?: string;
 }
 export function bookings(stays: Stay[]): Booking[] {
   const by = new Map<number, Stay[]>();
@@ -234,7 +236,14 @@ export function bookings(stays: Stay[]): Booking[] {
       if (same) same.rooms.push(...s.rooms);
       else parts.push({ rooms: [...s.rooms], arrives: s.arrives, leaves: s.leaves });
     }
+    const came = all.flatMap((s) => (s.state !== "due" && s.inAt ? [s.inAt] : [])).sort()[0];
+    const left = all
+      .flatMap((s) => (s.state === "out" && s.outAt ? [s.outAt] : []))
+      .sort()
+      .at(-1);
     return {
+      ...(came ? { inAt: came } : {}),
+      ...(left ? { outAt: left } : {}),
       booking: first.booking,
       guest: first.guest,
       via: first.via,

@@ -47,14 +47,15 @@ export function listTables(kind: SheetKind, board: Board, day: string): SheetTab
       { text: String(a.nights), center: true },
       dayLabel(a.leaves),
       a.via,
+      a.came ? { bold: a.came } : "", // empty to write in by hand
       a.balance ? { bold: rupees(a.balance) } : "Nil",
     ]);
-    if (rows.length) rows.push([{ bold: "Total", span: 5 }, { bold: rupees(l.total) }]);
+    if (rows.length) rows.push([{ bold: "Total", span: 6 }, { bold: rupees(l.total) }]);
     return [
       {
         heading: `Checking in${today}`,
-        head: ["Guest", "Room and bed", "Nights", "Check-out", "Source", "Balance"],
-        widths: [126, 136, 44, 70, 84, 63],
+        head: ["Guest", "Room and bed", "Nights", "Check-out", "Source", "Checked in", "Balance"],
+        widths: [104, 108, 42, 66, 74, 70, 59],
         rows,
         shade: rows.map((_, i) => i % 2 === 1 && i < rows.length - 1),
         none: `No check-ins${today}.`,
@@ -75,7 +76,7 @@ export function listTables(kind: SheetKind, board: Board, day: string): SheetTab
       { bold: again ? "" : r.place.name },
       r.place.beds,
       { bold: r.guest },
-      "", // written by hand
+      r.left ? { bold: r.left } : "", // empty to write in by hand
       TICK,
     ];
   });
@@ -115,7 +116,7 @@ export function listTables(kind: SheetKind, board: Board, day: string): SheetTab
               { bold: c.guest },
               lines(c.from),
               lines(c.to),
-              "",
+              c.moved ? { bold: c.moved } : "",
               TICK,
             ]),
             shade: l.changes.map(() => false),

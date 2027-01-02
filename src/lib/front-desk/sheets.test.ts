@@ -69,4 +69,65 @@ describe("the printed sheets", () => {
       expect(html).not.toMatch(/zimmer|reception/i);
     }
   });
+  it("gives the real check-in and check-out times once the PMS has them, and leaves the rest to write in", () => {
+    const b = parseBoard(
+      {
+        ...raw,
+        stays: [
+          [
+            1,
+            "Asha Rao",
+            ["4A"],
+            "2029-12-31",
+            "2030-01-01",
+            "out",
+            "Agoda",
+            0,
+            null,
+            "2030-01-01T04:20:00+00:00",
+          ],
+          [
+            2,
+            "Bimal Sen",
+            ["4B"],
+            "2029-12-31",
+            "2030-01-01",
+            "in",
+            "Agoda",
+            0,
+            "2029-12-31T08:00:00+00:00",
+            null,
+          ],
+          [
+            3,
+            "Chitra Devi",
+            ["1"],
+            "2030-01-01",
+            "2030-01-02",
+            "in",
+            "Website",
+            0,
+            "2030-01-01T06:23:31+00:00",
+            null,
+          ],
+          [4, "Dev Nair", ["5A"], "2030-01-01", "2030-01-03", "due", "Goibibo", 300, null, null],
+          [5, "Esha Bora", ["2"], "2030-01-01", "2030-01-02", "in", "Reception", 0, null, null],
+        ],
+      },
+      "2030-01-01",
+    ) as Board;
+    const col = (kind: "housekeeping" | "arrivals", name: string) => {
+      const t = listTables(kind, b, "2030-01-01")[0]!;
+      return t.rows.map((r) => [say(r[t.head.indexOf("Guest")]), say(r[t.head.indexOf(name)])]);
+    };
+    expect(col("arrivals", "Checked in").slice(0, -1)).toEqual([
+      ["Chitra Devi", "11:53 AM"],
+      ["Esha Bora", "Yes"],
+      ["Dev Nair", ""],
+    ]);
+    expect(col("housekeeping", "Check out time")).toEqual([
+      ["Asha Rao", "9:50 AM"],
+      ["Bimal Sen", ""],
+    ]);
+  });
 });

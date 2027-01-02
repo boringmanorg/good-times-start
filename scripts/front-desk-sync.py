@@ -3,9 +3,11 @@
 
 usage: front-desk-sync.py <folder> <restaurant id> <stored>
 <folder>: JSON answers of get_front_desk_day (today is a must, any other days), list_rooms, and
-find_bookings with status "upcoming". <stored>: the saved answer of
+find_bookings with status "upcoming", and get_booking for the bookings it asks for (check-in and
+check-out times), or one file x.times with a line booking|arrives|room|checkedInAt|checkedOutAt per room. <stored>: the saved answer of
   select public.front_desk_read('<restaurant id>', current_date - 1, current_date + 400)
 or "-" for a first load. Exit 3 names more days to read: read them into the folder and run again.
+"read these bookings too" on stderr asks for times: the SQL is good without them, better with them.
 Guest data never goes into this repository: keep the folder outside it.
 """
 import datetime as dt, glob, hashlib, json, os, re, sys
@@ -14,9 +16,16 @@ folder, restaurant, stored = sys.argv[1:4]
 assert re.fullmatch(r"[0-9a-f-]{36}", restaurant), "restaurant id"
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 today = str(dt.datetime.now(IST).date())
-days, rooms, coming, read_at = {}, None, None, []
+days, rooms, coming, read_at, one = {}, None, None, [], {}
 for f in sorted(glob.glob(os.path.join(folder, "*"))):
     if os.path.isdir(f): continue
+    if f.endswith(".times"):  # booking|arrives|room|checkedInAt|checkedOutAt, as get_booking says them
+        for line in filter(None, map(str.strip, open(f))):
+            b, a, r, i, o = (x.strip() for x in line.split("|"))
+            at = r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+05:30)?"
+            assert b.isdigit() and re.fullmatch(at, i) and re.fullmatch(at, o) and (not i or abs((dt.date.fromisoformat(i[:10]) - dt.date.fromisoformat(a)).days) <= 1), "not a time: " + line
+            one.setdefault(int(b), []).append({"room": r, "arrives": a, "checkedInAt": i or None, "checkedOutAt": o or None})
+        continue
     try: d = json.load(open(f))
     except ValueError: continue
     if not isinstance(d, dict): continue
@@ -25,6 +34,7 @@ for f in sorted(glob.glob(os.path.join(folder, "*"))):
         if d["date"] == today: read_at.append(os.path.getmtime(f))
     elif "everyRoomByState" in d: rooms = d
     elif "bookings" in d and "count" in d: coming = d
+    elif "bookingId" in d and isinstance(d.get("rooms"), list): one[d["bookingId"]] = d["rooms"]
 assert rooms and coming, "list_rooms or the upcoming bookings are missing"
 assert days.get(today, {}).get("isToday"), "today's front desk is missing"
 
@@ -50,7 +60,7 @@ for day, d in days.items():
             # today's answer is the newest word on anybody it names
             if key not in have or day == today: have[key] = v
 
-old, house = {}, {}
+old, house, had = {}, {}, {}
 if stored != "-":
     t = json.load(open(stored))
     t = t.get("result", t) if isinstance(t, dict) else t
@@ -58,8 +68,10 @@ if stored != "-":
     t = t[0]["front_desk_read"] if isinstance(t, list) else t
     t = json.loads(t) if isinstance(t, str) else t
     house = t["house"] or {}
-    for b, g, rs, a, l, s, v, bal in t["stays"]:
-        for r in rs: old[(b, a, r)] = (g, l, s, v, float(bal))
+    for b, g, rs, a, l, s, v, bal, *at in t["stays"]:
+        for r in rs:
+            old[(b, a, r)] = (g, l, s, v, float(bal))
+            had[(b, a, r)] = tuple(at) if len(at) == 2 else (None, None)
 
 # A day's answer names every stay that touches it, so a stored one it leaves out is gone.
 drop = []
@@ -95,6 +107,19 @@ for (b, a, r), v in have.items():
     if o and (o[0], o[1], o[2], o[3], float(o[4])) == (v[0], v[1], v[2], v[3], float(v[4])): continue
     groups.setdefault((b, v[0], a, v[1], v[2], v[3], v[4]), []).append(r)
 put = [[k[0], k[1], sorted(rs), *k[2:]] for k, rs in sorted(groups.items(), key=lambda g: (g[0][2], g[0][0]))]
+# The day's check-ins and check-outs whose time isn't known yet.
+times, want = [], set()
+for (b, a, r), v in have.items():
+    if [b, a, r] in drop or r.startswith("?"): continue
+    was = old.get((b, a, r))
+    i, o = had.get((b, a, r), (None, None))
+    if v[2] == "due" or (was and was[2] == "due"): i = None
+    if v[2] != "out" or (was and was[2] != "out"): o = None
+    if not ((a == today and v[2] != "due" and not i) or (v[1] == today and v[2] == "out" and not o)): continue
+    if b not in one: want.add(b); continue
+    for x in one[b]:
+        if x.get("room") == r and x.get("arrives") == a and (x.get("checkedInAt") or x.get("checkedOutAt")):
+            times.append([b, a, r, x.get("checkedInAt"), x.get("checkedOutAt")])
 types = [{"id": t["roomTypeId"], "name": t["roomType"], "sold": t["soldAs"], "rooms": [r[1] for r in t["rows"]]} for t in rooms["roomTypes"]]
 closed, states = {}, {}
 for t in rooms["roomTypes"]:
@@ -103,8 +128,9 @@ for t in rooms["roomTypes"]:
         if m and m.group(1) > today: closed[r[1]] = m.group(1)
         if r[2] not in ("vacant and ready", "occupied"): states[r[1]] = r[2]
 body = {"v": 3, "read": dt.datetime.fromtimestamp(min(read_at), IST).isoformat(timespec="seconds"), "hotel": rooms["hotel"],
-        "types": types, "closed": closed, "states": states, "put": put, "drop": drop}
+        "types": types, "closed": closed, "states": states, "put": put, "drop": drop, "times": sorted(times)}
 text = json.dumps(body, ensure_ascii=False, separators=(",", ":"))
 assert "$fd$" not in text
 print("select public.front_desk_put('%s', $fd$%s$fd$, '%s');" % (restaurant, text, hashlib.md5(text.encode()).hexdigest()))
 print("check: %d changed, %d gone" % (len(put), len(drop)), file=sys.stderr)
+if want: print("read these bookings too (get_booking), save their times, then run again:", " ".join(map(str, sorted(want)[:40])), file=sys.stderr)
