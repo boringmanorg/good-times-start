@@ -187,7 +187,7 @@ function OrderPad({ tableId, onBack, onMoved }: { tableId: string; onBack: () =>
   const book: MenuBook = hasCombos ? bookPick : "menu";
   const now = useMinute();
   const categories = useMemo(() => openFirst(orderCategories(menu.filter((m) => guestVisible(m) && inBook(m, book)).map((m) => m.category), settings.categoryOrder), settings, now), [menu, settings, book, now]);
-  const activeCat = cat || categories[0] || "";
+  const activeCat = categories.includes(cat) ? cat : categories[0] || "";
   const term = q.trim().toLowerCase();
   // Dishes unticked from "Show on menu and QR" are for Billdesk and admin only (owner, 29 Dec 2026).
   const items = menu.filter((m) => guestVisible(m) && (term ? m.name.toLowerCase().includes(term) : inBook(m, book) && m.category === activeCat));
@@ -275,7 +275,7 @@ function OrderPad({ tableId, onBack, onMoved }: { tableId: string; onBack: () =>
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a dish" className="w-full rounded-xl border border-input bg-card py-3 pl-9 pr-3 text-base" />
           </div>
           <TandoorNotice menu={menu} canOpen={false} />
-          {hasCombos ? <Segmented ariaLabel="Menu or combos" value={book} onChange={(v) => { setBook(v); setQ(""); }} options={[{ value: "menu", label: "Menu" }, { value: "combos", label: "Combos" }]} /> : null}
+          {hasCombos ? <Segmented ariaLabel="Menu or combos" value={book} onChange={(v) => { setBook(v); setQ(""); setCat(""); }} options={[{ value: "menu", label: "Menu" }, { value: "combos", label: "Combos" }]} /> : null}
           {!term ? (
             <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
               {categories.map((c) => (
