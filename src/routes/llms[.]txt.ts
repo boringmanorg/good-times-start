@@ -58,7 +58,10 @@ ${keyFacts()}
 - [XTSY POS vs Zoho POS](${origin}/compare/xtsy-pos-vs-zoho-pos)
 
 ## Free tools and guides
-- [Restaurant bill maker with GST](${origin}/tools/restaurant-bill-maker): make and print a GST bill on 58 mm, 80 mm or A5 paper, or download the bill format in Excel
+- [Restaurant bill generator with GST](${origin}/tools/restaurant-bill-maker): make and print a GST bill on 58 mm, 80 mm or A5 paper, or download the bill format in Word, Excel or PDF
+- [Hotel bill format](${origin}/tools/hotel-bill-format): a room stay with food and laundry on one GST bill, to make online or download in Word, Excel or PDF
+- [Restaurant stock sheet](${origin}/tools/restaurant-inventory-sheet): free Excel inventory sheet with purchases, closing count, use and food cost %
+- [Billing machine for a restaurant](${origin}/guides/restaurant-billing-machine): types, prices seen in India, and when a phone with a small printer is enough
 - [KOT format](${origin}/tools/kot-format): make and print a kitchen order ticket, or download blank tickets in Excel
 - [Food cost calculator](${origin}/tools/food-cost-calculator): dish cost, food cost % and suggested menu price
 - [What is a KOT?](${origin}/guides/what-is-a-kot): meaning, what is printed on one, KOT vs bill, a worked example

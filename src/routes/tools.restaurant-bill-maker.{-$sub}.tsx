@@ -1,8 +1,9 @@
 import { tm } from "@/lib/tm";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Download, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { GuidePage } from "@/components/site/GuidePage";
+import { FormatDownloads } from "@/components/site/FormatDownloads";
 import { SlipPreview } from "@/components/site/SlipPreview";
 import { pageHead } from "@/lib/site-head";
 import { SILENT_PARAMS } from "@/lib/silent-route";
@@ -10,6 +11,8 @@ import { billChecks, billHtml, nextNumber, type BillInput, type BillLine, type G
 
 /* Free tool (1 Jan 2027): a GST restaurant bill to print, plus the format as an Excel file. Nothing leaves the browser. */
 const FILE = "/downloads/restaurant-bill-format-gst.xlsx";
+const WORD = "/downloads/restaurant-bill-format-gst.docx";
+const PDF = "/downloads/restaurant-bill-format-gst.pdf";
 const FAQ = [
   { q: "What should a restaurant bill contain?", a: "The restaurant's name, address, GSTIN and 14-digit FSSAI number, a bill number in order, the date, each dish with quantity and rate, any discount, the taxable value, CGST and SGST shown separately, and the total to pay." },
   { q: "Is GST worked out before or after the discount?", a: "After. Take a discount given on the bill off the food total first, then work out GST on what is left." },
@@ -20,7 +23,7 @@ const FAQ = [
 
 export const Route = createFileRoute("/tools/restaurant-bill-maker/{-$sub}")({
   params: SILENT_PARAMS,
-  head: () => pageHead({ path: "/tools/restaurant-bill-maker", title: "Restaurant bill format with GST: free bill maker and Excel", description: "Make a restaurant bill with CGST, SGST and discount, then print it on 58 mm, 80 mm or A5 paper. Or download the bill format in Excel. Free, no sign-up.", type: "WebApplication", modified: "2027-01-01", faq: FAQ }),
+  head: () => pageHead({ path: "/tools/restaurant-bill-maker", title: "Restaurant bill generator with GST: Word, Excel and PDF format", description: "Free restaurant bill generator: add dishes, discount and GST, then print or save a PDF. Or download the bill format in Word, Excel or PDF. No sign-up.", type: "WebApplication", modified: "2027-01-02", faq: FAQ }),
   component: BillMaker,
 });
 
@@ -48,10 +51,10 @@ function BillMaker() {
   return (
     <GuidePage
       eyebrow="Free tool"
-      title="Restaurant bill maker with GST"
-      checked="1 January 2027"
-      answer={<><strong>Fill in your restaurant and the dishes, and print the bill.</strong> The discount comes off first, then GST is split into CGST and SGST, and the total is rounded to the rupee. Prefer a file? <a href={FILE} download className="font-semibold text-primary underline underline-offset-4">Download the restaurant bill format in Excel</a>.</>}
-      related={[{ href: "/tools/kot-format", label: "KOT format: make or print kitchen tickets" }, { href: "/guides/gst-on-restaurant-bills", label: "GST on restaurant bills: 5% or 18%?" }, { href: "/restaurant-billing-software", label: "Restaurant billing software" }]}
+      title="Restaurant bill generator with GST"
+      checked="2 January 2027"
+      answer={<><strong>Fill in your restaurant and the dishes, and print the bill.</strong> The discount comes off first, then GST is split into CGST and SGST, and the total is rounded to the rupee. Prefer a file? Download the restaurant bill format in <a href={FILE} download className="font-semibold text-primary underline underline-offset-4">Excel</a>, <a href={WORD} download className="font-semibold text-primary underline underline-offset-4">Word</a> or <a href={PDF} download className="font-semibold text-primary underline underline-offset-4">PDF</a>.</>}
+      related={[{ href: "/tools/hotel-bill-format", label: "Hotel bill format: room, food and laundry on one bill" }, { href: "/tools/kot-format", label: "KOT format: make or print kitchen tickets" }, { href: "/guides/gst-on-restaurant-bills", label: "GST on restaurant bills: 5% or 18%?" }, { href: "/restaurant-billing-software", label: "Restaurant billing software" }]}
       sources={[
         { href: "https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter6/rule46_v1.00.html", label: "CGST Rules, rule 46: what a tax invoice must show" },
         { href: "https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter6/rule49_v1.00.html", label: "CGST Rules, rule 49: bill of supply" },
@@ -100,9 +103,9 @@ function BillMaker() {
         </div>
       </section>
 
-      <h2>Restaurant bill format in Excel</h2>
-      <p>The file has the same layout, with the sums already set up: fill in the yellow cells and the discount, CGST, SGST, round-off and total follow. It opens in Excel, Google Sheets and LibreOffice.</p>
-      <p><a href={FILE} download className="inline-flex items-center gap-2 font-semibold"><Download className="size-4" />Download the bill format (.xlsx)</a></p>
+      <h2>Restaurant bill format in Word, Excel and PDF</h2>
+      <p>Pick Excel if you want the sums done for you: fill in the yellow cells and the discount, CGST, SGST, round-off and total follow. Pick Word to change the design or add your logo. Pick the PDF to print blank bills and write by hand.</p>
+      <FormatDownloads files={[[FILE, "Excel (.xlsx)"], [WORD, "Word (.docx)"], [PDF, "Blank PDF"]]} />
 
       <h2>A worked example</h2>
       <table>

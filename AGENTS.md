@@ -793,6 +793,7 @@ turned solid (orange text on solid orange, solid red alerts). Fixed at build tim
 ## SEO / AEO pages (10 Dec 2026)
 - New pages: /about, /guides/gst-on-restaurant-bills, /tools/food-cost-calculator, plus /llms.txt. Use `pageHead()` (site-head.ts) and `GuidePage` for new guides: answer box first, author line, last-checked date, sources.
 - Free makers (1 Jan 2027): `/tools/restaurant-bill-maker` and `/tools/kot-format`. Sums and the printable slip live in `src/lib/slip-maker.ts` (pure, tested), the preview and print button in `SlipPreview`. Nothing typed is sent or stored. Excel formats are in `public/downloads/`. "What is a KOT" stays the guide's search phrase; the tool's is "KOT format".
+- Keyword gaps, batch 1 (owner, 2 Jan 2027): many Indians call a restaurant a "hotel", and "hotel bill format" is searched far more than "restaurant bill format". `/tools/hotel-bill-format` (sums in `hotel-bill.ts`, tested), `/tools/restaurant-inventory-sheet` and `/guides/restaurant-billing-machine`; "generator" on the bill maker; "hotel" wording on the billing software and app pages, always saying XTSY POS does not book rooms or bill the stay. Word/Excel/PDF formats are in `public/downloads/`. Machine prices are dated sellers' prices: read them again before changing one. Batches 2 and 3 are in the owner's keyword doc.
 - A new public path must be added to ALL of: site-boundary WEBSITE, cache-policy PUBLIC_PAGES, site-config PASS_THROUGH, public-paths isPublicPath, robots ALLOW, sitemap SITEMAP (with its real last-changed date), and llms.txt.
 - Coming-soon model pages are `noindex, follow` until their status is "live"; the sitemap lists only live pages, always on www.
 - GST facts must cite the notification/circular; re-check dates before changing rates.
@@ -1023,6 +1024,9 @@ Goal: up to 10 restaurants on the Supabase free tier (500 MB database, 5 GB egre
 - Bill desk and admins record counts (`stock.count`); the bill desk sees quantities only. Only admins correct (quantities only) or delete. Cloud: `check_stock_count` + two blocks in `protect_purchase_ledger` (migration 20261231160000).
 - Vendors: a "Vendors" button in the Purchase header (add/edit). Bills per vendor = search on Purchases; amounts per vendor = Spend.
 - **One place to pay a Pay later bill**: "Mark as paid" on the bill (`BillPayments`). It saves one vendor payment; the bill's tag, Owed to vendors and Accounts read it. `updatePurchase` refuses to switch such a bill from Pay later to Cash/UPI, and `deletePurchase` refuses while a payment is recorded. Old double entries (Fiamis ₹1,140, 20 Dec) are counted once by `countedPayments` in `moneyTotals`/`dayBook`; the records themselves are untouched.
+
+## New TAB Bistro menu is live (owner, 2 Jan 2027, 5:31 pm)
+- 73 dishes, section hours, bill footer, QR hours and the Google review link were applied after a full backup; the `tab-menu-1-jan` job is gone. The menu and settings as they were: `books_archive.menu_before_2_jan_2027`.
 
 ## Bill letters and fresh books (owner, 31 Dec 2026)
 - `restaurants.bill_prefix` (default POS) is the start of a restaurant's bill numbers (TAB/0001). The allocator, allocations and offline claims still use the `POS` series; `apply_bill_prefix` (trigger `a_bill_prefix`) writes the letters on stored bills and puts `billPrefix`/`booksFrom` into the settings record; the app uses `withBillPrefix`. An app without the update keeps billing.

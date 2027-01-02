@@ -2,10 +2,10 @@
  * The website's free bill maker and KOT maker (1 Jan 2027): the sums and the printable slip.
  * Pure and tested. Everything happens in the visitor's browser; nothing is sent or stored.
  */
-const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
-const num = (n: number) => (Number.isFinite(n) && n > 0 ? n : 0);
+export const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+export const num = (n: number) => (Number.isFinite(n) && n > 0 ? n : 0);
 
-export type PaperWidth = "58" | "80" | "a5";
+export type PaperWidth = "58" | "80" | "a5" | "a4";
 /** 5% and 18% are tax invoices; a composition outlet issues a bill of supply; "none" is an outlet not registered for GST. */
 export type GstMode = "5" | "18" | "composition" | "none";
 
@@ -45,18 +45,18 @@ export function billChecks(b: BillInput): string[] {
 /** "TAB/0009" → "TAB/0010"; a number without digits stays as it is. */
 export const nextNumber = (n: string) => n.replace(/(\d+)(?!.*\d)/, (d) => String(Number(d) + 1).padStart(d.length, "0"));
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-const money = (n: number) => n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const WIDTH: Record<PaperWidth, string> = { "58": "48mm", "80": "72mm", a5: "128mm" };
-const PAGE: Record<PaperWidth, string> = { "58": "58mm", "80": "80mm", a5: "148mm" };
+export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+export const money = (n: number) => n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const WIDTH: Record<PaperWidth, string> = { "58": "48mm", "80": "72mm", a5: "128mm", a4: "180mm" };
+const PAGE: Record<PaperWidth, string> = { "58": "58mm", "80": "80mm", a5: "148mm", a4: "210mm" };
 export const pageWidth = (p: PaperWidth) => PAGE[p];
 
-function slip(paper: PaperWidth, title: string, body: string) {
+export function slip(paper: PaperWidth, title: string, body: string) {
   const size = paper === "58" ? 10.5 : paper === "80" ? 12 : 13.5;
   return `<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
-@page{size:${paper === "a5" ? "148mm 210mm" : `${PAGE[paper]} 200mm`};margin:0}
+@page{size:${paper === "a4" ? "210mm 297mm" : paper === "a5" ? "148mm 210mm" : `${PAGE[paper]} 200mm`};margin:0}
 *{box-sizing:border-box}body{margin:0;background:#ffffff;color:#000000;font:${size}px/1.4 Arial,Helvetica,sans-serif}
-.s{width:${WIDTH[paper]};margin:0 auto;padding:${paper === "a5" ? "10mm 0" : "3mm 0"}}
+.s{width:${WIDTH[paper]};margin:0 auto;padding:${paper === "a5" || paper === "a4" ? "10mm 0" : "3mm 0"}}
 .c{text-align:center}.b{font-weight:700}h1{margin:0;font-size:1.45em;line-height:1.2;text-align:center;overflow-wrap:anywhere}
 p{margin:0;overflow-wrap:anywhere}hr{border:0;border-top:1px dashed #000000;margin:.55em 0}
 .r{display:flex;justify-content:space-between;gap:.8em}.r>*:first-child{min-width:0;overflow-wrap:anywhere}.r>*:last-child{text-align:right;white-space:nowrap}
@@ -64,7 +64,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:.16em 0;vertical-align:t
 .n{text-align:right;white-space:nowrap;padding-left:.6em}.t{font-size:1.35em;font-weight:700}.m{font-size:.8em;text-align:center;margin-top:.8em}.q{font-size:1.25em;font-weight:700}
 </style></head><body><div class="s">${body}</div></body></html>`;
 }
-const lineBreaks = (s: string) => esc(s.trim()).replace(/\n/g, "<br>");
+export const lineBreaks = (s: string) => esc(s.trim()).replace(/\n/g, "<br>");
 
 export function billHtml(b: BillInput, paper: PaperWidth): string {
   const t = billTotals(b);

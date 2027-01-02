@@ -212,7 +212,10 @@ function SiteFooter() {
           <ul className="mt-3 space-y-2 text-muted-foreground">
             <li><a href="/guides/restaurant-billing-software-price-india" className="hover:text-foreground">Billing software prices in India</a></li>
             <li><a href="/guides/what-is-a-kot" className="hover:text-foreground">What is a KOT?</a></li>
-            <li><a href="/tools/restaurant-bill-maker" className="hover:text-foreground">Free GST bill maker</a></li>
+            <li><a href="/guides/restaurant-billing-machine" className="hover:text-foreground">Restaurant billing machines</a></li>
+            <li><a href="/tools/restaurant-bill-maker" className="hover:text-foreground">Free GST bill generator</a></li>
+            <li><a href="/tools/hotel-bill-format" className="hover:text-foreground">Hotel bill format</a></li>
+            <li><a href="/tools/restaurant-inventory-sheet" className="hover:text-foreground">Restaurant stock sheet</a></li>
             <li><a href="/tools/kot-format" className="hover:text-foreground">Free KOT format</a></li>
             <li><Link to="/tools/food-cost-calculator/{-$sub}" className="hover:text-foreground">Food cost calculator</Link></li>
             <li><Link to="/guides/gst-on-restaurant-bills/{-$sub}" className="hover:text-foreground">GST on restaurant bills</Link></li>

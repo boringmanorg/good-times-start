@@ -33,7 +33,7 @@ const FEATURES_ANSWER = "table and counter billing, kitchen order tickets (KOTs)
 export const LANDING_PAGES: LandingPage[] = [
   {
     path: "/restaurant-billing-software",
-    keywords: ["restaurant billing software", "restaurant billing software in india", "best restaurant billing software in india"],
+    keywords: ["restaurant billing software", "restaurant billing software in india", "hotel billing software", "billing software for restaurant"],
     eyebrow: "Restaurant billing software",
     h1: "Restaurant billing software for India",
     title: "Restaurant billing software for India: GST, KOT, UPI | XTSY POS",
@@ -56,8 +56,14 @@ export const LANDING_PAGES: LandingPage[] = [
         "Staff roles and a 30-second admin code for discounts, item cancellations and reprints.",
         "Supplier purchases entered at the counter and approved by the owner.",
       ] },
+      { h2: "Hotel billing software, if your hotel serves food", body: [
+        "In much of India a place that serves meals is called a hotel. If that is you, this is your hotel billing software: tables, parcels, KOTs and GST bills.",
+        "A hotel with rooms can use it for the restaurant, with room service orders and the food put on the room's bill.",
+        "It does not book rooms or make the room-stay bill. For that, use the free hotel bill format on this website or your own front-desk software.",
+      ] },
     ],
     faq: [
+      { q: "Is this hotel billing software or restaurant billing software?", a: "Both, when your hotel serves food. XTSY POS bills dine-in, parcel and room service orders. It does not book rooms or bill the night's stay." },
       { q: "What is the best restaurant billing software in India?", a: "It depends on the outlet. A very small outlet that bills under ₹12 lakh a year can start on Zoho POS's free restaurant plan. Large chains often choose Petpooja for its integrations. XTSY POS suits independent restaurants and cafés that want billing, KOTs, waiter ordering, purchases and reports set up for them, at a fixed monthly price per outlet. Our buyer's guide compares them on published facts." },
       { q: "Does the billing software work without internet?", a: "Yes. Bills and KOTs keep running offline on the counter and sync when the connection returns, keeping the bill-number series in order." },
       { q: "Does it make GST bills?", a: "Yes. Every invoice carries your GSTIN, and the software works out 5% restaurant GST (2.5% CGST + 2.5% SGST) and exports GSTR-1 data for your accountant." },
@@ -65,7 +71,7 @@ export const LANDING_PAGES: LandingPage[] = [
   },
   {
     path: "/restaurant-billing-app",
-    keywords: ["restaurant billing app", "best restaurant billing app", "restaurant billing app for android"],
+    keywords: ["restaurant billing app", "best restaurant billing app", "restaurant billing app for android", "hotel billing app"],
     eyebrow: "Restaurant billing app",
     h1: "Restaurant billing app for phone, tablet and PC",
     title: "Restaurant billing app for Android, iPhone and PC | XTSY POS",
@@ -87,6 +93,7 @@ export const LANDING_PAGES: LandingPage[] = [
     faq: [
       { q: "Which is the best restaurant billing app for Android?", a: "Look for an app that keeps billing offline, sends KOTs to the kitchen, prints to your thermal printer and lets waiters order from their phones. XTSY POS does all of these on Android, iPhone, Windows and Mac. Our buyer's guide compares it with Zoho POS and Petpooja." },
       { q: "Can waiters take orders on their own phones?", a: "Yes. Waiter Pro runs on Android and iPhone and is part of both plans: Basic includes 2 waiter devices, Pro has no limit." },
+      { q: "Can I use it as a hotel billing app?", a: "Yes, for a hotel that serves food. Bill tables, parcels and room service from a phone, tablet or computer. It does not book rooms or bill the night's stay." },
       { q: "Does the app need internet?", a: "Billing and KOTs keep running offline and sync when the connection returns." },
     ],
   },
