@@ -17,7 +17,15 @@ export const sheetFile = (kind: SheetKind, day: string) =>
   `${SHEET_TITLES[kind].replace(/'/g, "")} ${day}`;
 
 export type Cell =
-  string | { bold?: string; text?: string; tick?: true; span?: number; center?: boolean };
+  | string
+  | {
+      bold?: string;
+      /** After the bold words, smaller. */ small?: string;
+      text?: string;
+      tick?: true;
+      span?: number;
+      center?: boolean;
+    };
 export interface SheetTable {
   heading: string;
   head: string[];
@@ -34,6 +42,16 @@ export const MIDDLE = ["No.", "Damage", "Nights"];
 export const SIGNATURE = "XTSY\u2122 POS";
 export const SIGNATURE_SITE = "posbyxtsy.club";
 const TICK: Cell = { tick: true };
+const guests = (n: number) => (n ? `[${n} ${n === 1 ? "guest" : "guests"}]` : "");
+const named = (g: { guest: string; heads: number }): Cell => ({
+  bold: g.guest,
+  ...(g.heads ? { small: guests(g.heads) } : {}),
+});
+/** Everyone on a list, for its heading; nothing while one of them isn't known. */
+const all = (rows: { heads: number }[]) =>
+  rows.length && rows.every((r) => r.heads)
+    ? ` ${guests(rows.reduce((n, r) => n + r.heads, 0))}`
+    : "";
 const lines = (ps: Place[]) => ps.map(placeText).join("\n");
 
 /** Cells in points; every table is 523 wide (A4 less its margins). */
@@ -42,7 +60,7 @@ export function listTables(kind: SheetKind, board: Board, day: string): SheetTab
   const today = day === board.day ? " today" : "";
   if (kind === "arrivals") {
     const rows: Cell[][] = l.arrivals.map((a) => [
-      { bold: a.guest },
+      named(a),
       { bold: lines(a.places) },
       { text: String(a.nights), center: true },
       dayLabel(a.leaves),
@@ -58,7 +76,7 @@ export function listTables(kind: SheetKind, board: Board, day: string): SheetTab
     if (rows.length) rows.push([{ bold: "Total", span: 6 }, { bold: rupees(l.total) }]);
     return [
       {
-        heading: `Checking in${today}`,
+        heading: `Checking in${today}${all(l.arrivals)}`,
         head: ["Guest", "Room and bed", "Nights", "Check-out", "Source", "Checked in", "Balance"],
         widths: [104, 108, 42, 66, 74, 70, 59],
         rows,
@@ -80,7 +98,7 @@ export function listTables(kind: SheetKind, board: Board, day: string): SheetTab
       { text: String(r.no), center: true },
       { bold: again ? "" : r.place.name },
       r.place.beds,
-      { bold: r.guest },
+      named(r),
       r.left ? { bold: r.left } : "", // empty to write in by hand
       TICK,
     ];
@@ -89,12 +107,12 @@ export function listTables(kind: SheetKind, board: Board, day: string): SheetTab
   const half = Math.ceil(l.inHouse.length / 2);
   const guest = (i: number): Cell[] => {
     const g = l.inHouse[i];
-    return g ? [placeText(g.place), { bold: g.guest }, dayLabel(g.leaves)] : ["", "", ""];
+    return g ? [placeText(g.place), named(g), dayLabel(g.leaves)] : ["", "", ""];
   };
   const house = Array.from({ length: half }, (_, i) => [...guest(i), ...guest(half + i)]);
   return [
     {
-      heading: `Going out${today}, 10 AM`,
+      heading: `Going out${today}, 10 AM${all(l.out)}`,
       head: ["No.", "Room", "Bed", "Guest", "Check out time", "Damage"],
       widths: [30, 72, 128, 143, 92, 58],
       rows: out,
@@ -102,9 +120,9 @@ export function listTables(kind: SheetKind, board: Board, day: string): SheetTab
       none: `No check-outs${today}.`,
     },
     {
-      heading: "In-house guests, staying on",
+      heading: `In-house guests, staying on${all(l.inHouse)}`,
       head: ["Room and bed", "Guest", "Until", "Room and bed", "Guest", "Until"],
-      widths: [106, 96, 60, 105, 96, 60],
+      widths: [96, 108, 58, 95, 108, 58],
       rows: house,
       shade: house.map((_, i) => i % 2 === 1),
       none: "No other guests in house.",
@@ -118,7 +136,7 @@ export function listTables(kind: SheetKind, board: Board, day: string): SheetTab
             widths: [30, 123, 115, 115, 82, 58],
             rows: l.changes.map((c): Cell[] => [
               { text: String(c.no), center: true },
-              { bold: c.guest },
+              named(c),
               lines(c.from),
               lines(c.to),
               c.moved ? { bold: c.moved } : "",
@@ -155,14 +173,14 @@ header img{height:42px}header b{font-size:20px;color:${RED}}header div{text-alig
 h2{font-size:14px;color:${RED};margin:10px 0 4px}table{width:100%;border-collapse:collapse;table-layout:fixed;page-break-inside:auto}tr{page-break-inside:avoid}
 th{background:${INK};color:#fff;text-align:left;padding:4px 7px}td{border:1px solid ${LINE};padding:3px 7px;vertical-align:middle;overflow-wrap:break-word;white-space:pre-line}
 .s td{background:${CREAM}}.c{text-align:center}.t{display:inline-block;width:13px;height:13px;border:1.6px solid #111;vertical-align:middle}.w td{height:25px}.tot td{border-top:2px solid ${INK}}
-h2{break-after:avoid}footer{margin-top:12px;padding-top:5px;border-top:1px solid ${LINE};display:flex;justify-content:space-between;color:${INK};font-size:11px}`;
+small{font-size:.82em;white-space:nowrap}h2{break-after:avoid}footer{margin-top:12px;padding-top:5px;border-top:1px solid ${LINE};display:flex;justify-content:space-between;color:${INK};font-size:11px}`;
 
 function cellHtml(c: Cell): string {
   if (typeof c === "string") return `<td>${esc(c)}</td>`;
   const inner = c.tick
     ? '<span class="t"></span>'
     : c.bold !== undefined
-      ? `<b>${esc(c.bold)}</b>`
+      ? `<b>${esc(c.bold)}</b>${c.small ? ` <small>${esc(c.small)}</small>` : ""}`
       : esc(c.text ?? "");
   return `<td${c.span ? ` colspan="${c.span}"` : ""}${c.tick || c.center ? ' class="c"' : ""}>${inner}</td>`;
 }

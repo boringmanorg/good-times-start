@@ -25,7 +25,14 @@ async function base64(url: string): Promise<string> {
     s += String.fromCharCode(...bytes.subarray(i, i + 8192));
   return btoa(s);
 }
-const text = (c: Cell) => (typeof c === "string" ? c : c.tick ? "" : (c.bold ?? c.text ?? ""));
+const SIZE = 9,
+  SMALL = 7.5;
+const text = (c: Cell) =>
+  typeof c === "string"
+    ? c
+    : c.tick
+      ? ""
+      : `${c.bold ?? c.text ?? ""}${c.small ? ` ${c.small}` : ""}`;
 
 export async function sheetPdf(
   kind: SheetKind,
@@ -45,6 +52,16 @@ export async function sheetPdf(
   doc.addFont("s.ttf", "sheet", "normal");
   doc.addFileToVFS("sb.ttf", b);
   doc.addFont("sb.ttf", "sheet", "bold");
+  /** A name's lines, where the last one ends, and whether its guests need a line of their own. */
+  const fit = (c: { bold?: string; small?: string }, width: number) => {
+    const room = width - 10;
+    doc.setFont("sheet", "normal").setFontSize(SMALL);
+    const wide = doc.getTextWidth(c.small ?? "");
+    doc.setFont("sheet", "bold").setFontSize(SIZE);
+    const name = doc.splitTextToSize(c.bold ?? "", room) as string[];
+    const end = doc.getTextWidth(name.at(-1) ?? "") + 4;
+    return { name, end, own: end + wide > room };
+  };
   const head = () => {
     doc.setFont("sheet", "bold");
     if (img) doc.addImage(`data:image/png;base64,${img}`, "PNG", 36, 24, 116, 38);
@@ -100,13 +117,13 @@ export async function sheetPdf(
       ),
       styles: {
         font: "sheet",
-        fontSize: 9.5,
+        fontSize: SIZE,
         textColor: 17,
         lineColor: LINE,
         lineWidth: 0.6,
-        cellPadding: { top: 3, bottom: 3, left: 6, right: 4 },
+        cellPadding: { top: 2.5, bottom: 2.5, left: 6, right: 4 },
         valign: "middle",
-        minCellHeight: t.blank ? 21 : 18,
+        minCellHeight: t.blank ? 21 : 17,
       },
       headStyles: {
         font: "sheet",
@@ -122,9 +139,32 @@ export async function sheetPdf(
           d.cell.styles.cellPadding = { top: 3, bottom: 3, left: 2, right: 2 };
         }
         if (d.section === "body" && t.shade[d.row.index]) d.cell.styles.fillColor = CREAM;
+        const c = d.section === "body" ? t.rows[d.row.index]?.[d.column.index] : undefined;
+        if (typeof c === "object" && c.small) {
+          const { name, own } = fit(c, t.widths[d.column.index] ?? 0);
+          d.cell.text = Array.from({ length: name.length + Number(own) }, () => " ");
+        }
+      },
+      // A name with its guests in smaller print: `fit` measures the lines, we write them.
+      willDrawCell: (d) => {
+        const c = d.section === "body" ? t.rows[d.row.index]?.[d.column.index] : undefined;
+        if (typeof c === "object" && c.small) d.cell.text = [];
       },
       didDrawCell: (d) => {
         const c = d.section === "body" ? t.rows[d.row.index]?.[d.column.index] : undefined;
+        if (typeof c === "object" && c.small && c.bold !== undefined) {
+          const { name, end, own } = fit(c, d.cell.width);
+          const step = SIZE * 1.15;
+          doc.setTextColor(17, 17, 17).setFont("sheet", "bold").setFontSize(SIZE);
+          let at =
+            d.cell.y + (d.cell.height - step * (name.length + Number(own))) / 2 + SIZE * 0.93;
+          for (const line of name) {
+            doc.text(line, d.cell.x + 6, at);
+            at += step;
+          }
+          doc.setFont("sheet", "normal").setFontSize(SMALL);
+          doc.text(c.small, d.cell.x + 6 + (own ? 0 : end), own ? at : at - step);
+        }
         if (typeof c === "object" && c.tick)
           doc
             .setDrawColor(17, 17, 17)

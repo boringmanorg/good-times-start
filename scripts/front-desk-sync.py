@@ -4,7 +4,7 @@
 usage: front-desk-sync.py <folder> <restaurant id> <stored>
 <folder>: JSON answers of get_front_desk_day (today is a must, any other days), list_rooms, and
 find_bookings with status "upcoming", and get_booking for the bookings it asks for (check-in and
-check-out times), or one file x.times with a line booking|arrives|room|checkedInAt|checkedOutAt per room. <stored>: the saved answer of
+check-out times), or one file x.times with a line booking|arrives|room|checkedInAt|checkedOutAt|people per room. <stored>: the saved answer of
   select public.front_desk_read('<restaurant id>', current_date - 1, current_date + 400)
 or "-" for a first load. Exit 3 names more days to read: read them into the folder and run again.
 "read these bookings too" on stderr asks for times: the SQL is good without them, better with them.
@@ -19,12 +19,13 @@ today = str(dt.datetime.now(IST).date())
 days, rooms, coming, read_at, one = {}, None, None, [], {}
 for f in sorted(glob.glob(os.path.join(folder, "*"))):
     if os.path.isdir(f): continue
-    if f.endswith(".times"):  # booking|arrives|room|checkedInAt|checkedOutAt, as get_booking says them
+    if f.endswith(".times"):  # booking|arrives|room|checkedInAt|checkedOutAt|people, as get_booking says them
         for line in filter(None, map(str.strip, open(f))):
-            b, a, r, i, o = (x.strip() for x in line.split("|"))
+            b, a, r, i, o, *n = (x.strip() for x in line.split("|"))
+            n = n[0] if n else ""
             at = r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+05:30)?"
-            assert b.isdigit() and re.fullmatch(at, i) and re.fullmatch(at, o) and (not i or abs((dt.date.fromisoformat(i[:10]) - dt.date.fromisoformat(a)).days) <= 1), "not a time: " + line
-            one.setdefault(int(b), []).append({"room": r, "arrives": a, "checkedInAt": i or None, "checkedOutAt": o or None})
+            assert b.isdigit() and re.fullmatch(at, i) and re.fullmatch(r"\d{0,2}", n) and re.fullmatch(at, o) and (not i or abs((dt.date.fromisoformat(i[:10]) - dt.date.fromisoformat(a)).days) <= 1), "not a time: " + line
+            one.setdefault(int(b), []).append({"room": r, "arrives": a, "checkedInAt": i or None, "checkedOutAt": o or None, "adults": int(n or 0)})
         continue
     try: d = json.load(open(f))
     except ValueError: continue
@@ -60,7 +61,7 @@ for day, d in days.items():
             # today's answer is the newest word on anybody it names
             if key not in have or day == today: have[key] = v
 
-old, house, had = {}, {}, {}
+old, house, had, heads = {}, {}, {}, {}
 if stored != "-":
     t = json.load(open(stored))
     t = t.get("result", t) if isinstance(t, dict) else t
@@ -71,7 +72,8 @@ if stored != "-":
     for b, g, rs, a, l, s, v, bal, *at in t["stays"]:
         for r in rs:
             old[(b, a, r)] = (g, l, s, v, float(bal))
-            had[(b, a, r)] = tuple(at) if len(at) == 2 else (None, None)
+            had[(b, a, r)] = tuple(at[:2]) if len(at) > 1 else (None, None)
+            heads[(b, a, r)] = (at[2] or {}).get(r) if len(at) > 2 else None
 
 # A day's answer names every stay that touches it, so a stored one it leaves out is gone.
 drop = []
@@ -120,6 +122,14 @@ for (b, a, r), v in have.items():
     for x in one[b]:
         if x.get("room") == r and x.get("arrives") == a and (x.get("checkedInAt") or x.get("checkedOutAt")):
             times.append([b, a, r, x.get("checkedInAt"), x.get("checkedOutAt")])
+# How many people are in each private room; a bed is one guest and needs no asking.
+private = {r[1] for t in rooms["roomTypes"] if t["soldAs"] == "room" for r in t["rows"]}
+people = []
+for (b, a, r), v in have.items():
+    if [b, a, r] in drop or r not in private: continue
+    n = next((x.get("adults", 0) + (x.get("children") or 0) for x in one.get(b, []) if x.get("room") == r and x.get("arrives") == a), 0)
+    if n and n != heads.get((b, a, r)): people.append([b, a, r, n])
+    elif not n and not heads.get((b, a, r)) and b not in one: want.add(b)
 types = [{"id": t["roomTypeId"], "name": t["roomType"], "sold": t["soldAs"], "rooms": [r[1] for r in t["rows"]]} for t in rooms["roomTypes"]]
 closed, states = {}, {}
 for t in rooms["roomTypes"]:
@@ -128,9 +138,9 @@ for t in rooms["roomTypes"]:
         if m and m.group(1) > today: closed[r[1]] = m.group(1)
         if r[2] not in ("vacant and ready", "occupied"): states[r[1]] = r[2]
 body = {"v": 3, "read": dt.datetime.fromtimestamp(min(read_at), IST).isoformat(timespec="seconds"), "hotel": rooms["hotel"],
-        "types": types, "closed": closed, "states": states, "put": put, "drop": drop, "times": sorted(times)}
+        "types": types, "closed": closed, "states": states, "put": put, "drop": drop, "times": sorted(times), "people": sorted(people)}
 text = json.dumps(body, ensure_ascii=False, separators=(",", ":"))
 assert "$fd$" not in text
 print("select public.front_desk_put('%s', $fd$%s$fd$, '%s');" % (restaurant, text, hashlib.md5(text.encode()).hexdigest()))
 print("check: %d changed, %d gone" % (len(put), len(drop)), file=sys.stderr)
-if want: print("read these bookings too (get_booking), save their times, then run again:", " ".join(map(str, sorted(want)[:40])), file=sys.stderr)
+if want: print("read these bookings too (get_booking; one line per room in a .times file as bookingId|arrives|room|checkedInAt|checkedOutAt|adults plus children), then run again:", " ".join(map(str, sorted(want)[:40])), file=sys.stderr)

@@ -16,6 +16,8 @@ export interface Stay {
   /** When the PMS recorded the check-in and the check-out; missing until read. */
   inAt?: string;
   outAt?: string;
+  /** People in each private room, by room; missing until read. */
+  people?: Record<string, number>;
 }
 export interface RoomType {
   id: number;
@@ -80,6 +82,7 @@ export function parseBoard(raw: unknown, today: string): Board | null {
         balance: Number(s[7]) || 0,
         ...(s[8] ? { inAt: String(s[8]) } : {}),
         ...(s[9] ? { outAt: String(s[9]) } : {}),
+        ...(isObj(s[10]) ? { people: s[10] as Record<string, number> } : {}),
       },
     ];
   });
@@ -147,16 +150,37 @@ export function places(board: Board, codes: string[]): Place[] {
 }
 export const placeText = (p: Place) => (p.beds.startsWith("Bed") ? `${p.name}, ${p.beds}` : p.name);
 
+/** How many people these rooms and beds are for: a bed is one guest, a private room as many as the PMS says; 0 when it isn't known. */
+export function headCount(
+  board: Board,
+  codes: string[],
+  people: Record<string, number> = {},
+): number {
+  let all = 0;
+  for (const c of codes) {
+    const bed = c.startsWith("?")
+      ? board.types.some((t) => t.sold === "bed" && c === `?${t.name}`)
+      : !!splitRoom(c).bed;
+    const n = bed ? 1 : (people[c] ?? 0);
+    if (!n) return 0;
+    all += n;
+  }
+  return all;
+}
+
 export interface GoingOut {
   no: number;
   place: Place;
   guest: string;
+  /** People in this room, 0 when not known. */
+  heads: number;
   /** The time they checked out, or "". */
   left: string;
 }
 export interface RoomChange {
   no: number;
   guest: string;
+  heads: number;
   from: Place[];
   to: Place[];
   /** The time they checked in to the new room, or "". */
@@ -164,6 +188,8 @@ export interface RoomChange {
 }
 export interface Arrival {
   guest: string;
+  /** People on the whole booking, 0 when not known. */
+  heads: number;
   places: Place[];
   nights: number;
   leaves: string;
@@ -178,6 +204,7 @@ export interface Arrival {
 export interface InHouse {
   place: Place;
   guest: string;
+  heads: number;
   leaves: string;
 }
 export interface DayLists {
@@ -226,6 +253,7 @@ interface Group {
   staying: number;
   inAt?: string;
   outAt?: string;
+  people?: Record<string, number>;
 }
 function byBooking(stays: Stay[]): Group[] {
   const out = new Map<number, Group>();
@@ -240,6 +268,7 @@ function byBooking(stays: Stay[]): Group[] {
       if (s.inAt && (!g.inAt || s.inAt < g.inAt)) g.inAt = s.inAt;
       if (s.outAt && (!g.outAt || s.outAt > g.outAt)) g.outAt = s.outAt;
       g.rooms.push(...s.rooms);
+      if (s.people) g.people = { ...g.people, ...s.people };
       if (s.leaves > g.leaves) g.leaves = s.leaves;
     }
   }
@@ -258,9 +287,16 @@ const byRoom = (a: { place: Place }, b: { place: Place }) =>
 export function dayLists(board: Board, day: string): DayLists {
   let coming = byBooking(board.stays.filter((s) => s.arrives === day));
   const going = byBooking(board.stays.filter((s) => s.leaves === day));
-  const moved: { guest: string; from: string[]; to: string[]; at: string }[] = [];
+  const moved: { guest: string; heads: number; from: string[]; to: string[]; at: string }[] = [];
   const stayingOn: string[] = [];
-  const on: { guest: string; rooms: string[]; leaves: string }[] = [];
+  type Here = { guest: string; rooms: string[]; leaves: string; people?: Record<string, number> };
+  const on: Here[] = [];
+  const inPlace = (g: { rooms: string[]; people?: Record<string, number> }, p: Place) =>
+    headCount(
+      board,
+      g.rooms.filter((r) => splitRoom(r).room === p.room),
+      g.people,
+    );
   coming = coming.filter((a) => {
     const d =
       going.find((g) => g.booking === a.booking) ??
@@ -269,11 +305,23 @@ export function dayLists(board: Board, day: string): DayLists {
     const same = a.rooms.filter((r) => d.rooms.includes(r) && !r.startsWith("?"));
     const to = a.rooms.filter((r) => !same.includes(r)),
       from = d.rooms.filter((r) => !same.includes(r));
-    if (same.length) on.push({ guest: a.guest, rooms: same, leaves: a.leaves });
+    if (same.length)
+      on.push({
+        guest: a.guest,
+        rooms: same,
+        leaves: a.leaves,
+        ...(a.people ? { people: a.people } : {}),
+      });
     if (same.length)
       stayingOn.push(`${a.guest} (${places(board, same).map(placeText).join("; ")})`);
     if (to.length && from.length) {
-      moved.push({ guest: a.guest, from, to, at: doneAt(!a.due, a.inAt) });
+      moved.push({
+        guest: a.guest,
+        heads: headCount(board, to, a.people),
+        from,
+        to,
+        at: doneAt(!a.due, a.inAt),
+      });
       d.rooms = [];
       return false;
     }
@@ -285,7 +333,7 @@ export function dayLists(board: Board, day: string): DayLists {
   // Today: whoever is checked in. Another day: whoever sleeps there the night before and the night after.
   const now = day === board.day;
   const taken = new Set(on.flatMap((g) => g.rooms));
-  const houseGroups = [
+  const houseGroups: Here[] = [
     ...on,
     ...byBooking(
       board.stays
@@ -297,7 +345,12 @@ export function dayLists(board: Board, day: string): DayLists {
   ];
   const inHouse = houseGroups
     .flatMap((g) =>
-      places(board, g.rooms).map((place) => ({ place, guest: g.guest, leaves: g.leaves })),
+      places(board, g.rooms).map((place) => ({
+        place,
+        guest: g.guest,
+        heads: inPlace(g, place),
+        leaves: g.leaves,
+      })),
     )
     .sort(byRoom);
   const out = left
@@ -305,6 +358,7 @@ export function dayLists(board: Board, day: string): DayLists {
       places(board, g.rooms).map((place) => ({
         place,
         guest: g.guest,
+        heads: inPlace(g, place),
         left: doneAt(!g.staying, g.outAt),
       })),
     )
@@ -314,6 +368,7 @@ export function dayLists(board: Board, day: string): DayLists {
     .sort((a, b) => order([...a.rooms].sort(order)[0] ?? "", [...b.rooms].sort(order)[0] ?? ""))
     .map((a) => ({
       guest: a.guest,
+      heads: headCount(board, a.rooms, a.people),
       places: places(board, a.rooms),
       nights: nightsBetween(a.arrives, a.leaves),
       leaves: a.leaves,
@@ -330,6 +385,7 @@ export function dayLists(board: Board, day: string): DayLists {
     changes: moved.map((m, i) => ({
       no: out.length + i + 1,
       guest: m.guest,
+      heads: m.heads,
       from: places(board, m.from),
       to: places(board, m.to),
       moved: m.at,

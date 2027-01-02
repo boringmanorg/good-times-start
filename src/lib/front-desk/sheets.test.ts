@@ -76,6 +76,44 @@ describe("the printed sheets", () => {
     expect(one("due", "Reception", 0)).toBe("Nil");
     expect(one("in", "Agoda", 350)).toBe("₹350");
   });
+  it("puts the number of guests beside each name: a bed is one, a private room what the PMS says", () => {
+    const b = parseBoard(
+      {
+        ...raw,
+        stays: [
+          [
+            1,
+            "Asha Rao",
+            ["1", "2"],
+            "2030-01-01",
+            "2030-01-02",
+            "due",
+            "Agoda",
+            0,
+            null,
+            null,
+            { 1: 2, 2: 3 },
+          ],
+          [2, "Bimal Sen", ["4A", "4B"], "2030-01-01", "2030-01-02", "due", "Reception", 0],
+          [3, "Chitra Devi", ["5A"], "2029-12-31", "2030-01-01", "in", "Reception", 0],
+          [4, "Dev Nair", ["4C"], "2029-12-31", "2030-01-03", "in", "Reception", 0],
+        ],
+      },
+      "2030-01-01",
+    ) as Board;
+    const small = (c: Cell | undefined) => (typeof c === "object" ? c.small : undefined);
+    const arrivals = listTables("arrivals", b, "2030-01-01")[0]!;
+    expect(arrivals.heading).toBe("Checking in today [7 guests]");
+    expect(arrivals.rows.slice(0, 2).map((r) => small(r[0]))).toEqual(["[5 guests]", "[2 guests]"]);
+    const [out, house] = listTables("housekeeping", b, "2030-01-01");
+    expect(small(out?.rows[0]?.[3])).toBe("[1 guest]");
+    expect(house?.heading).toBe("In-house guests, staying on [1 guest]");
+  });
+  it("gives no number, and no total, while a private room's guests aren't known", () => {
+    const t = listTables("arrivals", board, "2030-01-01")[0]!;
+    expect(t.heading).toBe("Checking in today");
+    expect(t.rows[0]?.[0]).toEqual({ bold: "Chitra Devi" });
+  });
   it("is signed by XTSY POS only", () => {
     for (const kind of ["housekeeping", "arrivals"] as const) {
       const html = sheetHtml(kind, board, "2030-01-01", "");
