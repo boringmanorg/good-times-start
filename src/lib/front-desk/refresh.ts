@@ -27,6 +27,6 @@ export function refreshSays(
       text: `${direct}The PMS couldn't be read in full. Try again.${from}`,
     };
   return direct
-    ? { tone: "success", text: `${direct}Desk bookings come with the hourly update.` }
+    ? { tone: "success", text: `${direct}Desk bookings wait for the next full update.` }
     : { tone: "info", text: `Refresh isn't connected to the PMS yet.${from}` };
 }
