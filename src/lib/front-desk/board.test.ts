@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { NO_LIVE, withLive } from "./live";
 import {
+  hostelName,
   bars,
   closedSpan,
   dayLists,
@@ -65,6 +66,10 @@ describe("front desk board", () => {
     expect(parseBoard({ house: null, stays: [] }, "2030-01-01")).toBeNull();
     expect(board.stays).toHaveLength(8);
     expect(board.stays.find((s) => s.booking === 5)?.via).toBe("Website");
+  });
+  it("writes the hostel's name its own way", () => {
+    expect(hostelName("Xtsy Travellers Hostel")).toBe("XTSY Travellers Hostel");
+    expect(hostelName("Pinewood Hostel")).toBe("Pinewood Hostel");
   });
   it("writes rooms the way staff say them", () => {
     expect(places(board, ["4B", "1", "4A", "666"]).map((p) => `${p.name} | ${p.beds}`)).toEqual([

@@ -43,6 +43,9 @@ export const DAYS_EACH_WAY = 90;
 export const addDays = (d: string, n: number) =>
   new Date(Date.parse(d) + n * 86_400_000).toISOString().slice(0, 10);
 
+/** The hostel's name as it writes it: the PMS says "Xtsy". */
+export const hostelName = (name: string) => name.replace(/\bxtsy\b/gi, "XTSY").trim();
+
 /** What front_desk_read answers, as a board around `today`; null before the first reading. */
 export function parseBoard(raw: unknown, today: string): Board | null {
   const house = isObj(raw) ? raw["house"] : null;
@@ -76,7 +79,7 @@ export function parseBoard(raw: unknown, today: string): Board | null {
     ];
   });
   return {
-    hotel: String(house["hotel"] ?? ""),
+    hotel: hostelName(String(house["hotel"] ?? "")),
     day: today,
     made: String(house["read_at"] ?? ""),
     nights: Array.from({ length: DAYS_EACH_WAY * 2 + 1 }, (_, i) =>

@@ -103,6 +103,7 @@ import { CounterSetupPrompt } from "./CounterSetupPrompt";
 import { signInPath } from "@/lib/login-doors";
 import { silent } from "@/lib/silent-route";
 import { setUrlModel, urlModelOf } from "@/lib/public-urls";
+import { useHostelName } from "@/lib/front-desk/use-hostel-name";
 
 // These tools are useful after the floor is visible, but their dialogs and report/history
 // dependencies must not be parsed with the first staff frame.
@@ -146,6 +147,9 @@ const NAV = [
 ] as const;
 
 type NavPath = (typeof NAV)[number]["to"];
+
+/** The hostel's own section (owner, 2 Jan 2027): never listed among the restaurant's screens. */
+const HOSTEL_SCREENS: readonly NavPath[] = ["/frontdesk"];
 
 /** Screens each role may open. */
 const ROLE_SCREENS: Record<string, NavPath[]> = {
@@ -819,9 +823,12 @@ function Frame({ children, tone, backgroundReady = true }: { children: ReactNode
       plan.status === "suspended" ||
       plan.status === "cancelled" ||
       (plan.paidUntil !== null && Date.parse(plan.paidUntil) < Date.now() + 5 * 86_400_000));
-  const nav = NAV.filter((n) => allowed.includes(n.to)).sort(
+  const screens = NAV.filter((n) => allowed.includes(n.to)).sort(
     (a, b) => allowed.indexOf(a.to) - allowed.indexOf(b.to),
   );
+  const nav = screens.filter((n) => !HOSTEL_SCREENS.includes(n.to));
+  const hostelNav = screens.filter((n) => HOSTEL_SCREENS.includes(n.to));
+  const hostel = tm(useHostelName(hostelNav.length > 0));
   const otherApps = (appsFor(user?.login ?? null, user?.role) as AppKind[]).filter(
     (a) => a !== app && a !== "waiter",
   );
@@ -834,6 +841,7 @@ function Frame({ children, tone, backgroundReady = true }: { children: ReactNode
       : NAV.filter((n) => n.to !== "/" && pathname.startsWith(n.to)).sort(
           (a, b) => b.to.length - a.to.length,
         )[0];
+  const inHostel = !!current && hostelNav.some((n) => n.to === current.to);
   const blocked = !!current && !allowed.includes(current.to);
   const home = nav[0]?.to ?? "/tables";
   // POS Manager opens on the dashboard; on a plan without it, start on the first screen it has.
@@ -844,6 +852,35 @@ function Frame({ children, tone, backgroundReady = true }: { children: ReactNode
   }, [plan, current?.to, home]); // eslint-disable-line react-hooks/exhaustive-deps -- notInPlan/navigateTo are stable for this check
   const needsDetails =
     isAdmin(user) && !settings.updatedAt && pathname !== "/settings" && pathname !== "/setup";
+
+  const sideItem = ({ to, label, icon: Icon }: (typeof NAV)[number]) => {
+    const active = current?.to === to || (to === "/tables" && pathname === "/");
+    return (
+      <Link
+        key={to}
+        to={silent(to)}
+        aria-current={active ? "page" : undefined}
+        title={wide ? undefined : label}
+        className={`relative flex items-center rounded-[10px] font-medium transition-colors ${wide ? "gap-3 px-3 py-2.5 text-sm" : "flex-col gap-1 px-1 py-2 text-[10.5px]"} ${active ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground/65 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"}`}
+      >
+        {active ? (
+          <span
+            className="absolute inset-y-1.5 left-0 w-[3px] rounded-r bg-sidebar-primary"
+            aria-hidden="true"
+          />
+        ) : null}
+        <Icon
+          className={wide ? "size-[1.15rem] shrink-0" : "size-[1.3rem]"}
+          strokeWidth={active ? 2.2 : 1.8}
+        />
+        <span className="truncate">{label}</span>
+      </Link>
+    );
+  };
+  const sideHeading = (text: string) =>
+    wide ? (
+      <p className="px-3 pb-1 pt-1 text-[11px] font-semibold leading-snug text-sidebar-foreground/70">{text}</p>
+    ) : null;
 
   return (
     <div
@@ -873,31 +910,21 @@ function Frame({ children, tone, backgroundReady = true }: { children: ReactNode
           className="no-scrollbar mt-4 flex w-full flex-col gap-0.5 overflow-y-auto px-2"
           aria-label="Main"
         >
-          {nav.map(({ to, label, icon: Icon }) => {
-            const active = current?.to === to || (to === "/tables" && pathname === "/");
-            return (
-              <Link
-                key={to}
-                to={silent(to)}
-                aria-current={active ? "page" : undefined}
-                title={wide ? undefined : label}
-                className={`relative flex items-center rounded-[10px] font-medium transition-colors ${wide ? "gap-3 px-3 py-2.5 text-sm" : "flex-col gap-1 px-1 py-2 text-[10.5px]"} ${active ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground/65 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"}`}
-              >
-                {active ? (
-                  <span
-                    className="absolute inset-y-1.5 left-0 w-[3px] rounded-r bg-sidebar-primary"
-                    aria-hidden="true"
-                  />
-                ) : null}
-                <Icon
-                  className={wide ? "size-[1.15rem] shrink-0" : "size-[1.3rem]"}
-                  strokeWidth={active ? 2.2 : 1.8}
-                />
-                <span className="truncate">{label}</span>
-              </Link>
-            );
-          })}
+          {hostelNav.length ? sideHeading(tm(restaurantName || "Restaurant")) : null}
+          {nav.map(sideItem)}
         </nav>
+        {hostelNav.length ? (
+          <nav className="mx-2 mt-2 flex flex-col gap-0.5 border-t border-sidebar-foreground/20 pt-2" aria-label={hostel}>
+            {wide ? (
+              sideHeading(hostel)
+            ) : (
+              <p className="text-center text-[10px] font-semibold text-sidebar-foreground/70" title={hostel}>
+                Hostel
+              </p>
+            )}
+            {hostelNav.map(sideItem)}
+          </nav>
+        ) : null}
         {otherApps.length ? (
           <div className="mt-auto flex flex-col gap-0.5 px-2 pt-2">
             {otherApps.map((a) => (
@@ -936,10 +963,10 @@ function Frame({ children, tone, backgroundReady = true }: { children: ReactNode
             />
             <div className="min-w-0">
               <div className="font-brand truncate text-[16px] leading-tight text-foreground min-[400px]:text-[17px] sm:text-[19px]">
-                {tm(restaurantName || "XTSY POS")}
+                {inHostel ? hostel : tm(restaurantName || "XTSY POS")}
               </div>
               <div className="truncate text-[10.5px] font-semibold uppercase tracking-[0.08em] text-primary sm:tracking-[0.14em]">
-                {APPS[app].name}
+                {inHostel ? "Front Desk" : APPS[app].name}
               </div>
             </div>
           </div>
@@ -953,6 +980,27 @@ function Frame({ children, tone, backgroundReady = true }: { children: ReactNode
             {backgroundReady ? <AppUpdateWatcher /> : null}
           </div>
         </header>
+        {/* Phones and tablets: the restaurant and the hostel are two places, never one list. */}
+        {hostelNav.length ? (
+          <nav
+            aria-label="Restaurant or hostel"
+            className={`flex gap-1 border-b border-border bg-card p-1.5 lg:hidden ${inHostel ? "sticky top-[calc(max(0.625rem,env(safe-area-inset-top))+2.9rem)] z-[19]" : ""}`}
+          >
+            {[
+              { to: home, label: tm(restaurantName || "Restaurant"), on: !inHostel },
+              { to: hostelNav[0]!.to, label: hostel, on: inHostel },
+            ].map((p) => (
+              <Link
+                key={p.to}
+                to={silent(p.to)}
+                aria-current={p.on ? "true" : undefined}
+                className={`grid min-h-11 flex-1 place-items-center rounded-lg px-2 text-center text-[13px] font-semibold leading-tight ${p.on ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground"}`}
+              >
+                {p.label}
+              </Link>
+            ))}
+          </nav>
+        ) : null}
         {backgroundReady && user?.restaurantId && app === "pos" && !isSupportSession() && !isLovablePreview() && !isTestBrowser() ? (
           <CounterSetupPrompt key={user.restaurantId} restaurantId={user.restaurantId} />
         ) : null}
@@ -969,7 +1017,7 @@ function Frame({ children, tone, backgroundReady = true }: { children: ReactNode
             {subscriptionText(plan)}. Tap to renew with XTSY on WhatsApp.
           </a>
         ) : null}
-        {needsDetails && !needsRestaurant ? (
+        {needsDetails && !needsRestaurant && !inHostel ? (
           <Link
             to="/setup/{-$sub}"
             className="flex items-center gap-2 border-b border-gold/40 bg-gold/15 px-4 py-2 text-sm font-medium text-warning lg:px-6"
@@ -978,7 +1026,7 @@ function Frame({ children, tone, backgroundReady = true }: { children: ReactNode
             Finish setting up: add your GSTIN, menu, tables and staff so bills carry your details.
           </Link>
         ) : null}
-        <main className="min-w-0 flex-1 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+        <main className={`min-w-0 flex-1 lg:pb-0 ${inHostel ? "pb-[env(safe-area-inset-bottom)]" : "pb-[calc(5.5rem+env(safe-area-inset-bottom))]"}`}>
           {backgroundReady ? <Suspense fallback={null}><SyncConflictAlert /></Suspense> : null}
           {needsRestaurant ? (
             <NotLinked />
@@ -1037,7 +1085,7 @@ function Frame({ children, tone, backgroundReady = true }: { children: ReactNode
         </main>
       </div>
 
-      <nav
+      {inHostel ? null : <nav
         className="dark glass-dark no-scrollbar fixed inset-x-0 bottom-0 z-30 flex overflow-x-auto border-t border-border/70 pb-[env(safe-area-inset-bottom)] text-foreground lg:hidden"
         aria-label="Main"
       >
@@ -1061,7 +1109,7 @@ function Frame({ children, tone, backgroundReady = true }: { children: ReactNode
             </Link>
           );
         })}
-      </nav>
+      </nav>}
     </div>
   );
 }

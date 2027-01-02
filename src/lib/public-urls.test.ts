@@ -16,6 +16,11 @@ describe("each POS model's app lives under its own folder", () => {
     expect(toInternal("/restaurant/bill", "?bill=abc")?.pathname).toBe("/");
     expect(toInternal("/restaurant/bill", "")?.pathname).toBe("/tables");
   });
+  it("the Front Desk belongs to the hostel; its old address still opens it", () => {
+    expect(toPublic("/frontdesk", "")).toBe("/hostel/front-desk");
+    expect(toInternal("/hostel/front-desk", "")?.pathname).toBe("/frontdesk");
+    expect(internalPath("/restaurant/front-desk")).toBe("/frontdesk");
+  });
   it("Hostel POS has no screens any more", () => {
     expect(toInternal("/hostel/dashboard", "")).toBeNull();
     expect(toPublic("/stays", "", "restaurant")).toBeNull();

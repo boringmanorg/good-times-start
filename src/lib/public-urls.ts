@@ -15,8 +15,10 @@ export type UrlModel = "restaurant";
 const RESTAURANT: Record<string, string> = {
   tables: "/tables", dashboard: "/dashboard", menu: "/menu", purchase: "/stock", guests: "/customers",
   reports: "/reports", accounts: "/accounts", brand: "/brand", kitchen: "/kitchen", marketing: "/marketing",
-  settings: "/settings", waiter: "/waiter", setup: "/setup", manager: "/manager", "front-desk": "/frontdesk",
+  settings: "/settings", waiter: "/waiter", setup: "/setup", manager: "/manager",
 };
+/** The hostel's own section (owner, 2 Jan 2027); "/restaurant/front-desk" still opens it. */
+const HOSTEL_DESK = /^\/(?:hostel|restaurant)\/front-desk(\/.*)?$/;
 const RESTAURANT_OUT = Object.fromEntries(Object.entries(RESTAURANT).map(([k, v]) => [v, k]));
 
 /** Kept for callers; there is one app. */
@@ -31,6 +33,8 @@ const isBill = (search: string) => /[?&](table|bill)=/.test(search);
  * (internally "/" with ?table= or ?bill=); with neither it opens Tables.
  */
 export function toInternal(pathname: string, search: string): { pathname: string; model: UrlModel } | null {
+  const desk = HOSTEL_DESK.exec(pathname);
+  if (desk) return { pathname: `/frontdesk${desk[1] ?? ""}`, model: "restaurant" };
   const m = /^\/restaurant(\/[^/]+)?(\/.*)?$/.exec(pathname);
   if (!m) return null;
   const name = (m[1] ?? "").slice(1);
@@ -45,6 +49,7 @@ export function toInternal(pathname: string, search: string): { pathname: string
 export function toPublic(pathname: string, search: string, _model: UrlModel = "restaurant"): string | null {
   if (pathname === "/") return isBill(search) ? "/restaurant/bill" : null;
   const p = pathname.replace(/\/$/, "") || "/";
+  if (p === "/frontdesk") return "/hostel/front-desk";
   return RESTAURANT_OUT[p] ? `/restaurant/${RESTAURANT_OUT[p]}` : null;
 }
 
