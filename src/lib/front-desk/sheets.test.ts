@@ -62,6 +62,20 @@ describe("the printed sheets", () => {
       ["Dev Nair", "Goibibo"],
     ]);
   });
+  it("says Paid for a guest who is in or booked through a site, and Nil for a desk booking still to come", () => {
+    const one = (state: string, via: string, due: number) => {
+      const b = parseBoard(
+        { ...raw, stays: [[1, "Asha Rao", ["1"], "2030-01-01", "2030-01-02", state, via, due]] },
+        "2030-01-01",
+      ) as Board;
+      return say(listTables("arrivals", b, "2030-01-01")[0]?.rows[0]?.at(-1));
+    };
+    expect(one("in", "Reception", 0)).toBe("Paid");
+    expect(one("due", "Booking.com", 0)).toBe("Paid");
+    expect(one("due", "Website", 0)).toBe("Paid");
+    expect(one("due", "Reception", 0)).toBe("Nil");
+    expect(one("in", "Agoda", 350)).toBe("₹350");
+  });
   it("is signed by XTSY POS only", () => {
     for (const kind of ["housekeeping", "arrivals"] as const) {
       const html = sheetHtml(kind, board, "2030-01-01", "");

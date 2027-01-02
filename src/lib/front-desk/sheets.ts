@@ -48,7 +48,12 @@ export function listTables(kind: SheetKind, board: Board, day: string): SheetTab
       dayLabel(a.leaves),
       a.via,
       a.came ? { bold: a.came } : "", // empty to write in by hand
-      a.balance ? { bold: rupees(a.balance) } : "Nil",
+      // Nothing owed by a guest who is in, or who booked through a site, means paid (owner, 2 Jan 2027).
+      a.balance
+        ? { bold: rupees(a.balance) }
+        : a.state !== "due" || a.via !== "Direct"
+          ? "Paid"
+          : "Nil",
     ]);
     if (rows.length) rows.push([{ bold: "Total", span: 6 }, { bold: rupees(l.total) }]);
     return [
